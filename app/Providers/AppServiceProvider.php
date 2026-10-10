@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Domain\Shared\Services\CurrentSchoolManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(
+            CurrentSchool::class,
+            CurrentSchoolManager::class,
+        );
     }
 
     /**

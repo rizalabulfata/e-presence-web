@@ -1,0 +1,18 @@
+{
+  "name": "SchoolAbsen Scanner",
+  "short_name": "SchoolAbsen",
+  "description": "Offline-First RFID Attendance Scanner PWA",
+  "start_url": "/scan/",
+  "scope": "/scan/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
