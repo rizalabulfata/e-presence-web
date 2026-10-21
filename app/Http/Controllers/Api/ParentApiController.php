@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\LeaveRequest;
+use App\Domain\Biometrics\Models\BiometricConsent;
+use App\Domain\Biometrics\Services\BiometricConsentService;
 use App\Domain\Communication\Models\Announcement;
 use App\Domain\Communication\Models\AnnouncementRead;
 use App\Domain\Notification\Models\PushToken;
@@ -512,6 +514,133 @@ class ParentApiController extends Controller
                 'late_minutes' => $today->late_minutes,
             ] : null,
             'history' => $recentRecords,
+        ]);
+    }
+
+    /**
+     * Get biometric consent status for all children of the guardian (P3-PAPI-01).
+     */
+    public function consents(Request $request): JsonResponse
+    {
+        $guardian = $this->getGuardian($request);
+
+        if (! $guardian) {
+            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
+        }
+
+        $children = $guardian->persons()->with(['classGroup'])->get();
+
+        $consents = BiometricConsent::withoutSchoolScope()
+            ->where('school_id', $guardian->school_id)
+            ->whereIn('person_id', $children->pluck('id'))
+            ->get()
+            ->keyBy('person_id');
+
+        $data = $children->map(function ($child) use ($consents) {
+            $c = $consents->get($child->id);
+
+            return [
+                'child_id' => $child->id,
+                'name' => $child->name,
+                'identifier_number' => $child->identifier_number,
+                'class_name' => $child->classGroup?->name,
+                'consent' => $c ? [
+                    'status' => $c->status,
+                    'scope' => $c->scope,
+                    'granted_at' => $c->granted_at?->toIso8601String(),
+                    'revoked_at' => $c->revoked_at?->toIso8601String(),
+                    'is_active' => $c->isActive(),
+                ] : [
+                    'status' => 'pending',
+                    'scope' => 'all',
+                    'granted_at' => null,
+                    'revoked_at' => null,
+                    'is_active' => false,
+                ],
+            ];
+        });
+
+        return response()->json(['data' => $data]);
+    }
+
+    /**
+     * Grant biometric consent for a child (P3-PAPI-01).
+     */
+    public function grantBiometricConsent(
+        Request $request,
+        int $childId,
+        BiometricConsentService $service
+    ): JsonResponse {
+        $guardian = $this->getGuardian($request);
+
+        if (! $guardian) {
+            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
+        }
+
+        $child = $guardian->persons()->find($childId);
+
+        if (! $child) {
+            return response()->json(['message' => 'Siswa tidak terhubung dengan akun Anda.'], 403);
+        }
+
+        $validated = $request->validate([
+            'scope' => ['nullable', 'string', 'in:all,fingerprint,face'],
+        ]);
+
+        $scope = $validated['scope'] ?? 'all';
+
+        $consent = $service->grantConsent($child, $guardian, $scope, null, [
+            'ip' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'user_id' => $request->user()?->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Persetujuan biometrik berhasil diberikan.',
+            'consent' => [
+                'status' => $consent->status,
+                'scope' => $consent->scope,
+                'granted_at' => $consent->granted_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /**
+     * Revoke biometric consent for a child (P3-PAPI-01 & P3-DOM-02).
+     */
+    public function revokeBiometricConsent(
+        Request $request,
+        int $childId,
+        BiometricConsentService $service
+    ): JsonResponse {
+        $guardian = $this->getGuardian($request);
+
+        if (! $guardian) {
+            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
+        }
+
+        $child = $guardian->persons()->find($childId);
+
+        if (! $child) {
+            return response()->json(['message' => 'Siswa tidak terhubung dengan akun Anda.'], 403);
+        }
+
+        $reason = $request->input('reason', 'Dicabut oleh wali murid via aplikasi');
+
+        $consent = $service->revokeConsent($child, $guardian, $reason, [
+            'ip' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'user_id' => $request->user()?->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Persetujuan biometrik telah dicabut dan data template biometrik telah dihapus dari sistem.',
+            'consent' => [
+                'status' => $consent->status,
+                'revoked_at' => $consent->revoked_at?->toIso8601String(),
+            ],
         ]);
     }
 }

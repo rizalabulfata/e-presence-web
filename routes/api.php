@@ -162,6 +162,9 @@ Route::prefix('v1')->group(function () {
         Route::delete('/devices', [ParentApiController::class, 'unregisterDevice']);
         Route::get('/announcements', [ParentApiController::class, 'announcements']);
         Route::post('/announcements/{id}/read', [ParentApiController::class, 'markAnnouncementRead']);
+        Route::get('/consents', [ParentApiController::class, 'consents']);
+        Route::post('/consents/{id}', [ParentApiController::class, 'grantBiometricConsent']);
+        Route::delete('/consents/{id}', [ParentApiController::class, 'revokeBiometricConsent']);
     });
 
     Route::middleware(['auth:sanctum'])->prefix('staff')->group(function () {
