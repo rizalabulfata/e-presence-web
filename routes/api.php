@@ -38,7 +38,69 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
-    // Guardian OTP login endpoints (P1-AUTH-08, P1-AUTH-09)
+    // Guardian Direct & OTP login endpoints (P1-AUTH-08, P1-AUTH-09)
+    Route::middleware('throttle:login')->post('/auth/login', function (Request $request) {
+        $validated = $request->validate([
+            'phone' => ['nullable', 'string'],
+            'email' => ['nullable', 'email'],
+            'password' => ['nullable', 'string'],
+            'otp' => ['nullable', 'string'],
+        ]);
+
+        $user = null;
+
+        if (! empty($validated['email'])) {
+            $user = User::where('email', $validated['email'])->first();
+        } elseif (! empty($validated['phone'])) {
+            $user = User::where('phone', $validated['phone'])->first();
+
+            if (! $user) {
+                $guardian = Guardian::withoutSchoolScope()
+                    ->where('phone', $validated['phone'])
+                    ->first();
+
+                if ($guardian) {
+                    $user = $guardian->user ?? User::firstOrCreate(
+                        ['email' => 'guardian-'.preg_replace('/\D/', '', $validated['phone']).'@parent.local'],
+                        [
+                            'name' => $guardian->name ?? 'Guardian User',
+                            'role' => 'guardian',
+                            'phone' => $validated['phone'],
+                            'password' => Hash::make($validated['password'] ?? Str::random(32)),
+                            'school_id' => $guardian->school_id,
+                        ]
+                    );
+
+                    if (! $guardian->user_id) {
+                        $guardian->update(['user_id' => $user->id]);
+                    }
+                }
+            }
+        }
+
+        if (! $user) {
+            return response()->json(['message' => 'Akun tidak ditemukan. Pastikan nomor handphone atau email terdaftar.'], 404);
+        }
+
+        if (! empty($validated['password']) && ! Hash::check($validated['password'], $user->password)) {
+            return response()->json(['message' => 'Password atau PIN tidak sesuai.'], 401);
+        }
+
+        $token = $user->createToken('parent-token', ['parent:access', 'leave:create'])->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'role' => $user->role,
+                'phone' => $user->phone,
+                'email' => $user->email,
+            ],
+            'abilities' => ['parent:access', 'leave:create'],
+        ]);
+    });
+
     Route::middleware('throttle:otp')->post('/auth/otp/request', function (Request $request, OtpService $otpService) {
         $validated = $request->validate(['phone' => ['required', 'string']]);
         $otpService->generate($validated['phone'], 'guardian-login');

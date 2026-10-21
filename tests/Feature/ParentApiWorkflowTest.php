@@ -365,3 +365,29 @@ test('attendance recorded event triggers push notification job to primary guardi
         return $job->pushTokenId === $token->id && str_contains($job->title, 'Presensi Masuk');
     });
 });
+
+test('parent direct login endpoint authenticates guardian with valid credentials', function () {
+    $this->guardianUser->update([
+        'phone' => '081234567890',
+        'password' => Hash::make('secret123'),
+    ]);
+
+    $response = $this->postJson('/api/v1/auth/login', [
+        'phone' => '081234567890',
+        'password' => 'secret123',
+    ]);
+
+    $response->assertSuccessful();
+    $response->assertJsonStructure([
+        'token',
+        'user' => ['id', 'name', 'role'],
+        'abilities',
+    ]);
+
+    $invalidResponse = $this->postJson('/api/v1/auth/login', [
+        'phone' => '081234567890',
+        'password' => 'wrongpassword',
+    ]);
+
+    $invalidResponse->assertStatus(401);
+});
