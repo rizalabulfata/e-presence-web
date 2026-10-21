@@ -11,8 +11,12 @@ class SetCurrentSchoolFromUser
     public function handle(Request $request, Closure $next): mixed
     {
         $user = $request->user();
-        if ($user && $user->school_id !== null) {
-            app(CurrentSchool::class)->set($user->school_id);
+        if ($user) {
+            if ($user->isSuperAdmin() && $request->hasSession() && $request->session()->has('current_school_id')) {
+                app(CurrentSchool::class)->set((int) $request->session()->get('current_school_id'));
+            } elseif ($user->school_id !== null) {
+                app(CurrentSchool::class)->set($user->school_id);
+            }
         }
 
         return $next($request);
