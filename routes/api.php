@@ -4,6 +4,7 @@ use App\Domain\Roster\Models\Guardian;
 use App\Domain\Shared\Services\OtpService;
 use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Controllers\Api\ScannerApiController;
+use App\Http\Controllers\Api\TeacherSessionApiController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -165,5 +166,12 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum'])->prefix('staff')->group(function () {
         Route::get('/attendance', [ParentApiController::class, 'staffAttendance']);
+    });
+
+    // Teacher Timetable & Roll Call Endpoints (P2-ADM-12 / P2-DOM-01)
+    Route::middleware(['auth:sanctum'])->prefix('teacher')->group(function () {
+        Route::get('/sessions', [TeacherSessionApiController::class, 'sessions']);
+        Route::get('/sessions/{id}/roster', [TeacherSessionApiController::class, 'roster']);
+        Route::post('/sessions/{id}/roll-call', [TeacherSessionApiController::class, 'recordRollCall']);
     });
 });

@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Filament\Resources\Subjects;
+
+use App\Domain\Academic\Models\Subject;
+use App\Filament\Resources\Subjects\Pages\ManageSubjects;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class SubjectResource extends Resource
+{
+    protected static ?string $model = Subject::class;
+
+    protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedBookOpen;
+
+    protected static UnitEnum|string|null $navigationGroup = 'Data Akademik';
+
+    protected static ?string $navigationLabel = 'Mata Pelajaran';
+
+    protected static ?string $modelLabel = 'Mata Pelajaran';
+
+    protected static ?string $pluralModelLabel = 'Mata Pelajaran';
+
+    protected static ?int $navigationSort = 4;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                TextInput::make('code')
+                    ->label('Kode Mapel')
+                    ->placeholder('Contoh: MTK, IPA, BIN')
+                    ->required()
+                    ->maxLength(50),
+                TextInput::make('name')
+                    ->label('Nama Mata Pelajaran')
+                    ->placeholder('Contoh: Matematika, Ilmu Pengetahuan Alam')
+                    ->required()
+                    ->maxLength(150),
+                Toggle::make('is_active')
+                    ->label('Aktif')
+                    ->default(true),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('code')
+                    ->label('Kode')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('bold'),
+                TextColumn::make('name')
+                    ->label('Nama Mapel')
+                    ->searchable()
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->label('Status Aktif')
+                    ->boolean(),
+                TextColumn::make('created_at')
+                    ->label('Dibuat')
+                    ->dateTime('d M Y H:i')
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManageSubjects::route('/'),
+        ];
+    }
+}
