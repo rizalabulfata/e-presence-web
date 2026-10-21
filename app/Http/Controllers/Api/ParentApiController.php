@@ -16,52 +16,86 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class ParentApiController extends Controller
 {
     /**
-     * Resolve the authenticated guardian model.
+     * Resolve all guardian profiles associated with the authenticated user across schools (P4-TEN-08).
+     *
+     * @return Collection<int, Guardian>
      */
-    protected function getGuardian(Request $request): ?Guardian
+    protected function getGuardians(Request $request): Collection
     {
         $user = $request->user();
 
         if (! $user) {
-            return null;
+            return collect();
         }
 
-        $guardian = $user->guardian ?? Guardian::withoutSchoolScope()->where('user_id', $user->id)->first();
+        $guardians = Guardian::withoutSchoolScope()
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+                if ($user->phone) {
+                    $q->orWhere('phone', $user->phone);
+                }
+                if ($user->email) {
+                    $q->orWhere('email', $user->email);
+                }
+            })
+            ->get();
 
-        if (! $guardian && $user->phone) {
-            $guardian = Guardian::withoutSchoolScope()->where('phone', $user->phone)->first();
-            if ($guardian && ! $guardian->user_id) {
-                $guardian->update(['user_id' => $user->id]);
+        foreach ($guardians as $g) {
+            if (! $g->user_id) {
+                $g->update(['user_id' => $user->id]);
             }
         }
 
-        if (! $guardian && $user->email) {
-            $guardian = Guardian::withoutSchoolScope()->where('email', $user->email)->first();
-            if ($guardian && ! $guardian->user_id) {
-                $guardian->update(['user_id' => $user->id]);
-            }
-        }
-
-        return $guardian;
+        return $guardians;
     }
 
     /**
-     * Get children linked to the authenticated guardian.
+     * Resolve the primary or first authenticated guardian model.
+     */
+    protected function getGuardian(Request $request): ?Guardian
+    {
+        return $this->getGuardians($request)->first();
+    }
+
+    /**
+     * Resolve a child belonging to any of the user's guardian profiles (P4-TEN-08).
+     */
+    protected function getChildForGuardian(Request $request, int $childId): ?Person
+    {
+        $guardians = $this->getGuardians($request);
+
+        if ($guardians->isEmpty()) {
+            return null;
+        }
+
+        $guardianIds = $guardians->pluck('id')->all();
+
+        return Person::withoutSchoolScope()
+            ->whereHas('guardians', fn ($q) => $q->withoutSchoolScope()->whereIn('guardians.id', $guardianIds))
+            ->find($childId);
+    }
+
+    /**
+     * Get children linked to the authenticated guardian across all schools (P4-TEN-08).
      */
     public function children(Request $request): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
+        $guardians = $this->getGuardians($request);
 
-        if (! $guardian) {
+        if ($guardians->isEmpty()) {
             return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
         }
 
-        $children = $guardian->persons()
+        $guardianIds = $guardians->pluck('id')->all();
+
+        $children = Person::withoutSchoolScope()
+            ->whereHas('guardians', fn ($q) => $q->withoutSchoolScope()->whereIn('guardians.id', $guardianIds))
             ->with(['classGroup:id,name', 'school:id,name,code,timezone'])
             ->get()
             ->map(fn (Person $p) => [
@@ -72,7 +106,7 @@ class ParentApiController extends Controller
                 'gender' => $p->gender,
                 'photo_url' => $p->photo_path ? asset('storage/'.$p->photo_path) : null,
                 'status' => $p->status,
-                'is_primary' => (bool) ($p->pivot->is_primary ?? true),
+                'is_primary' => true,
                 'class_group' => $p->classGroup ? [
                     'id' => $p->classGroup->id,
                     'name' => $p->classGroup->name,
@@ -92,13 +126,7 @@ class ParentApiController extends Controller
      */
     public function today(Request $request, int $childId): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
-
-        if (! $guardian) {
-            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
-        }
-
-        $child = $guardian->persons()->find($childId);
+        $child = $this->getChildForGuardian($request, $childId);
 
         if (! $child) {
             return response()->json(['message' => 'Akses ditolak. Siswa tidak terhubung dengan akun Anda.'], 403);
@@ -149,13 +177,7 @@ class ParentApiController extends Controller
      */
     public function attendanceHistory(Request $request, int $childId): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
-
-        if (! $guardian) {
-            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
-        }
-
-        $child = $guardian->persons()->find($childId);
+        $child = $this->getChildForGuardian($request, $childId);
 
         if (! $child) {
             return response()->json(['message' => 'Akses ditolak. Siswa tidak terhubung dengan akun Anda.'], 403);
@@ -237,12 +259,6 @@ class ParentApiController extends Controller
      */
     public function storeLeaveRequest(Request $request): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
-
-        if (! $guardian) {
-            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
-        }
-
         $validated = $request->validate([
             'person_id' => ['required', 'integer'],
             'client_request_id' => ['nullable', 'string'],
@@ -253,11 +269,14 @@ class ParentApiController extends Controller
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
         ]);
 
-        $child = $guardian->persons()->find($validated['person_id']);
+        $child = $this->getChildForGuardian($request, $validated['person_id']);
 
         if (! $child) {
             return response()->json(['message' => 'Akses ditolak. Siswa tidak terdaftar pada akun wali ini.'], 403);
         }
+
+        $guardianIds = $this->getGuardians($request)->pluck('id')->all();
+        $guardian = $child->guardians()->whereIn('guardians.id', $guardianIds)->first() ?? $this->getGuardian($request);
 
         $clientRequestId = $validated['client_request_id'] ?? (string) Str::uuid();
 
@@ -303,14 +322,14 @@ class ParentApiController extends Controller
      */
     public function leaveRequests(Request $request): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
+        $guardianIds = $this->getGuardians($request)->pluck('id')->all();
 
-        if (! $guardian) {
+        if (empty($guardianIds)) {
             return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
         }
 
         $leaves = LeaveRequest::withoutSchoolScope()
-            ->where('guardian_id', $guardian->id)
+            ->whereIn('guardian_id', $guardianIds)
             ->with('person:id,name,identifier_number')
             ->orderBy('id', 'desc')
             ->get();
@@ -323,15 +342,15 @@ class ParentApiController extends Controller
      */
     public function cancelLeaveRequest(Request $request, int $id): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
+        $guardianIds = $this->getGuardians($request)->pluck('id')->all();
 
-        if (! $guardian) {
+        if (empty($guardianIds)) {
             return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
         }
 
         $leave = LeaveRequest::withoutSchoolScope()
             ->where('id', $id)
-            ->where('guardian_id', $guardian->id)
+            ->whereIn('guardian_id', $guardianIds)
             ->first();
 
         if (! $leave) {
@@ -397,22 +416,29 @@ class ParentApiController extends Controller
     }
 
     /**
-     * List announcements targeted at the guardian's enrolled children.
+     * List announcements targeted at the guardian's enrolled children across schools.
      */
     public function announcements(Request $request): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
+        $guardians = $this->getGuardians($request);
 
-        if (! $guardian) {
+        if ($guardians->isEmpty()) {
             return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
         }
 
-        $children = $guardian->persons()->with('classGroup')->get();
+        $guardianIds = $guardians->pluck('id')->all();
+
+        $children = Person::withoutSchoolScope()
+            ->whereHas('guardians', fn ($q) => $q->withoutSchoolScope()->whereIn('guardians.id', $guardianIds))
+            ->with('classGroup')
+            ->get();
+
+        $schoolIds = $children->pluck('school_id')->unique()->all();
         $classIds = $children->pluck('class_group_id')->filter()->unique()->toArray();
         $gradeIds = $children->pluck('classGroup.grade_id')->filter()->unique()->toArray();
 
         $announcements = Announcement::withoutSchoolScope()
-            ->where('school_id', $guardian->school_id)
+            ->whereIn('school_id', $schoolIds)
             ->where('status', 'sent')
             ->where(function ($q) use ($classIds, $gradeIds) {
                 $q->where('target_type', 'all')
@@ -423,7 +449,7 @@ class ParentApiController extends Controller
                         $cq->where('target_type', 'class')->whereIn('target_id', $classIds);
                     });
             })
-            ->with(['reads' => fn ($q) => $q->where('guardian_id', $guardian->id)])
+            ->with(['reads' => fn ($q) => $q->whereIn('guardian_id', $guardianIds)])
             ->orderBy('published_at', 'desc')
             ->limit(30)
             ->get()
@@ -522,16 +548,20 @@ class ParentApiController extends Controller
      */
     public function consents(Request $request): JsonResponse
     {
-        $guardian = $this->getGuardian($request);
+        $guardians = $this->getGuardians($request);
 
-        if (! $guardian) {
+        if ($guardians->isEmpty()) {
             return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
         }
 
-        $children = $guardian->persons()->with(['classGroup'])->get();
+        $guardianIds = $guardians->pluck('id')->all();
+
+        $children = Person::withoutSchoolScope()
+            ->whereHas('guardians', fn ($q) => $q->withoutSchoolScope()->whereIn('guardians.id', $guardianIds))
+            ->with(['classGroup', 'school:id,name,code'])
+            ->get();
 
         $consents = BiometricConsent::withoutSchoolScope()
-            ->where('school_id', $guardian->school_id)
             ->whereIn('person_id', $children->pluck('id'))
             ->get()
             ->keyBy('person_id');
@@ -544,6 +574,11 @@ class ParentApiController extends Controller
                 'name' => $child->name,
                 'identifier_number' => $child->identifier_number,
                 'class_name' => $child->classGroup?->name,
+                'school' => $child->school ? [
+                    'id' => $child->school->id,
+                    'name' => $child->school->name,
+                    'code' => $child->school->code,
+                ] : null,
                 'consent' => $c ? [
                     'status' => $c->status,
                     'scope' => $c->scope,
@@ -571,17 +606,14 @@ class ParentApiController extends Controller
         int $childId,
         BiometricConsentService $service
     ): JsonResponse {
-        $guardian = $this->getGuardian($request);
-
-        if (! $guardian) {
-            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
-        }
-
-        $child = $guardian->persons()->find($childId);
+        $child = $this->getChildForGuardian($request, $childId);
 
         if (! $child) {
             return response()->json(['message' => 'Siswa tidak terhubung dengan akun Anda.'], 403);
         }
+
+        $guardianIds = $this->getGuardians($request)->pluck('id')->all();
+        $guardian = $child->guardians()->whereIn('guardians.id', $guardianIds)->first();
 
         $validated = $request->validate([
             'scope' => ['nullable', 'string', 'in:all,fingerprint,face'],
@@ -614,17 +646,14 @@ class ParentApiController extends Controller
         int $childId,
         BiometricConsentService $service
     ): JsonResponse {
-        $guardian = $this->getGuardian($request);
-
-        if (! $guardian) {
-            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
-        }
-
-        $child = $guardian->persons()->find($childId);
+        $child = $this->getChildForGuardian($request, $childId);
 
         if (! $child) {
             return response()->json(['message' => 'Siswa tidak terhubung dengan akun Anda.'], 403);
         }
+
+        $guardianIds = $this->getGuardians($request)->pluck('id')->all();
+        $guardian = $child->guardians()->whereIn('guardians.id', $guardianIds)->first();
 
         $reason = $request->input('reason', 'Dicabut oleh wali murid via aplikasi');
 
