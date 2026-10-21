@@ -227,3 +227,115 @@ export async function evaluateScan(
         timestamp: timeStr,
     };
 }
+
+/**
+ * Evaluate and record a manual attendance mark by an operator (P2-SCN-03).
+ */
+export async function evaluateManualMark(
+    person: PersonRecord,
+    scanMode: 'auto' | 'entry' | 'exit' = 'entry',
+    operatorNotes?: string
+): Promise<EvaluationResult> {
+    const now = new Date();
+    const timeStr = getLocalTimeString(now);
+    const dayOfWeek = getIsoDayOfWeek(now);
+    const isoTimestamp = now.toISOString();
+    const eventUuid = crypto.randomUUID();
+
+    const schoolInfo = await getMeta<SchoolInfo>('school_info');
+    const graceMinutes = schoolInfo?.late_grace_period_minutes ?? 0;
+
+    // Resolve schedule
+    const schedule =
+        (await db.schedules
+            .where('day_of_week')
+            .equals(dayOfWeek)
+            .filter((s) => s.class_group_id === person.class_group_id)
+            .first()) ||
+        (await db.schedules
+            .where('day_of_week')
+            .equals(dayOfWeek)
+            .filter((s) => s.class_group_id === null && s.grade_id === null)
+            .first());
+
+    const attendanceToday = await db.attendance_today.get(person.id);
+
+    let attendanceType: 'in' | 'out' = scanMode === 'exit' ? 'out' : 'in';
+    if (scanMode === 'auto') {
+        attendanceType = attendanceToday?.in_time ? 'out' : 'in';
+    }
+
+    let resultStatus: 'present' | 'late' | 'checkout' = 'present';
+    let message = 'Presensi Masuk Tercatat (Manual)';
+    let lateMinutes = 0;
+
+    if (attendanceType === 'out') {
+        resultStatus = 'checkout';
+        message = 'Presensi Pulang Tercatat (Manual)';
+        sound.playSuccess();
+
+        await db.attendance_today.put({
+            person_id: person.id,
+            in_time: attendanceToday?.in_time ?? null,
+            out_time: timeStr,
+            status: attendanceToday?.status ?? 'present',
+            late_minutes: attendanceToday?.late_minutes ?? 0,
+            last_scanned_at: isoTimestamp,
+        });
+    } else {
+        if (schedule?.checkin_cutoff && timeStr > schedule.checkin_cutoff) {
+            const [cutoffH, cutoffM, cutoffS = 0] = schedule.checkin_cutoff.split(':').map(Number);
+            const cutoffDate = new Date(now);
+            cutoffDate.setHours(cutoffH, cutoffM, cutoffS, 0);
+
+            const lateDiffMs = now.getTime() - cutoffDate.getTime();
+            const totalLateMinutes = Math.max(0, Math.floor(lateDiffMs / 60000));
+
+            if (totalLateMinutes > graceMinutes) {
+                lateMinutes = totalLateMinutes;
+                resultStatus = 'late';
+                message = `Presensi Masuk Terlambat Manual (${lateMinutes} m)`;
+                sound.playLate();
+            } else {
+                resultStatus = 'present';
+                sound.playSuccess();
+            }
+        } else {
+            resultStatus = 'present';
+            sound.playSuccess();
+        }
+
+        await db.attendance_today.put({
+            person_id: person.id,
+            in_time: timeStr,
+            out_time: attendanceToday?.out_time ?? null,
+            status: resultStatus,
+            late_minutes: lateMinutes,
+            last_scanned_at: isoTimestamp,
+        });
+    }
+
+    // Write to offline outbox with is_manual flag
+    await db.outbox.add({
+        event_uuid: eventUuid,
+        device_timestamp: isoTimestamp,
+        credential_hash: `MANUAL_PERSON_${person.id}`,
+        identifier_raw: 'MANUAL_BY_OPERATOR',
+        scan_mode: scanMode,
+        is_manual: true,
+        person_id: person.id,
+        operator_notes: operatorNotes ?? 'Tandai manual oleh operator',
+        sync_status: 'pending',
+        retry_count: 0,
+        created_at: isoTimestamp,
+    });
+
+    return {
+        status: resultStatus,
+        message,
+        person,
+        attendance_type: attendanceType,
+        late_minutes: lateMinutes,
+        timestamp: timeStr,
+    };
+}

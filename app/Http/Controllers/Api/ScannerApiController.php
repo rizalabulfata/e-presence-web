@@ -208,17 +208,24 @@ class ScannerApiController extends Controller
             'events.*.credential_hash' => ['nullable', 'string'],
             'events.*.identifier_raw' => ['nullable', 'string'],
             'events.*.scan_mode' => ['nullable', 'string'],
+            'events.*.is_manual' => ['nullable', 'boolean'],
+            'events.*.person_id' => ['nullable', 'integer'],
+            'events.*.operator_notes' => ['nullable', 'string', 'max:255'],
         ]);
 
         $results = [];
 
         foreach ($validated['events'] as $rawEvent) {
+            $isManual = ! empty($rawEvent['is_manual']);
             $payload = [
                 'client_event_id' => $rawEvent['event_uuid'],
                 'credential_hash' => $rawEvent['credential_hash'] ?? null,
                 'identifier_raw' => $rawEvent['identifier_raw'] ?? null,
                 'scanned_at' => $rawEvent['device_timestamp'],
-                'source' => 'kiosk',
+                'is_manual' => $isManual,
+                'person_id' => $rawEvent['person_id'] ?? null,
+                'operator_notes' => $rawEvent['operator_notes'] ?? null,
+                'source' => $isManual ? 'manual' : 'kiosk',
             ];
 
             try {

@@ -126,6 +126,9 @@ export class ScannerSyncService {
                     credential_hash: e.credential_hash,
                     identifier_raw: e.identifier_raw,
                     scan_mode: e.scan_mode,
+                    is_manual: e.is_manual ?? false,
+                    person_id: e.person_id ?? null,
+                    operator_notes: e.operator_notes ?? null,
                 })),
             };
 

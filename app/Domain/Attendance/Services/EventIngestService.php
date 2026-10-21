@@ -8,6 +8,7 @@ use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\AttendanceEvent;
 use App\Domain\Device\Models\Device;
 use App\Domain\Roster\Models\Identifier;
+use App\Domain\Roster\Models\Person;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -78,63 +79,124 @@ class EventIngestService
         }
 
         // 4. Resolve Identifier & Person
-        $identifier = Identifier::withoutSchoolScope()
-            ->where('school_id', $schoolId)
-            ->where('credential_hash', $credHash)
-            ->with('person')
-            ->first();
+        $isManual = ! empty($payload['is_manual']) && ! empty($payload['person_id']);
 
-        if (! $identifier || ! $identifier->person) {
-            $rejectedEvent = AttendanceEvent::create([
-                'school_id' => $schoolId,
-                'device_id' => $device->id,
-                'client_event_id' => $clientEventId,
-                'credential_hash' => $credHash,
-                'scanned_at' => $scannedAt,
-                'received_at' => $now,
-                'device_drift_seconds' => $driftSeconds,
-                'status' => 'rejected',
-                'reject_reason' => 'unrecognized_credential',
-                'source' => $payload['source'] ?? 'kiosk',
-                'raw_payload' => ['drift_anomaly' => $isDriftAnomaly],
-            ]);
+        if ($isManual) {
+            $person = Person::withoutSchoolScope()
+                ->where('school_id', $schoolId)
+                ->find($payload['person_id']);
 
-            return [
-                'client_event_id' => $rejectedEvent->client_event_id,
-                'status' => 'rejected',
-                'reject_reason' => 'unrecognized_credential',
-                'person' => null,
-            ];
+            if (! $person) {
+                $rejectedEvent = AttendanceEvent::create([
+                    'school_id' => $schoolId,
+                    'device_id' => $device->id,
+                    'client_event_id' => $clientEventId,
+                    'credential_hash' => 'MANUAL_UNKNOWN',
+                    'scanned_at' => $scannedAt,
+                    'received_at' => $now,
+                    'device_drift_seconds' => $driftSeconds,
+                    'status' => 'rejected',
+                    'reject_reason' => 'person_not_found',
+                    'source' => 'manual',
+                    'raw_payload' => ['drift_anomaly' => $isDriftAnomaly, 'manual' => true],
+                ]);
+
+                return [
+                    'client_event_id' => $rejectedEvent->client_event_id,
+                    'status' => 'rejected',
+                    'reject_reason' => 'person_not_found',
+                    'person' => null,
+                ];
+            }
+
+            if ($person->status !== 'active') {
+                $rejectedEvent = AttendanceEvent::create([
+                    'school_id' => $schoolId,
+                    'device_id' => $device->id,
+                    'person_id' => $person->id,
+                    'client_event_id' => $clientEventId,
+                    'credential_hash' => 'MANUAL_INACTIVE_'.$person->id,
+                    'scanned_at' => $scannedAt,
+                    'received_at' => $now,
+                    'device_drift_seconds' => $driftSeconds,
+                    'status' => 'rejected',
+                    'reject_reason' => 'person_inactive',
+                    'source' => 'manual',
+                    'raw_payload' => ['drift_anomaly' => $isDriftAnomaly, 'manual' => true],
+                ]);
+
+                return [
+                    'client_event_id' => $rejectedEvent->client_event_id,
+                    'status' => 'rejected',
+                    'reject_reason' => 'person_inactive',
+                    'person' => [
+                        'id' => $person->id,
+                        'name' => $person->name,
+                    ],
+                ];
+            }
+
+            $credHash = 'MANUAL_PERSON_'.$person->id;
+            $identifier = null;
+        } else {
+            $identifier = Identifier::withoutSchoolScope()
+                ->where('school_id', $schoolId)
+                ->where('credential_hash', $credHash)
+                ->with('person')
+                ->first();
+
+            if (! $identifier || ! $identifier->person) {
+                $rejectedEvent = AttendanceEvent::create([
+                    'school_id' => $schoolId,
+                    'device_id' => $device->id,
+                    'client_event_id' => $clientEventId,
+                    'credential_hash' => $credHash,
+                    'scanned_at' => $scannedAt,
+                    'received_at' => $now,
+                    'device_drift_seconds' => $driftSeconds,
+                    'status' => 'rejected',
+                    'reject_reason' => 'unrecognized_credential',
+                    'source' => $payload['source'] ?? 'kiosk',
+                    'raw_payload' => ['drift_anomaly' => $isDriftAnomaly],
+                ]);
+
+                return [
+                    'client_event_id' => $rejectedEvent->client_event_id,
+                    'status' => 'rejected',
+                    'reject_reason' => 'unrecognized_credential',
+                    'person' => null,
+                ];
+            }
+
+            if ($identifier->status !== 'active') {
+                $rejectedEvent = AttendanceEvent::create([
+                    'school_id' => $schoolId,
+                    'device_id' => $device->id,
+                    'person_id' => $identifier->person_id,
+                    'identifier_id' => $identifier->id,
+                    'client_event_id' => $clientEventId,
+                    'credential_hash' => $credHash,
+                    'scanned_at' => $scannedAt,
+                    'received_at' => $now,
+                    'device_drift_seconds' => $driftSeconds,
+                    'status' => 'rejected',
+                    'reject_reason' => 'suspended_credential',
+                    'source' => $payload['source'] ?? 'kiosk',
+                ]);
+
+                return [
+                    'client_event_id' => $rejectedEvent->client_event_id,
+                    'status' => 'rejected',
+                    'reject_reason' => 'suspended_credential',
+                    'person' => [
+                        'id' => $identifier->person->id,
+                        'name' => $identifier->person->name,
+                    ],
+                ];
+            }
+
+            $person = $identifier->person;
         }
-
-        if ($identifier->status !== 'active') {
-            $rejectedEvent = AttendanceEvent::create([
-                'school_id' => $schoolId,
-                'device_id' => $device->id,
-                'person_id' => $identifier->person_id,
-                'identifier_id' => $identifier->id,
-                'client_event_id' => $clientEventId,
-                'credential_hash' => $credHash,
-                'scanned_at' => $scannedAt,
-                'received_at' => $now,
-                'device_drift_seconds' => $driftSeconds,
-                'status' => 'rejected',
-                'reject_reason' => 'suspended_credential',
-                'source' => $payload['source'] ?? 'kiosk',
-            ]);
-
-            return [
-                'client_event_id' => $rejectedEvent->client_event_id,
-                'status' => 'rejected',
-                'reject_reason' => 'suspended_credential',
-                'person' => [
-                    'id' => $identifier->person->id,
-                    'name' => $identifier->person->name,
-                ],
-            ];
-        }
-
-        $person = $identifier->person;
 
         // 5. Schedule Resolution
         $schedule = $this->scheduleResolver->resolve($person, $scannedAt);
@@ -220,7 +282,7 @@ class EventIngestService
                 'school_id' => $schoolId,
                 'device_id' => $device->id,
                 'person_id' => $person->id,
-                'identifier_id' => $identifier->id,
+                'identifier_id' => $identifier?->id,
                 'client_event_id' => $clientEventId,
                 'credential_hash' => $credHash,
                 'scanned_at' => $scannedAt,
@@ -228,11 +290,14 @@ class EventIngestService
                 'device_drift_seconds' => $driftSeconds,
                 'status' => 'accepted',
                 'source' => $payload['source'] ?? 'kiosk',
-                'raw_payload' => [
+                'raw_payload' => array_merge([
                     'drift_anomaly' => $isDriftAnomaly,
                     'late_minutes' => $evaluation->lateMinutes,
                     'early_departure_minutes' => $evaluation->earlyDepartureMinutes,
-                ],
+                ], ! empty($payload['is_manual']) ? [
+                    'manual_by_operator' => true,
+                    'operator_notes' => $payload['operator_notes'] ?? null,
+                ] : []),
             ]);
 
             $this->dayProjector->projectEvent($event, $person, $evaluation);

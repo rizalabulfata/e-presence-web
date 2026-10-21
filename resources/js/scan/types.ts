@@ -54,10 +54,27 @@ export interface OutboxRecord {
     credential_hash: string;
     identifier_raw?: string | null;
     scan_mode: 'auto' | 'entry' | 'exit';
+    is_manual?: boolean;
+    person_id?: number;
+    operator_notes?: string | null;
     sync_status: 'pending' | 'syncing' | 'synced' | 'failed';
     retry_count: number;
     error_message?: string | null;
     created_at: string;
+}
+
+export interface OperatorSettings {
+    pinHash: string | null;
+    autoLockMinutes: number;
+    isLocked: boolean;
+}
+
+export interface ClassAttendanceCount {
+    classGroupId: number | null;
+    className: string;
+    totalStudents: number;
+    arrivedCount: number;
+    lateCount: number;
 }
 
 export interface MetaRecord {

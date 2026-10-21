@@ -1,13 +1,16 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { db, getMeta, requestPersistentStorageInfo } from '../db';
 import { computeClientHmac } from '../crypto';
-import { evaluateScan } from '../rule-engine';
+import { evaluateScan, evaluateManualMark } from '../rule-engine';
 import { syncService } from '../sync-service';
 import { useRfidWedgeScanner } from '../scanner-hook';
 import { StatusBar } from '../components/StatusBar';
 import { ResultCard } from '../components/ResultCard';
 import { RecentScans } from '../components/RecentScans';
 import { PairingModal } from '../components/PairingModal';
+import { OperatorPinModal } from '../components/OperatorPinModal';
+import { ManualLookupModal } from '../components/ManualLookupModal';
+import { ClassCountersModal } from '../components/ClassCountersModal';
 import type { EvaluationResult, OutboxRecord, PersonRecord, SchoolInfo } from '../types';
 
 interface ScannerProps {
@@ -27,6 +30,29 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
     const [manualCardInput, setManualCardInput] = useState('');
     const [scanMode, setScanMode] = useState<'auto' | 'entry' | 'exit'>('auto');
 
+    // Operator PIN, Lock & Manual Modals
+    const [isLocked, setIsLocked] = useState(false);
+    const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+    const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
+    const [isCountersModalOpen, setIsCountersModalOpen] = useState(false);
+    const [pendingManualPerson, setPendingManualPerson] = useState<PersonRecord | null>(null);
+
+    const lockTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Inactivity lock handler (default: 5 minutes)
+    const resetInactivityTimer = useCallback(async () => {
+        if (lockTimerRef.current) {
+            clearTimeout(lockTimerRef.current);
+        }
+
+        const pin = await getMeta<string>('operator_pin');
+        if (pin) {
+            lockTimerRef.current = setTimeout(() => {
+                setIsLocked(true);
+            }, 5 * 60 * 1000); // 5 minutes
+        }
+    }, []);
+
     // Load initial device metadata and recent outbox list
     const reloadState = useCallback(async () => {
         const token = await getMeta<string>('device_token');
@@ -45,6 +71,10 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
         const outboxList = await db.outbox.orderBy('id').reverse().limit(10).toArray();
         const itemsWithPerson = await Promise.all(
             outboxList.map(async (outbox) => {
+                if (outbox.person_id) {
+                    const person = await db.persons.get(outbox.person_id);
+                    return { outbox, person };
+                }
                 const identifier = await db.identifiers.where('credential_hash').equals(outbox.credential_hash).first();
                 const person = identifier ? await db.persons.get(identifier.person_id) : undefined;
                 return { outbox, person };
@@ -56,7 +86,9 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
     // Perform scan evaluation
     const handleScan = useCallback(
         async (rawUid: string) => {
-            if (!rawUid.trim()) return;
+            if (!rawUid.trim() || isLocked) return;
+
+            resetInactivityTimer();
 
             const pepper = (await getMeta<string>('rfid_pepper')) || 'schoolabsen-default-rfid-pepper';
             const hash = await computeClientHmac(rawUid, pepper);
@@ -71,7 +103,7 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
                 syncService.flushOutbox().then(() => reloadState()).catch(() => {});
             }
         },
-        [reloadState, scanMode]
+        [reloadState, scanMode, isLocked, resetInactivityTimer]
     );
 
     // Attach RFID Wedge Scanner listener
@@ -84,6 +116,7 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
         reloadState();
         requestPersistentStorageInfo();
         syncService.startAutoSync();
+        resetInactivityTimer();
 
         const handleOnline = () => {
             setIsOnline(true);
@@ -94,20 +127,33 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
             setIsOnline(false);
         };
 
+        const handleActivity = () => {
+            if (!isLocked) {
+                resetInactivityTimer();
+            }
+        };
+
         window.addEventListener('online', handleOnline);
         window.addEventListener('offline', handleOffline);
+        window.addEventListener('touchstart', handleActivity);
+        window.addEventListener('keydown', handleActivity);
+        window.addEventListener('mousemove', handleActivity);
 
         return () => {
             syncService.stopAutoSync();
+            if (lockTimerRef.current) clearTimeout(lockTimerRef.current);
             window.removeEventListener('online', handleOnline);
             window.removeEventListener('offline', handleOffline);
+            window.removeEventListener('touchstart', handleActivity);
+            window.removeEventListener('keydown', handleActivity);
+            window.removeEventListener('mousemove', handleActivity);
         };
-    }, [reloadState]);
+    }, [reloadState, resetInactivityTimer, isLocked]);
 
     const handleManualSync = async () => {
         setIsSyncing(true);
         try {
-            await syncService.flushOutbox();
+            await syncService.syncAll();
             await reloadState();
         } finally {
             setIsSyncing(false);
@@ -122,6 +168,32 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
         }
     };
 
+    // Operator chooses a person from manual lookup
+    const handleSelectManualPerson = async (person: PersonRecord) => {
+        setIsLookupModalOpen(false);
+        const pin = await getMeta<string>('operator_pin');
+
+        if (pin) {
+            setPendingManualPerson(person);
+            setIsPinModalOpen(true);
+        } else {
+            // No PIN configured yet, execute immediately
+            await executeManualMark(person);
+        }
+    };
+
+    // Execute the manual mark after PIN verification
+    const executeManualMark = async (person: PersonRecord) => {
+        const result = await evaluateManualMark(person, scanMode);
+        setCurrentResult(result);
+        setPendingManualPerson(null);
+        await reloadState();
+
+        if (navigator.onLine) {
+            syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+        }
+    };
+
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans select-none">
             {/* Top Kiosk Status Bar */}
@@ -133,6 +205,42 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
                 onOpenPairing={() => setIsPairingOpen(true)}
                 isSyncing={isSyncing}
             />
+
+            {/* Operator Quick Action Toolbar */}
+            <div className="bg-slate-900/80 border-b border-slate-800/80 px-6 py-2.5">
+                <div className="max-w-7xl mx-auto flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setIsLookupModalOpen(true)}
+                            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-xs"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <span>Cari Siswa Manual</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsCountersModalOpen(true)}
+                            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                            <span>Rekap Per Kelas</span>
+                        </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setIsLocked(true)}
+                            title="Kunci Terminal"
+                            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             {/* Main Content Area */}
             <main className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -198,6 +306,44 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
                 isOpen={isPairingOpen}
                 onClose={() => setIsPairingOpen(false)}
                 onPaired={reloadState}
+            />
+
+            {/* Manual Lookup Modal (P2-SCN-02) */}
+            <ManualLookupModal
+                isOpen={isLookupModalOpen}
+                onClose={() => setIsLookupModalOpen(false)}
+                onSelectPerson={handleSelectManualPerson}
+            />
+
+            {/* Class Counters Modal (P2-SCN-04) */}
+            <ClassCountersModal
+                isOpen={isCountersModalOpen}
+                onClose={() => setIsCountersModalOpen(false)}
+            />
+
+            {/* Action PIN Verification Modal */}
+            <OperatorPinModal
+                isOpen={isPinModalOpen}
+                onClose={() => {
+                    setIsPinModalOpen(false);
+                    setPendingManualPerson(null);
+                }}
+                onSuccess={() => {
+                    setIsPinModalOpen(false);
+                    if (pendingManualPerson) {
+                        executeManualMark(pendingManualPerson);
+                    }
+                }}
+            />
+
+            {/* Kiosk Fullscreen Lock Screen (P2-SCN-01) */}
+            <OperatorPinModal
+                isOpen={isLocked}
+                isLockScreen={true}
+                onSuccess={() => {
+                    setIsLocked(false);
+                    resetInactivityTimer();
+                }}
             />
         </div>
     );
