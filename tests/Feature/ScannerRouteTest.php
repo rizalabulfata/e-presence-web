@@ -16,3 +16,14 @@ test('filament admin and scan routes coexist without conflict', function () {
     $adminResponse->assertSuccessful();
     $adminResponse->assertDontSee('SchoolAbsen Scanner PWA');
 });
+
+test('scanner pwa manifest and service worker routes return valid files', function () {
+    $manifest = $this->get('/scan/manifest.json');
+    $manifest->assertSuccessful();
+    $manifest->assertHeader('Content-Type', 'application/manifest+json');
+
+    $sw = $this->get('/scan/sw.js');
+    $sw->assertSuccessful();
+    $sw->assertHeader('Content-Type', 'application/javascript');
+    $sw->assertHeader('Service-Worker-Allowed', '/scan');
+});
