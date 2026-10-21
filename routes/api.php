@@ -2,6 +2,7 @@
 
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Shared\Services\OtpService;
+use App\Http\Controllers\Api\ScannerApiController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -81,7 +82,31 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
-    // Scanner device token issuance prototype
+    // Public Scanner Endpoints (Pairing & Time Calibration)
+    Route::middleware('throttle:login')->post('/scanner/pair', [ScannerApiController::class, 'pair']);
+    Route::get('/scanner/time', [ScannerApiController::class, 'serverTime']);
+
+    // Authenticated Scanner Device Pipeline (P1-SAPI-01..09)
+    Route::middleware(['auth.device', 'throttle:device-ingest', 'version.enforce'])->group(function () {
+        Route::get('/scanner/bootstrap', [ScannerApiController::class, 'bootstrap']);
+        Route::get('/scanner/sync', [ScannerApiController::class, 'sync']);
+        Route::post('/scanner/events/batch', [ScannerApiController::class, 'batchEvents']);
+        Route::post('/scanner/heartbeat', [ScannerApiController::class, 'heartbeat']);
+        Route::post('/scanner/push-token', [ScannerApiController::class, 'pushToken']);
+
+        Route::get('/device/status', function (Request $request) {
+            $device = $request->attributes->get('device');
+
+            return response()->json([
+                'status' => 'authenticated',
+                'device_uuid' => $device->device_uuid,
+                'name' => $device->name,
+                'school_id' => $device->school_id,
+            ]);
+        });
+    });
+
+    // Scanner device token issuance prototype (backwards compatibility with Phase 0 spike)
     Route::post('/scanner/token', function (Request $request) {
         $validated = $request->validate([
             'device_id' => ['required', 'string'],
@@ -105,21 +130,6 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
-    // Device Token Ingestion & Presence (P1-AUTH-06, P1-AUTH-07)
-    Route::middleware(['auth.device', 'throttle:device-ingest'])->group(function () {
-        Route::get('/device/status', function (Request $request) {
-            $device = $request->attributes->get('device');
-
-            return response()->json([
-                'status' => 'authenticated',
-                'device_uuid' => $device->device_uuid,
-                'name' => $device->name,
-                'school_id' => $device->school_id,
-            ]);
-        });
-    });
-
-    // Device token accepted endpoint
     Route::middleware(['auth:sanctum', 'ability:scanner:ingest'])->post('/scanner/ingest', function (Request $request) {
         return response()->json([
             'status' => 'acknowledged',

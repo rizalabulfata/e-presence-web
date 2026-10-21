@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AddSchoolLogContextMiddleware;
+use App\Http\Middleware\EnforceMinimumAppVersion;
 use App\Http\Middleware\EnsureDeviceAuthenticated;
 use App\Http\Middleware\HandleScanInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
             'auth.device' => EnsureDeviceAuthenticated::class,
+            'version.enforce' => EnforceMinimumAppVersion::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
