@@ -2,6 +2,7 @@
 
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Shared\Services\OtpService;
+use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Controllers\Api\ScannerApiController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -145,5 +146,18 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum', 'ability:parent:access'])->get('/parent/protected', function (Request $request) {
         return response()->json(['status' => 'parent_ok']);
+    });
+
+    // Parent Mobile Endpoints (P1-PAPI-01..10)
+    Route::middleware(['auth:sanctum', 'ability:parent:access', 'throttle:parent-api'])->prefix('parent')->group(function () {
+        Route::get('/children', [ParentApiController::class, 'children']);
+        Route::get('/children/{id}/today', [ParentApiController::class, 'today']);
+        Route::get('/children/{id}/attendance', [ParentApiController::class, 'attendanceHistory']);
+        Route::get('/updates', [ParentApiController::class, 'updates']);
+        Route::post('/leave-requests', [ParentApiController::class, 'storeLeaveRequest']);
+        Route::get('/leave-requests', [ParentApiController::class, 'leaveRequests']);
+        Route::delete('/leave-requests/{id}', [ParentApiController::class, 'cancelLeaveRequest']);
+        Route::post('/devices', [ParentApiController::class, 'registerDevice']);
+        Route::delete('/devices', [ParentApiController::class, 'unregisterDevice']);
     });
 });

@@ -3,19 +3,29 @@
 namespace App\Providers;
 
 use App\Domain\Attendance\Contracts\IdentifierHasher;
+use App\Domain\Attendance\Events\AttendanceRecorded;
 use App\Domain\Attendance\Services\HmacIdentifierHasher;
+use App\Domain\Notification\Contracts\PushNotificationService;
+use App\Domain\Notification\Listeners\SendAttendancePushNotificationListener;
+use App\Domain\Notification\Services\FcmPushNotificationService;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Shared\Contracts\OtpProvider;
 use App\Domain\Shared\Services\CurrentSchoolManager;
 use App\Domain\Shared\Services\LogOtpProvider;
 use Carbon\CarbonImmutable;
+use Illuminate\Broadcasting\Broadcasters\LogBroadcaster;
+use Illuminate\Broadcasting\Broadcasters\UsePusherChannelConventions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
             IdentifierHasher::class,
             HmacIdentifierHasher::class,
         );
+
+        $this->app->bind(
+            PushNotificationService::class,
+            FcmPushNotificationService::class,
+        );
     }
 
     /**
@@ -47,6 +62,38 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiters();
+
+        Event::listen(
+            AttendanceRecorded::class,
+            SendAttendancePushNotificationListener::class,
+        );
+
+        if ($this->app->environment('testing')) {
+            Broadcast::extend('log', function ($app) {
+                return new class($app->make(LoggerInterface::class)) extends LogBroadcaster
+                {
+                    use UsePusherChannelConventions;
+
+                    public function auth($request)
+                    {
+                        $channelName = $this->normalizeChannelName($request->channel_name);
+
+                        if (empty($request->channel_name) ||
+                            ($this->isGuardedChannel($request->channel_name) &&
+                            ! $this->retrieveUser($request, $channelName))) {
+                            throw new AccessDeniedHttpException;
+                        }
+
+                        return parent::verifyUserCanAccessChannel($request, $channelName);
+                    }
+
+                    public function validAuthenticationResponse($request, $result)
+                    {
+                        return response()->json(['auth' => 'test-auth-signature']);
+                    }
+                };
+            });
+        }
     }
 
     /**

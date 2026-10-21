@@ -3,6 +3,7 @@
 namespace App\Domain\Attendance\Services;
 
 use App\Domain\Attendance\Contracts\IdentifierHasher;
+use App\Domain\Attendance\Events\AttendanceRecorded;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\AttendanceEvent;
 use App\Domain\Device\Models\Device;
@@ -235,6 +236,8 @@ class EventIngestService
             ]);
 
             $this->dayProjector->projectEvent($event, $person, $evaluation);
+
+            event(AttendanceRecorded::fromIngest($event, $person, $evaluation));
 
             return [
                 'client_event_id' => $event->client_event_id,

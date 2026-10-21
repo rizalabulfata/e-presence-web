@@ -26,10 +26,9 @@ class GuardianForm
                             Select::make('relationship')
                                 ->label('Hubungan Keluarga')
                                 ->options([
-                                    'ayah' => 'Ayah',
-                                    'ibu' => 'Ibu',
-                                    'wali' => 'Wali',
-                                    'kakak' => 'Kakak / Saudara',
+                                    'father' => 'Ayah',
+                                    'mother' => 'Ibu',
+                                    'guardian' => 'Wali',
                                 ])
                                 ->required(),
 

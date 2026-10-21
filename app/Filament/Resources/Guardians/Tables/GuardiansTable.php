@@ -42,10 +42,9 @@ class GuardiansTable
             ->filters([
                 SelectFilter::make('relationship')
                     ->options([
-                        'ayah' => 'Ayah',
-                        'ibu' => 'Ibu',
-                        'wali' => 'Wali',
-                        'kakak' => 'Kakak / Saudara',
+                        'father' => 'Ayah',
+                        'mother' => 'Ibu',
+                        'guardian' => 'Wali',
                     ])
                     ->label('Filter Hubungan'),
             ])
