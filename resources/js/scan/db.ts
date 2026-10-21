@@ -36,6 +36,11 @@ export class ScannerDatabase extends Dexie {
             outbox: '++id, event_uuid, sync_status, created_at, credential_hash',
             meta: 'key',
         });
+
+        // Version 3: Biometric identifier indexing (P3-SCN-04)
+        this.version(3).stores({
+            identifiers: 'id, person_id, credential_hash, type',
+        });
     }
 }
 

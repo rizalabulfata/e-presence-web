@@ -123,7 +123,7 @@ class ScannerApiController extends Controller
         // 2. Active Identifiers
         $identifiers = Identifier::where('school_id', $device->school_id)
             ->where('status', 'active')
-            ->select(['id', 'school_id', 'person_id', 'type', 'credential_hash'])
+            ->select(['id', 'school_id', 'person_id', 'type', 'credential_hash', 'template_data', 'quality_score'])
             ->get();
 
         // 3. Schedules

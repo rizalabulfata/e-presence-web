@@ -14,6 +14,8 @@ export interface IdentifierRecord {
     person_id: number;
     type: string;
     credential_hash: string;
+    template_data?: string | null;
+    quality_score?: number | null;
 }
 
 export interface ScheduleRecord {
