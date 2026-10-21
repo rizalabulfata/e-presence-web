@@ -20,12 +20,20 @@ class AttendanceDayProjector
         $tz = $event->school?->timezone ?? config('app.timezone', 'Asia/Jakarta');
         $date = $event->scanned_at->setTimezone($tz)->toDateString();
 
-        /** @var AttendanceDay $day */
-        $day = AttendanceDay::firstOrNew([
-            'school_id' => $event->school_id,
-            'person_id' => $person->id,
-            'date' => $date,
-        ]);
+        /** @var AttendanceDay|null $day */
+        $day = AttendanceDay::withoutSchoolScope()
+            ->where('school_id', $event->school_id)
+            ->where('person_id', $person->id)
+            ->whereDate('date', $date)
+            ->first();
+
+        if (! $day) {
+            $day = new AttendanceDay([
+                'school_id' => $event->school_id,
+                'person_id' => $person->id,
+                'date' => $date,
+            ]);
+        }
 
         // If day was manually adjusted by an administrator, do not overwrite the status
         if ($day->exists && $day->is_manual_override) {

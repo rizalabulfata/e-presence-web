@@ -21,7 +21,13 @@ class EventIngestService
         protected AttendanceRuleEngine $ruleEngine,
         protected AttendanceDayProjector $dayProjector,
         protected int $driftAnomalyThresholdSeconds = 300,
+        protected ?AnomalyDetectionService $anomalyService = null,
     ) {}
+
+    protected function getAnomalyService(): AnomalyDetectionService
+    {
+        return $this->anomalyService ??= app(AnomalyDetectionService::class);
+    }
 
     /**
      * Ingest an attendance scan event idempotently and transactionally.
@@ -160,6 +166,8 @@ class EventIngestService
                     'raw_payload' => ['drift_anomaly' => $isDriftAnomaly],
                 ]);
 
+                $this->getAnomalyService()->inspect($rejectedEvent, $device);
+
                 return [
                     'client_event_id' => $rejectedEvent->client_event_id,
                     'status' => 'rejected',
@@ -231,17 +239,17 @@ class EventIngestService
         $currentDay = AttendanceDay::withoutSchoolScope()
             ->where('school_id', $schoolId)
             ->where('person_id', $person->id)
-            ->where('date', $scannedAt->toDateString())
+            ->whereDate('date', $scannedAt->toDateString())
             ->first();
 
         $evaluation = $this->ruleEngine->evaluate($person, $scannedAt, $schedule, $currentDay);
 
         if ($evaluation->type === 'duplicate') {
-            AttendanceEvent::create([
+            $duplicateEvent = AttendanceEvent::create([
                 'school_id' => $schoolId,
                 'device_id' => $device->id,
                 'person_id' => $person->id,
-                'identifier_id' => $identifier->id,
+                'identifier_id' => $identifier?->id,
                 'client_event_id' => $clientEventId,
                 'credential_hash' => $credHash,
                 'scanned_at' => $scannedAt,
@@ -251,6 +259,8 @@ class EventIngestService
                 'reject_reason' => 'debounced',
                 'source' => $payload['source'] ?? 'kiosk',
             ]);
+
+            $this->getAnomalyService()->inspect($duplicateEvent, $device, $person);
 
             return [
                 'client_event_id' => $clientEventId,
@@ -301,6 +311,8 @@ class EventIngestService
             ]);
 
             $this->dayProjector->projectEvent($event, $person, $evaluation);
+
+            $this->getAnomalyService()->inspect($event, $device, $person);
 
             event(AttendanceRecorded::fromIngest($event, $person, $evaluation));
 
