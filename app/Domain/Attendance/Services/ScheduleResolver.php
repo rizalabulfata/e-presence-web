@@ -21,7 +21,10 @@ class ScheduleResolver
         $dayOfWeek = $dateObj->dayOfWeekIso; // 1 (Monday) .. 7 (Sunday)
 
         // 1. Check School Calendar overrides
-        $calendarDay = CalendarDay::where('date', $dateString)->first();
+        $calendarDay = CalendarDay::withoutSchoolScope()
+            ->where('school_id', $person->school_id)
+            ->where('date', $dateString)
+            ->first();
         if ($calendarDay) {
             if (! $calendarDay->is_school_day) {
                 return null; // Holiday or off-day
@@ -34,7 +37,9 @@ class ScheduleResolver
 
         // 2. Class-specific schedule
         if ($person->class_group_id) {
-            $classSchedule = Schedule::active()
+            $classSchedule = Schedule::withoutSchoolScope()
+                ->where('school_id', $person->school_id)
+                ->active()
                 ->where('class_group_id', $person->class_group_id)
                 ->forDay($dayOfWeek)
                 ->first();
@@ -47,7 +52,9 @@ class ScheduleResolver
         // 3. Grade-specific schedule
         $gradeId = $person->classGroup?->grade_id;
         if ($gradeId) {
-            $gradeSchedule = Schedule::active()
+            $gradeSchedule = Schedule::withoutSchoolScope()
+                ->where('school_id', $person->school_id)
+                ->active()
                 ->where('grade_id', $gradeId)
                 ->forDay($dayOfWeek)
                 ->first();
@@ -58,7 +65,9 @@ class ScheduleResolver
         }
 
         // 4. Default school-wide schedule for this day of week
-        return Schedule::active()
+        return Schedule::withoutSchoolScope()
+            ->where('school_id', $person->school_id)
+            ->active()
             ->whereNull('grade_id')
             ->whereNull('class_group_id')
             ->forDay($dayOfWeek)

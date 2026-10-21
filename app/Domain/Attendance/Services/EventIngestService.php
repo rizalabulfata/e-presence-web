@@ -9,6 +9,7 @@ use App\Domain\Attendance\Models\AttendanceEvent;
 use App\Domain\Device\Models\Device;
 use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +45,7 @@ class EventIngestService
     public function ingest(array $payload, Device $device): array
     {
         $schoolId = $device->school_id;
+        app(CurrentSchool::class)->set($schoolId);
         $clientEventId = $payload['client_event_id'];
 
         // 1. Idempotency Check: Return existing event if already processed
