@@ -43,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Pengaturan'),
             ])
             ->renderHook(
-                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
+                PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): View => view('filament.components.school-header-badge'),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
