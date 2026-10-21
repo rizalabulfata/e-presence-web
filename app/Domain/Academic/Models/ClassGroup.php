@@ -2,8 +2,11 @@
 
 namespace App\Domain\Academic\Models;
 
+use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Models\TenantModel;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -14,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $homeroom_teacher_id
  * @property-read AcademicYear $academicYear
  * @property-read Grade $grade
+ * @property-read Person|null $homeroomTeacher
+ * @property-read Collection<int, Person> $students
  */
 class ClassGroup extends TenantModel
 {
@@ -31,5 +36,21 @@ class ClassGroup extends TenantModel
     public function grade(): BelongsTo
     {
         return $this->belongsTo(Grade::class);
+    }
+
+    /**
+     * @return BelongsTo<Person, $this>
+     */
+    public function homeroomTeacher(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'homeroom_teacher_id');
+    }
+
+    /**
+     * @return HasMany<Person, $this>
+     */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Person::class, 'class_group_id')->where('type', 'student');
     }
 }

@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Filament\Resources\Students\Schemas;
+
+use App\Domain\Academic\Models\ClassGroup;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+class StudentForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Identitas Siswa')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextInput::make('identifier_number')
+                                ->label('Nomor Induk Siswa (NIS / NISN)')
+                                ->placeholder('misal: NIS-2026-0001')
+                                ->required()
+                                ->maxLength(50),
+
+                            TextInput::make('name')
+                                ->label('Nama Lengkap')
+                                ->placeholder('Nama lengkap siswa sesuai akta')
+                                ->required()
+                                ->maxLength(255),
+
+                            Select::make('gender')
+                                ->label('Jenis Kelamin')
+                                ->options([
+                                    'male' => 'Laki-laki',
+                                    'female' => 'Perempuan',
+                                ])
+                                ->required(),
+
+                            Select::make('class_group_id')
+                                ->label('Rombongan Belajar (Kelas)')
+                                ->options(fn () => ClassGroup::query()->orderBy('name')->pluck('name', 'id'))
+                                ->searchable()
+                                ->required(),
+
+                            Select::make('status')
+                                ->label('Status Siswa')
+                                ->options([
+                                    'active' => 'Aktif',
+                                    'inactive' => 'Tidak Aktif',
+                                    'graduated' => 'Lulus',
+                                    'transferred' => 'Pindah',
+                                ])
+                                ->default('active')
+                                ->required(),
+
+                            FileUpload::make('photo_path')
+                                ->label('Foto Siswa')
+                                ->image()
+                                ->directory('students/photos')
+                                ->maxSize(2048)
+                                ->columnSpanFull(),
+                        ]),
+                    ]),
+
+                Section::make('Kontak & Komunikasi')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextInput::make('phone')
+                                ->label('Nomor Telepon / WhatsApp')
+                                ->tel()
+                                ->maxLength(30),
+
+                            TextInput::make('email')
+                                ->label('Alamat Email')
+                                ->email()
+                                ->maxLength(255),
+                        ]),
+                    ]),
+            ]);
+    }
+}

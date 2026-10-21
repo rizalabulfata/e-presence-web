@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AddSchoolLogContextMiddleware;
+use App\Http\Middleware\EnsureDeviceAuthenticated;
 use App\Http\Middleware\HandleScanInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,11 +29,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             AddLinkHeadersForPreloadedAssets::class,
+            AddSchoolLogContextMiddleware::class,
+        ]);
+
+        $middleware->api(append: [
+            AddSchoolLogContextMiddleware::class,
         ]);
 
         $middleware->alias([
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
+            'auth.device' => EnsureDeviceAuthenticated::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

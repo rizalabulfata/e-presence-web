@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Filament\Resources\Grades;
+
+use App\Domain\Academic\Models\Grade;
+use App\Filament\Resources\Grades\Pages\ManageGrades;
+use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class GradeResource extends Resource
+{
+    protected static ?string $model = Grade::class;
+
+    protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedAcademicCap;
+
+    protected static UnitEnum|string|null $navigationGroup = 'Data Akademik';
+
+    protected static ?string $navigationLabel = 'Tingkat / Jenjang';
+
+    protected static ?string $modelLabel = 'Tingkat';
+
+    protected static ?string $pluralModelLabel = 'Tingkat';
+
+    protected static ?int $navigationSort = 2;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                TextInput::make('name')
+                    ->label('Nama Tingkat')
+                    ->placeholder('misal: Kelas 7')
+                    ->required()
+                    ->maxLength(50),
+                TextInput::make('level')
+                    ->label('Level Numerik')
+                    ->numeric()
+                    ->required()
+                    ->minValue(1)
+                    ->maxValue(20),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('level')
+                    ->label('Level')
+                    ->sortable(),
+                TextColumn::make('name')
+                    ->label('Nama Tingkat')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('class_groups_count')
+                    ->label('Jumlah Rombel/Kelas')
+                    ->counts('classGroups'),
+            ])
+            ->defaultSort('level', 'asc')
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManageGrades::route('/'),
+        ];
+    }
+}
