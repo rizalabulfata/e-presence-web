@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\LeaveRequest;
+use App\Domain\Communication\Models\Announcement;
+use App\Domain\Communication\Models\AnnouncementRead;
 use App\Domain\Notification\Models\PushToken;
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Roster\Models\Person;
@@ -31,6 +33,13 @@ class ParentApiController extends Controller
 
         if (! $guardian && $user->phone) {
             $guardian = Guardian::withoutSchoolScope()->where('phone', $user->phone)->first();
+            if ($guardian && ! $guardian->user_id) {
+                $guardian->update(['user_id' => $user->id]);
+            }
+        }
+
+        if (! $guardian && $user->email) {
+            $guardian = Guardian::withoutSchoolScope()->where('email', $user->email)->first();
             if ($guardian && ! $guardian->user_id) {
                 $guardian->update(['user_id' => $user->id]);
             }
@@ -383,5 +392,126 @@ class ParentApiController extends Controller
         PushToken::where('token', $validated['token'])->update(['is_active' => false]);
 
         return response()->json(['message' => 'Perangkat push berhasil dinonaktifkan.']);
+    }
+
+    /**
+     * List announcements targeted at the guardian's enrolled children.
+     */
+    public function announcements(Request $request): JsonResponse
+    {
+        $guardian = $this->getGuardian($request);
+
+        if (! $guardian) {
+            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
+        }
+
+        $children = $guardian->persons()->with('classGroup')->get();
+        $classIds = $children->pluck('class_group_id')->filter()->unique()->toArray();
+        $gradeIds = $children->pluck('classGroup.grade_id')->filter()->unique()->toArray();
+
+        $announcements = Announcement::withoutSchoolScope()
+            ->where('school_id', $guardian->school_id)
+            ->where('status', 'sent')
+            ->where(function ($q) use ($classIds, $gradeIds) {
+                $q->where('target_type', 'all')
+                    ->orWhere(function ($gq) use ($gradeIds) {
+                        $gq->where('target_type', 'grade')->whereIn('target_id', $gradeIds);
+                    })
+                    ->orWhere(function ($cq) use ($classIds) {
+                        $cq->where('target_type', 'class')->whereIn('target_id', $classIds);
+                    });
+            })
+            ->with(['reads' => fn ($q) => $q->where('guardian_id', $guardian->id)])
+            ->orderBy('published_at', 'desc')
+            ->limit(30)
+            ->get()
+            ->map(fn ($ann) => [
+                'id' => $ann->id,
+                'title' => $ann->title,
+                'content' => $ann->content,
+                'target_type' => $ann->target_type,
+                'published_at' => $ann->published_at?->toIso8601String(),
+                'is_read' => $ann->reads->isNotEmpty(),
+            ]);
+
+        return response()->json(['data' => $announcements]);
+    }
+
+    /**
+     * Mark an announcement as read by the guardian.
+     */
+    public function markAnnouncementRead(Request $request, int $id): JsonResponse
+    {
+        $guardian = $this->getGuardian($request);
+
+        if (! $guardian) {
+            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
+        }
+
+        $read = AnnouncementRead::firstOrCreate([
+            'announcement_id' => $id,
+            'guardian_id' => $guardian->id,
+        ], [
+            'read_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'read_at' => $read->read_at?->toIso8601String() ?? now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Staff self-view attendance endpoint (P2-PAPI-02).
+     */
+    public function staffAttendance(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $staffPerson = Person::withoutSchoolScope()
+            ->where('user_id', $user->id)
+            ->whereIn('type', ['teacher', 'staff'])
+            ->first();
+
+        if (! $staffPerson) {
+            return response()->json(['message' => 'Profil staf/guru tidak ditemukan.'], 403);
+        }
+
+        $today = AttendanceDay::withoutSchoolScope()
+            ->where('school_id', $staffPerson->school_id)
+            ->where('person_id', $staffPerson->id)
+            ->whereDate('date', now()->toDateString())
+            ->first();
+
+        $recentRecords = AttendanceDay::withoutSchoolScope()
+            ->where('school_id', $staffPerson->school_id)
+            ->where('person_id', $staffPerson->id)
+            ->orderBy('date', 'desc')
+            ->limit(30)
+            ->get()
+            ->map(fn ($rec) => [
+                'date' => $rec->date->toDateString(),
+                'status' => $rec->status,
+                'in_time' => $rec->in_time?->toTimeString(),
+                'out_time' => $rec->out_time?->toTimeString(),
+                'late_minutes' => $rec->late_minutes,
+            ]);
+
+        return response()->json([
+            'person' => [
+                'id' => $staffPerson->id,
+                'name' => $staffPerson->name,
+                'identifier_number' => $staffPerson->identifier_number,
+                'type' => $staffPerson->type,
+            ],
+            'today' => $today ? [
+                'date' => $today->date->toDateString(),
+                'status' => $today->status,
+                'in_time' => $today->in_time?->toTimeString(),
+                'out_time' => $today->out_time?->toTimeString(),
+                'late_minutes' => $today->late_minutes,
+            ] : null,
+            'history' => $recentRecords,
+        ]);
     }
 }

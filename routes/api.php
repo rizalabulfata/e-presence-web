@@ -159,5 +159,11 @@ Route::prefix('v1')->group(function () {
         Route::delete('/leave-requests/{id}', [ParentApiController::class, 'cancelLeaveRequest']);
         Route::post('/devices', [ParentApiController::class, 'registerDevice']);
         Route::delete('/devices', [ParentApiController::class, 'unregisterDevice']);
+        Route::get('/announcements', [ParentApiController::class, 'announcements']);
+        Route::post('/announcements/{id}/read', [ParentApiController::class, 'markAnnouncementRead']);
+    });
+
+    Route::middleware(['auth:sanctum'])->prefix('staff')->group(function () {
+        Route::get('/attendance', [ParentApiController::class, 'staffAttendance']);
     });
 });
