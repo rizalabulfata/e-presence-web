@@ -6,10 +6,10 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Target Pendaftaran</label>
                     <x-filament::input.wrapper>
-                        <select wire:model.live="targetType" class="fi-input block w-full border-none bg-transparent py-1.5 text-base text-gray-950 focus:ring-0 dark:text-white sm:text-sm sm:leading-6">
+                        <x-filament::input.select wire:model.live="targetType">
                             <option value="student">Siswa per Kelas</option>
                             <option value="staff">Guru & Staf Sekolah</option>
-                        </select>
+                        </x-filament::input.select>
                     </x-filament::input.wrapper>
                 </div>
 
@@ -17,13 +17,15 @@
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Pilih Rombongan Belajar (Kelas)</label>
                         <x-filament::input.wrapper>
-                            <select wire:model.live="selectedClassGroupId" class="fi-input block w-full border-none bg-transparent py-1.5 text-base text-gray-950 focus:ring-0 dark:text-white sm:text-sm sm:leading-6">
+                            <x-filament::input.select wire:model.live="selectedClassGroupId">
                                 @foreach($this->classGroups as $cg)
                                     <option value="{{ $cg->id }}">{{ $cg->name }}</option>
                                 @endforeach
-                            </select>
+                            </x-filament::input.select>
                         </x-filament::input.wrapper>
                     </div>
+                @else
+                    <div></div>
                 @endif
 
                 <div>
@@ -55,15 +57,14 @@
                     >
                         <x-slot name="headerEnd">
                             <x-filament::badge color="primary">
-                                {{ $currentPerson->identifier_number }}
+                                {{ $currentPerson->identifier_number ?? 'Tanpa NIS/NIP' }}
                             </x-filament::badge>
                         </x-slot>
 
                         <div class="flex items-center space-x-4 mb-6 p-4 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5">
-                            <x-filament::avatar
-                                :src="$currentPerson->photo_path ? asset('storage/'.$currentPerson->photo_path) : null"
-                                size="lg"
-                            />
+                            <div class="w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-950 flex items-center justify-center text-primary-700 dark:text-primary-300 font-bold text-lg shrink-0">
+                                {{ strtoupper(substr($currentPerson->name, 0, 1)) }}
+                            </div>
                             <div>
                                 <h3 class="text-xl font-bold text-gray-950 dark:text-white">
                                     {{ $currentPerson->name }}
@@ -98,15 +99,15 @@
 
                         {{-- Inline Alerts --}}
                         @if($errorMessage)
-                            <div class="mt-4 p-3 bg-danger-50 dark:bg-danger-950/40 border border-danger-200 dark:border-danger-800 rounded-lg text-xs text-danger-700 dark:text-danger-300 flex items-center space-x-2">
-                                <x-filament::icon icon="heroicon-o-exclamation-triangle" class="w-4 h-4 text-danger-600 shrink-0" />
+                            <div class="mt-4 p-3 rounded-lg bg-danger-50 dark:bg-danger-950/40 border border-danger-200 dark:border-danger-800 text-danger-700 dark:text-danger-300 text-xs flex items-center gap-2">
+                                <x-filament::icon icon="heroicon-o-exclamation-triangle" class="w-4 h-4 shrink-0" />
                                 <span>{{ $errorMessage }}</span>
                             </div>
                         @endif
 
                         @if($successMessage)
-                            <div class="mt-4 p-3 bg-success-50 dark:bg-success-950/40 border border-success-200 dark:border-success-800 rounded-lg text-xs text-success-700 dark:text-success-300 flex items-center space-x-2">
-                                <x-filament::icon icon="heroicon-o-check-circle" class="w-4 h-4 text-success-600 shrink-0" />
+                            <div class="mt-4 p-3 rounded-lg bg-success-50 dark:bg-success-950/40 border border-success-200 dark:border-success-800 text-success-700 dark:text-success-300 text-xs flex items-center gap-2">
+                                <x-filament::icon icon="heroicon-o-check-circle" class="w-4 h-4 shrink-0" />
                                 <span>{{ $successMessage }}</span>
                             </div>
                         @endif
@@ -115,53 +116,59 @@
                     <x-filament::section>
                         <x-filament::empty-state
                             icon="heroicon-o-check-badge"
-                            heading="Semua Telah Terdaftar!"
-                            description="Seluruh {{ $targetType === 'student' ? 'siswa pada kelas ini' : 'guru & staf' }} sudah memiliki kartu akses aktif."
+                            heading="Semua Selesai Terdaftar!"
+                            description="Seluruh personil pada kelompok/target ini telah memiliki kartu RFID aktif."
                         />
                     </x-filament::section>
                 @endif
             </div>
 
-            {{-- Remaining Unassigned Queue List --}}
+            {{-- Queue List Preview --}}
             <div class="lg:col-span-5">
                 <x-filament::section
-                    heading="Menunggu Penugasan"
+                    heading="Antrean Menunggu"
                     icon="heroicon-o-queue-list"
                 >
                     <x-slot name="headerEnd">
                         <x-filament::badge color="gray">
-                            {{ $this->pendingPersons->count() }} Orang
+                            {{ $this->pendingPersons->count() }} orang
                         </x-filament::badge>
                     </x-slot>
 
-                    <div class="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-                        @forelse($this->pendingPersons as $idx => $person)
-                            <div class="p-3 rounded-lg flex items-center justify-between {{ $idx === 0 ? 'bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800' : 'bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5' }}">
-                                <div class="flex items-center space-x-3 min-w-0">
-                                    <div class="w-6 h-6 rounded-full {{ $idx === 0 ? 'bg-primary-600 text-white font-bold' : 'bg-gray-200 dark:bg-white/10 text-gray-700 dark:text-gray-300' }} flex items-center justify-center text-xs shrink-0">
-                                        {{ $idx + 1 }}
+                    @if($this->pendingPersons->isEmpty())
+                        <div class="py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                            Tidak ada antrean tertunda.
+                        </div>
+                    @else
+                        <div class="divide-y divide-gray-100 dark:divide-white/5 -mx-6 -mb-6 max-h-[460px] overflow-y-auto">
+                            @foreach($this->pendingPersons as $idx => $p)
+                                <div class="p-3.5 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition {{ $idx === 0 ? 'bg-primary-50/40 dark:bg-primary-950/20' : '' }}">
+                                    <div class="flex items-center space-x-3">
+                                        <span class="text-xs font-mono {{ $idx === 0 ? 'text-primary-600 font-bold' : 'text-gray-400' }}">
+                                            #{{ $idx + 1 }}
+                                        </span>
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-950 dark:text-white">
+                                                {{ $p->name }}
+                                            </div>
+                                            <div class="text-xs font-mono text-gray-500 dark:text-gray-400">
+                                                {{ $p->identifier_number ?? '-' }}
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="truncate">
-                                        <p class="text-xs font-semibold text-gray-950 dark:text-white truncate">
-                                            {{ $person->name }}
-                                        </p>
-                                        <p class="text-[11px] text-gray-500 dark:text-gray-400 font-mono">
-                                            {{ $person->identifier_number }}
-                                        </p>
-                                    </div>
+                                    @if($idx === 0)
+                                        <x-filament::badge color="primary" size="sm">
+                                            Sedang Diproses
+                                        </x-filament::badge>
+                                    @else
+                                        <x-filament::badge color="gray" size="sm">
+                                            Menunggu
+                                        </x-filament::badge>
+                                    @endif
                                 </div>
-                                @if($idx === 0)
-                                    <x-filament::badge color="primary" size="sm">
-                                        Sedang Ditap
-                                    </x-filament::badge>
-                                @endif
-                            </div>
-                        @empty
-                            <div class="py-6 text-center text-gray-400 text-xs">
-                                Tidak ada antrean tersisa.
-                            </div>
-                        @endforelse
-                    </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </x-filament::section>
             </div>
         </div>

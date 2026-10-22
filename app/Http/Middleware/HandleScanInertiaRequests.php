@@ -13,6 +13,13 @@ class HandleScanInertiaRequests extends Middleware
     protected $rootView = 'scan';
 
     /**
+     * The paths that should not be server-side rendered.
+     */
+    protected $withoutSsr = [
+        '*',
+    ];
+
+    /**
      * Determines the current asset version.
      */
     public function version(Request $request): ?string

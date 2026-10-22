@@ -31,6 +31,11 @@ class CardsReport extends Page
 
     protected static ?string $title = 'Laporan & Audit Kartu RFID';
 
+    public function getSubheading(): ?string
+    {
+        return 'Pantau status kartu seluruh warga sekolah, histori penerbitan, riwayat penggantian, dan deteksi anomali gerbang.';
+    }
+
     protected string $view = 'filament.pages.cards-report';
 
     protected static ?int $navigationSort = 8;

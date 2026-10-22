@@ -70,19 +70,19 @@
                 <x-slot name="headerEnd">
                     <div class="flex items-center gap-2">
                         <label class="text-xs font-semibold text-gray-600 dark:text-gray-400">Filter Peran:</label>
-                        <x-filament::input.wrapper>
-                            <select wire:model.live="noCardsRole" class="fi-input block w-full border-none bg-transparent py-1 text-xs text-gray-950 focus:ring-0 dark:text-white">
+                        <x-filament::input.wrapper class="w-40">
+                            <x-filament::input.select wire:model.live="noCardsRole">
                                 <option value="all">Semua Peran</option>
                                 <option value="student">Siswa Saja</option>
                                 <option value="teacher">Guru Saja</option>
                                 <option value="staff">Staf TU Saja</option>
-                            </select>
+                            </x-filament::input.select>
                         </x-filament::input.wrapper>
                     </div>
                 </x-slot>
 
                 <div class="overflow-x-auto -mx-6 -mb-6">
-                    <table class="fi-ta-table w-full text-start divide-y divide-gray-200 dark:divide-white/5">
+                    <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
                                 <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Nama</th>
@@ -138,17 +138,17 @@
                 <x-slot name="headerEnd">
                     <div class="flex items-center gap-2">
                         <x-filament::input.wrapper>
-                            <input type="date" wire:model.live="issuedFrom" class="fi-input block w-full border-none bg-transparent py-1 text-xs text-gray-950 focus:ring-0 dark:text-white" />
+                            <x-filament::input type="date" wire:model.live="issuedFrom" />
                         </x-filament::input.wrapper>
                         <span class="text-xs text-gray-500">s/d</span>
                         <x-filament::input.wrapper>
-                            <input type="date" wire:model.live="issuedTo" class="fi-input block w-full border-none bg-transparent py-1 text-xs text-gray-950 focus:ring-0 dark:text-white" />
+                            <x-filament::input type="date" wire:model.live="issuedTo" />
                         </x-filament::input.wrapper>
                     </div>
                 </x-slot>
 
                 <div class="overflow-x-auto -mx-6 -mb-6">
-                    <table class="fi-ta-table w-full text-start divide-y divide-gray-200 dark:divide-white/5">
+                    <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
                                 <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Nomor Kartu</th>
@@ -201,18 +201,18 @@
                 <x-slot name="headerEnd">
                     <div class="flex items-center gap-2">
                         <label class="text-xs font-semibold text-gray-600 dark:text-gray-400">Minimal Penggantian:</label>
-                        <x-filament::input.wrapper>
-                            <select wire:model.live="minReplacements" class="fi-input block w-full border-none bg-transparent py-1 text-xs text-gray-950 focus:ring-0 dark:text-white">
-                                <option value="1">≥ 1 kali</option>
-                                <option value="2">≥ 2 kali</option>
-                                <option value="3">≥ 3 kali</option>
-                            </select>
+                        <x-filament::input.wrapper class="w-32">
+                            <x-filament::input.select wire:model.live="minReplacements">
+                                <option value="1">&ge; 1 kali</option>
+                                <option value="2">&ge; 2 kali</option>
+                                <option value="3">&ge; 3 kali</option>
+                            </x-filament::input.select>
                         </x-filament::input.wrapper>
                     </div>
                 </x-slot>
 
                 <div class="overflow-x-auto -mx-6 -mb-6">
-                    <table class="fi-ta-table w-full text-start divide-y divide-gray-200 dark:divide-white/5">
+                    <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
                                 <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Nama Pemilik</th>
@@ -264,7 +264,7 @@
                 description="Daftar kartu RFID asing atau belum terdaftar yang dicoba tap pada kiosk scanner."
             >
                 <div class="overflow-x-auto -mx-6 -mb-6">
-                    <table class="fi-ta-table w-full text-start divide-y divide-gray-200 dark:divide-white/5">
+                    <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
                                 <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Hash Kartu (Masked)</th>
@@ -311,7 +311,7 @@
                 description="Log percobaan kehadiran menggunakan kartu yang statusnya diblokir atau ditangguhkan."
             >
                 <div class="overflow-x-auto -mx-6 -mb-6">
-                    <table class="fi-ta-table w-full text-start divide-y divide-gray-200 dark:divide-white/5">
+                    <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
                                 <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Waktu Scan</th>

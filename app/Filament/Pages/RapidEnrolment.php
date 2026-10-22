@@ -30,6 +30,11 @@ class RapidEnrolment extends Page
 
     protected static ?string $title = 'Pendaftaran Cepat Kartu (Rapid Enrolment)';
 
+    public function getSubheading(): ?string
+    {
+        return 'Alur pendaftaran kartu massal secara cepat menggunakan pembaca RFID USB dengan perpindahan antrean otomatis.';
+    }
+
     protected string $view = 'filament.pages.rapid-enrolment';
 
     protected static ?int $navigationSort = 3;

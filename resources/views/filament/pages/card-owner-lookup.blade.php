@@ -1,91 +1,133 @@
 <x-filament-panels::page>
-    <div class="space-y-6 max-w-2xl mx-auto">
-        <x-filament::section
-            heading="Pencarian Identitas Pemilik Kartu"
-            description="Pindai kartu RFID untuk melihat status kartu dan nama pemilik (disamarkan demi privasi). Aksi ini dilindungi izin khusus, dibatasi kuota (rate-limit), dan dicatat dalam audit log."
-            icon="heroicon-o-magnifying-glass"
-        >
-            <form wire:submit.prevent="lookup" class="space-y-4">
-                <x-filament::input.wrapper>
-                    <x-filament::input
-                        type="password"
-                        wire:model="scanInput"
-                        autofocus
-                        autocomplete="off"
-                        placeholder="Tempelkan kartu pada scanner..."
-                        class="text-center font-mono text-lg"
-                    />
-                </x-filament::input.wrapper>
+    <div class="space-y-6">
+        <form wire:submit.prevent="lookup" class="space-y-4">
+            {{ $this->form }}
 
-                <div class="flex justify-center">
+            <div class="flex items-center gap-3">
+                <x-filament::button
+                    type="submit"
+                    icon="heroicon-o-magnifying-glass"
+                    size="md"
+                >
+                    Cari Pemilik Kartu
+                </x-filament::button>
+
+                @if($lookupResult)
                     <x-filament::button
-                        type="submit"
-                        icon="heroicon-o-magnifying-glass"
-                        color="primary"
+                        type="button"
+                        color="gray"
+                        wire:click="$set('lookupResult', null)"
                     >
-                        Cari Pemilik Kartu
+                        Reset Hasil
                     </x-filament::button>
-                </div>
-            </form>
-        </x-filament::section>
+                @endif
+            </div>
+        </form>
 
         @if($lookupResult)
-            <x-filament::section
-                heading="Hasil Pemeriksaan Kartu"
-                icon="heroicon-o-identification"
-            >
-                @if($lookupResult['found'])
+            @if($lookupResult['found'])
+                <x-filament::section
+                    heading="Data Kepemilikan Kartu Ditemukan"
+                    icon="heroicon-o-identification"
+                >
                     <x-slot name="headerEnd">
-                        <x-filament::badge
-                            :color="$lookupResult['status'] === 'active' ? 'success' : 'warning'"
-                        >
-                            {{ $lookupResult['status_label'] }}
+                        <x-filament::badge :color="$lookupResult['status_color']" size="lg">
+                            Status: {{ $lookupResult['status_label'] }}
                         </x-filament::badge>
                     </x-slot>
 
-                    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="bg-gray-50 dark:bg-white/5 p-3 rounded-lg border border-gray-100 dark:border-white/5">
-                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Pemilik Kartu (Disamarkan)</dt>
-                            <dd class="mt-1 text-base font-bold text-gray-950 dark:text-white">{{ $lookupResult['owner_name'] }}</dd>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {{-- Data Kartu Fisik --}}
+                        <div class="rounded-xl border border-gray-200 dark:border-gray-800 p-5 space-y-4 bg-gray-50/50 dark:bg-gray-900/40">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                                <x-filament::icon icon="heroicon-o-credit-card" class="w-4 h-4 text-primary-500" />
+                                Informasi Kartu RFID
+                            </h4>
+
+                            <dl class="grid grid-cols-2 gap-3 text-sm">
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Nomor Kartu (Label)</dt>
+                                    <dd class="font-bold text-gray-950 dark:text-white mt-0.5">{{ $lookupResult['card_number'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Pratinjau Hash UID</dt>
+                                    <dd class="font-mono text-xs text-gray-700 dark:text-gray-300 mt-0.5">{{ $lookupResult['preview'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Tanggal Terbit</dt>
+                                    <dd class="text-gray-700 dark:text-gray-300 mt-0.5">{{ $lookupResult['assigned_at'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Kanal Pendaftaran</dt>
+                                    <dd class="text-gray-700 dark:text-gray-300 mt-0.5">{{ $lookupResult['registration_channel'] }}</dd>
+                                </div>
+                            </dl>
                         </div>
 
-                        <div class="bg-gray-50 dark:bg-white/5 p-3 rounded-lg border border-gray-100 dark:border-white/5">
-                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Peran & Rombel</dt>
-                            <dd class="mt-1 text-sm font-semibold text-gray-950 dark:text-white">{{ $lookupResult['type'] }} &bull; {{ $lookupResult['group'] }}</dd>
-                        </div>
+                        {{-- Data Pemilik Kartu --}}
+                        <div class="rounded-xl border border-gray-200 dark:border-gray-800 p-5 space-y-4 bg-gray-50/50 dark:bg-gray-900/40">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                                <x-filament::icon icon="heroicon-o-user" class="w-4 h-4 text-primary-500" />
+                                Profil Pemilik Kartu
+                            </h4>
 
-                        <div class="bg-gray-50 dark:bg-white/5 p-3 rounded-lg border border-gray-100 dark:border-white/5">
-                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Nomor Fisik / Label</dt>
-                            <dd class="mt-1 font-mono text-sm text-gray-700 dark:text-gray-300">{{ $lookupResult['card_number'] }}</dd>
+                            <dl class="grid grid-cols-2 gap-3 text-sm">
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Nama Pemilik</dt>
+                                    <dd class="font-bold text-gray-950 dark:text-white mt-0.5">{{ $lookupResult['owner_name'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">NIS / NIP</dt>
+                                    <dd class="font-mono text-gray-700 dark:text-gray-300 mt-0.5">{{ $lookupResult['identifier_number'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Peran / Kategori</dt>
+                                    <dd class="text-gray-700 dark:text-gray-300 mt-0.5">{{ $lookupResult['type'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Kelas / Unit Kerja</dt>
+                                    <dd class="text-gray-700 dark:text-gray-300 mt-0.5">{{ $lookupResult['group'] }}</dd>
+                                </div>
+                            </dl>
                         </div>
-
-                        <div class="bg-gray-50 dark:bg-white/5 p-3 rounded-lg border border-gray-100 dark:border-white/5">
-                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Masked UID</dt>
-                            <dd class="mt-1 font-mono text-sm text-gray-700 dark:text-gray-300">{{ $lookupResult['preview'] }}</dd>
-                        </div>
-                    </dl>
-
-                    <div class="mt-4 pt-3 border-t border-gray-200 dark:border-white/10 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                        <span>Pemeriksaan dicatat pada audit log sistem.</span>
-                        <x-filament::button
-                            wire:click="$set('lookupResult', null)"
-                            color="gray"
-                            size="xs"
-                            icon="heroicon-o-arrow-path"
-                        >
-                            Reset
-                        </x-filament::button>
                     </div>
-                @else
-                    <div class="text-center py-4">
-                        <x-filament::empty-state
-                            icon="heroicon-o-question-mark-circle"
-                            heading="Kartu Belum Dikenali"
-                            description="{{ $lookupResult['message'] }}"
-                        />
-                    </div>
-                @endif
-            </x-filament::section>
+
+                    @if(!empty($lookupResult['person_id']))
+                        <x-slot name="footer">
+                            <div class="flex items-center justify-end gap-3">
+                                <x-filament::button
+                                    tag="a"
+                                    :href="$lookupResult['type_key'] === 'student' ? route('filament.admin.resources.students.edit', ['record' => $lookupResult['person_id']]) : route('filament.admin.resources.teachers.edit', ['record' => $lookupResult['person_id']])"
+                                    icon="heroicon-o-pencil-square"
+                                    color="gray"
+                                    size="sm"
+                                >
+                                    Buka Detail Personil
+                                </x-filament::button>
+                            </div>
+                        </x-slot>
+                    @endif
+                </x-filament::section>
+            @else
+                <x-filament::section>
+                    <x-filament::empty-state
+                        icon="heroicon-o-question-mark-circle"
+                        heading="Kartu Belum Terdaftar"
+                        :description="'Kartu dengan hash preview ' . $lookupResult['preview'] . ' belum terdaftar pada sistem sekolah ini.'"
+                    >
+                        <x-slot name="actions">
+                            <x-filament::button
+                                tag="a"
+                                :href="route('filament.admin.pages.rapid-enrolment')"
+                                icon="heroicon-o-bolt"
+                                color="primary"
+                            >
+                                Daftarkan Melalui Pendaftaran Cepat
+                            </x-filament::button>
+                        </x-slot>
+                    </x-filament::empty-state>
+                </x-filament::section>
+            @endif
         @endif
     </div>
 </x-filament-panels::page>
