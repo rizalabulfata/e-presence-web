@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { setMeta } from '../db';
+import React, { useState, useEffect } from 'react';
+import { getMeta, setMeta } from '../db';
 import { syncService } from '../sync-service';
 
 interface PairingModalProps {
@@ -15,6 +15,13 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
     const [location, setLocation] = useState('Gerbang Utama');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [lastCardUpdate, setLastCardUpdate] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (isOpen) {
+            getMeta<string>('last_card_update').then(setLastCardUpdate);
+        }
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
@@ -91,6 +98,13 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
                         ✕
                     </button>
                 </div>
+
+                {lastCardUpdate && (
+                    <div className="p-3 mb-4 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 text-xs flex items-center justify-between">
+                        <span className="font-medium text-slate-400">Pembaruan Kartu Terakhir:</span>
+                        <span className="font-mono text-indigo-300">{new Date(lastCardUpdate).toLocaleString('id-ID')}</span>
+                    </div>
+                )}
 
                 {error && (
                     <div className="p-3 mb-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-xs">

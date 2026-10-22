@@ -31,4 +31,22 @@ class School extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    /**
+     * Get the configured RFID reader profile for this school (standard_hex, reverse_hex, decimal_10).
+     */
+    public function getReaderProfile(): string
+    {
+        return $this->settings['reader_profile'] ?? 'standard_hex';
+    }
+
+    /**
+     * Set the RFID reader profile for this school.
+     */
+    public function setReaderProfile(string $profile): void
+    {
+        $settings = $this->settings ?? [];
+        $settings['reader_profile'] = $profile;
+        $this->settings = $settings;
+    }
 }

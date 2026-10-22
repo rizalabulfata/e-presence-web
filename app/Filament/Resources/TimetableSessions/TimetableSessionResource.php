@@ -7,6 +7,7 @@ use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\Subject;
 use App\Domain\Academic\Models\TimetableSession;
 use App\Domain\Attendance\Services\SessionAttendanceService;
+use App\Domain\Authorization\Services\DataScope;
 use App\Domain\Roster\Models\Person;
 use App\Filament\Resources\TimetableSessions\Pages\ManageTimetableSessions;
 use BackedEnum;
@@ -26,7 +27,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use UnitEnum;
+use Illuminate\Database\Eloquent\Builder;
 
 class TimetableSessionResource extends Resource
 {
@@ -34,15 +35,27 @@ class TimetableSessionResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Data Akademik';
-
-    protected static ?string $navigationLabel = 'Jadwal Pelajaran';
-
-    protected static ?string $modelLabel = 'Sesi Jadwal';
-
-    protected static ?string $pluralModelLabel = 'Jadwal Pelajaran';
-
     protected static ?int $navigationSort = 5;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.timetable_session');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.timetable_sessions');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.timetable_sessions');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.academic');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -244,6 +257,12 @@ class TimetableSessionResource extends Resource
                 EditAction::make(),
                 DeleteAction::make(),
             ]);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return app(DataScope::class)
+            ->scopeTimetableSessions(parent::getEloquentQuery());
     }
 
     public static function getPages(): array

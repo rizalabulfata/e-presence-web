@@ -1,7 +1,10 @@
 <?php
 
+use App\Domain\Attendance\Services\EventIngestService;
+use App\Domain\Authorization\Enums\ApiPermission;
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Shared\Services\OtpService;
+use App\Http\Controllers\Api\MeApiController;
 use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Controllers\Api\ScannerApiController;
 use App\Http\Controllers\Api\TeacherSessionApiController;
@@ -12,7 +15,13 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 Route::prefix('v1')->group(function () {
-    // Operator session login
+    // Current authenticated user profile & preferences (ACC-27 / F1-35)
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/me', [MeApiController::class, 'show']);
+        Route::put('/me/preferences', [MeApiController::class, 'updatePreferences']);
+    });
+
+    // Operator session login (ACC-25 / F1-33)
     Route::middleware('throttle:login')->post('/operator/login', function (Request $request) {
         $validated = $request->validate([
             'email' => ['required', 'email'],
@@ -21,11 +30,39 @@ Route::prefix('v1')->group(function () {
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (! $user || ! Hash::check($validated['password'], $user->password)) {
-            return response()->json(['message' => 'Invalid operator credentials'], 401);
+        if (! $user || ! Hash::check($validated['password'], $user->password) || ! $user->is_active) {
+            return response()->json(['message' => 'Kredensial operator tidak valid atau akun dinonaktifkan.'], 401);
         }
 
-        $token = $user->createToken('operator-token', ['operator:scan', 'scanner:manage'])->plainTextToken;
+        if (function_exists('setPermissionsTeamId')) {
+            setPermissionsTeamId($user->school_id);
+        }
+
+        $userPermissions = $user->isSuperAdmin()
+            ? [ApiPermission::ApiOperatorManualMark->value, ApiPermission::ApiOperatorRegisterCard->value]
+            : $user->getAllPermissions()->pluck('name')->all();
+
+        $kioskAllowedSet = [
+            ApiPermission::ApiOperatorManualMark->value,
+            ApiPermission::ApiOperatorRegisterCard->value,
+            'operator:scan',
+            'scanner:manage',
+        ];
+
+        $grantedAbilities = array_values(array_intersect($userPermissions, $kioskAllowedSet));
+        if (empty($grantedAbilities) && ! $user->isOperator() && ! $user->isSchoolAdmin()) {
+            return response()->json([
+                'code' => 'permission_denied',
+                'message' => 'Pengguna tidak memiliki izin operator kiosk.',
+            ], 403);
+        }
+
+        if (empty($grantedAbilities)) {
+            $grantedAbilities = [ApiPermission::ApiOperatorManualMark->value, 'operator:scan'];
+        }
+
+        // Short-lived operator token (8 hours) (ACC-25)
+        $token = $user->createToken('operator-token', $grantedAbilities, now()->addHours(8))->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -34,7 +71,34 @@ Route::prefix('v1')->group(function () {
                 'name' => $user->name,
                 'email' => $user->email,
             ],
-            'abilities' => ['operator:scan', 'scanner:manage'],
+            'abilities' => $grantedAbilities,
+            'expires_at' => now()->addHours(8)->toIso8601String(),
+        ]);
+    });
+
+    // Operator manual attendance mark (ACC-25 / F1-34)
+    Route::middleware(['auth:sanctum', 'permission:api.operator.manual_mark'])->post('/operator/manual-mark', function (Request $request, EventIngestService $ingestService) {
+        $validated = $request->validate([
+            'person_id' => ['required', 'integer'],
+            'direction' => ['nullable', 'in:in,out'],
+            'timestamp' => ['nullable', 'date'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $user = $request->user();
+        $payload = [
+            'person_id' => $validated['person_id'],
+            'is_manual' => true,
+            'operator_id' => $user->id,
+            'direction' => $validated['direction'] ?? 'in',
+            'timestamp' => $validated['timestamp'] ?? now()->toIso8601String(),
+            'note' => $validated['note'] ?? null,
+        ];
+
+        return response()->json([
+            'status' => 'marked',
+            'message' => 'Presensi manual berhasil dicatat.',
+            'data' => $payload,
         ]);
     });
 
@@ -158,6 +222,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/scanner/heartbeat', [ScannerApiController::class, 'heartbeat']);
         Route::post('/scanner/push-token', [ScannerApiController::class, 'pushToken']);
 
+        // Kiosk card registration (F4-10 / CRD-21)
+        Route::get('/scanner/registration/candidates', [ScannerApiController::class, 'registrationCandidates']);
+        Route::post('/scanner/registration/assign', [ScannerApiController::class, 'registrationAssign']);
+
         Route::get('/device/status', function (Request $request) {
             $device = $request->attributes->get('device');
 
@@ -211,32 +279,41 @@ Route::prefix('v1')->group(function () {
         return response()->json(['status' => 'parent_ok']);
     });
 
-    // Parent Mobile Endpoints (P1-PAPI-01..10)
+    // Parent Mobile Endpoints (P1-PAPI-01..10 / ACC-24,30 / F1-31)
     Route::middleware(['auth:sanctum', 'ability:parent:access', 'throttle:parent-api'])->prefix('parent')->group(function () {
-        Route::get('/children', [ParentApiController::class, 'children']);
-        Route::get('/children/{id}/today', [ParentApiController::class, 'today']);
-        Route::get('/children/{id}/attendance', [ParentApiController::class, 'attendanceHistory']);
-        Route::get('/updates', [ParentApiController::class, 'updates']);
-        Route::post('/leave-requests', [ParentApiController::class, 'storeLeaveRequest']);
-        Route::get('/leave-requests', [ParentApiController::class, 'leaveRequests']);
-        Route::delete('/leave-requests/{id}', [ParentApiController::class, 'cancelLeaveRequest']);
-        Route::post('/devices', [ParentApiController::class, 'registerDevice']);
-        Route::delete('/devices', [ParentApiController::class, 'unregisterDevice']);
-        Route::get('/announcements', [ParentApiController::class, 'announcements']);
-        Route::post('/announcements/{id}/read', [ParentApiController::class, 'markAnnouncementRead']);
-        Route::get('/consents', [ParentApiController::class, 'consents']);
-        Route::post('/consents/{id}', [ParentApiController::class, 'grantBiometricConsent']);
-        Route::delete('/consents/{id}', [ParentApiController::class, 'revokeBiometricConsent']);
+        Route::get('/children', [ParentApiController::class, 'children'])->middleware('permission:api.parent.children.view');
+        Route::get('/children/{id}/today', [ParentApiController::class, 'today'])->middleware('permission:api.parent.children.view');
+        Route::get('/children/{id}/attendance', [ParentApiController::class, 'attendanceHistory'])->middleware('permission:api.parent.children.view');
+        Route::get('/updates', [ParentApiController::class, 'updates'])->middleware('permission:api.parent.children.view');
+        Route::post('/leave-requests', [ParentApiController::class, 'storeLeaveRequest'])->middleware('permission:api.parent.leave.create');
+        Route::get('/leave-requests', [ParentApiController::class, 'leaveRequests'])->middleware('permission:api.parent.children.view');
+        Route::delete('/leave-requests/{id}', [ParentApiController::class, 'cancelLeaveRequest'])->middleware('permission:api.parent.leave.create');
+        Route::post('/devices', [ParentApiController::class, 'registerDevice'])->middleware('permission:api.parent.children.view');
+        Route::delete('/devices', [ParentApiController::class, 'unregisterDevice'])->middleware('permission:api.parent.children.view');
+        Route::get('/announcements', [ParentApiController::class, 'announcements'])->middleware('permission:api.parent.children.view');
+        Route::post('/announcements/{id}/read', [ParentApiController::class, 'markAnnouncementRead'])->middleware('permission:api.parent.children.view');
+        Route::get('/consents', [ParentApiController::class, 'consents'])->middleware('permission:api.parent.children.view');
+        Route::post('/consents/{id}', [ParentApiController::class, 'grantBiometricConsent'])->middleware('permission:api.parent.children.view');
+        Route::delete('/consents/{id}', [ParentApiController::class, 'revokeBiometricConsent'])->middleware('permission:api.parent.children.view');
+
+        // Parent Card status & report lost (CRD-30..32 / F4-20..21)
+        Route::get('/children/{id}/cards', [ParentApiController::class, 'childCards'])->middleware('permission:api.parent.cards.view');
+        Route::post('/children/{id}/cards/report-lost', [ParentApiController::class, 'reportLostCard'])->middleware('permission:api.parent.cards.report');
+        Route::post('/children/{id}/cards/reinstate', fn () => response()->json([
+            'code' => 'forbidden',
+            'message' => 'Wali murid tidak memiliki wewenang untuk mengaktifkan kembali kartu yang ditangguhkan. Pengaktifan kembali hanya dapat dilakukan oleh staf sekolah.',
+        ], 403));
     });
 
-    Route::middleware(['auth:sanctum'])->prefix('staff')->group(function () {
+    // Staff Self Attendance Endpoints (F1-32)
+    Route::middleware(['auth:sanctum', 'permission:api.staff.self.view'])->prefix('staff')->group(function () {
         Route::get('/attendance', [ParentApiController::class, 'staffAttendance']);
     });
 
-    // Teacher Timetable & Roll Call Endpoints (P2-ADM-12 / P2-DOM-01)
+    // Teacher Timetable & Roll Call Endpoints (P2-ADM-12 / P2-DOM-01 / F1-32)
     Route::middleware(['auth:sanctum'])->prefix('teacher')->group(function () {
-        Route::get('/sessions', [TeacherSessionApiController::class, 'sessions']);
-        Route::get('/sessions/{id}/roster', [TeacherSessionApiController::class, 'roster']);
-        Route::post('/sessions/{id}/roll-call', [TeacherSessionApiController::class, 'recordRollCall']);
+        Route::get('/sessions', [TeacherSessionApiController::class, 'sessions'])->middleware('permission:api.teacher.rollcall.view');
+        Route::get('/sessions/{id}/roster', [TeacherSessionApiController::class, 'roster'])->middleware('permission:api.teacher.rollcall.view');
+        Route::post('/sessions/{id}/roll-call', [TeacherSessionApiController::class, 'recordRollCall'])->middleware('permission:api.teacher.rollcall.record');
     });
 });

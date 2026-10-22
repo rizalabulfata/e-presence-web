@@ -49,4 +49,24 @@ class Guardian extends TenantModel
     {
         return $this->morphMany(PushToken::class, 'tokenable');
     }
+
+    /**
+     * Get preferred guardian address title (Ayah, Bunda, Bapak, Ibu, etc.) (LNG-23).
+     */
+    public function getPreferredAddressAttribute(): string
+    {
+        if (filled($this->address_preference)) {
+            return $this->address_preference;
+        }
+
+        if (filled($this->user?->address_preference)) {
+            return $this->user->address_preference;
+        }
+
+        return match ($this->relationship) {
+            'mother' => 'Bunda',
+            'father' => 'Ayah',
+            default => 'Ayah/Bunda',
+        };
+    }
 }

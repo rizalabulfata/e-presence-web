@@ -6,6 +6,13 @@ use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\CalendarDay;
 use App\Domain\Attendance\Models\Schedule;
 use App\Domain\Attendance\Services\EventIngestService;
+use App\Domain\Authorization\Enums\ApiPermission;
+use App\Domain\Card\Enums\CardChannel;
+use App\Domain\Card\Enums\IdentifierStatus;
+use App\Domain\Card\Exceptions\ActiveCardLimitExceededException;
+use App\Domain\Card\Exceptions\DuplicateCardException;
+use App\Domain\Card\Services\CardService;
+use App\Domain\Card\Services\HashRfidUidService;
 use App\Domain\Device\Models\Device;
 use App\Domain\Device\Services\DeviceAuthService;
 use App\Domain\Notification\Models\PushToken;
@@ -19,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class ScannerApiController extends Controller
 {
@@ -316,5 +324,204 @@ class ScannerApiController extends Controller
         );
 
         return response()->json(['message' => 'Token push berhasil didaftarkan.']);
+    }
+
+    /**
+     * Resolve and verify both the authenticated scanner device and operator session.
+     *
+     * @return array{0: Device, 1: User}
+     */
+    protected function resolveOperatorAndDevice(Request $request): array
+    {
+        // 1. Device resolution
+        /** @var Device|null $device */
+        $device = $request->attributes->get('device');
+        if (! $device) {
+            $deviceToken = $request->header('X-Device-Token');
+            if ($deviceToken) {
+                $device = app(DeviceAuthService::class)->verifyToken($deviceToken);
+            }
+        }
+
+        if (! $device) {
+            abort(response()->json(['message' => 'Perangkat scanner tidak terautentikasi.'], 401));
+        }
+
+        // 2. Operator token resolution
+        $operatorToken = $request->header('X-Operator-Token');
+        if (! $operatorToken && $request->bearerToken() && $request->header('X-Device-Token')) {
+            $operatorToken = $request->bearerToken();
+        }
+
+        if (! $operatorToken) {
+            abort(response()->json(['message' => 'Token operator diperlukan untuk pendaftaran kartu di kiosk.'], 401));
+        }
+
+        $tokenRecord = PersonalAccessToken::findToken($operatorToken);
+        if (! $tokenRecord || ($tokenRecord->expires_at && $tokenRecord->expires_at->isPast())) {
+            abort(response()->json(['message' => 'Sesi operator kadaluarsa atau tidak valid.'], 401));
+        }
+
+        /** @var User|null $operator */
+        $operator = $tokenRecord->tokenable;
+        if (! $operator || ! $operator->is_active) {
+            abort(response()->json(['message' => 'Operator tidak aktif.'], 403));
+        }
+
+        // Verify ability or role
+        $hasAbility = $tokenRecord->can(ApiPermission::ApiOperatorRegisterCard->value)
+            || $tokenRecord->can('operator:scan')
+            || $operator->isSuperAdmin()
+            || $operator->isSchoolAdmin()
+            || $operator->can('identifier.assign');
+
+        if (! $hasAbility) {
+            abort(response()->json(['message' => 'Operator tidak memiliki izin mendaftarkan kartu (api.operator.register_card).'], 403));
+        }
+
+        // School isolation
+        if ($operator->school_id && $operator->school_id !== $device->school_id) {
+            abort(response()->json(['message' => 'Operator tidak terdaftar pada sekolah perangkat ini.'], 403));
+        }
+
+        return [$device, $operator];
+    }
+
+    /**
+     * Search candidate persons for card registration on kiosk (CRD-21).
+     */
+    public function registrationCandidates(Request $request): JsonResponse
+    {
+        [$device] = $this->resolveOperatorAndDevice($request);
+
+        $query = trim((string) $request->query('q', ''));
+        if (strlen($query) < 2) {
+            return response()->json([
+                'candidates' => [],
+                'message' => 'Ketik minimal 2 karakter untuk mencari nama atau NIS/NIP.',
+            ]);
+        }
+
+        $persons = Person::withoutSchoolScope()
+            ->where('school_id', $device->school_id)
+            ->where('status', 'active')
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                    ->orWhere('identifier_number', 'like', "%{$query}%");
+            })
+            ->with(['cards' => fn ($q) => $q->where('status', IdentifierStatus::Active->value), 'classGroup'])
+            ->limit(20)
+            ->get();
+
+        $candidates = $persons->map(function (Person $person) {
+            $activeCard = $person->cards->first();
+
+            return [
+                'id' => $person->id,
+                'name' => $person->name,
+                'identifier_number' => $person->identifier_number,
+                'type' => $person->type,
+                'class_name' => $person->classGroup?->name,
+                'has_active_card' => $activeCard !== null,
+                'active_card_number' => $activeCard?->card_number,
+            ];
+        });
+
+        return response()->json([
+            'candidates' => $candidates,
+        ]);
+    }
+
+    /**
+     * Assign card to person from kiosk registration mode (CRD-21).
+     */
+    public function registrationAssign(
+        Request $request,
+        CardService $cardService,
+        HashRfidUidService $hashService
+    ): JsonResponse {
+        [$device, $operator] = $this->resolveOperatorAndDevice($request);
+
+        $validated = $request->validate([
+            'person_id' => ['required', 'integer'],
+            'raw_uid' => ['required', 'string', 'min:4'],
+            'card_number' => ['nullable', 'string', 'max:50'],
+            'client_request_id' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $person = Person::withoutSchoolScope()
+            ->where('school_id', $device->school_id)
+            ->where('id', $validated['person_id'])
+            ->first();
+
+        if (! $person) {
+            return response()->json(['message' => 'Warga sekolah tidak ditemukan.'], 404);
+        }
+
+        // Hash check for idempotency
+        $hashData = $hashService->hash($validated['raw_uid'], school: $device->school_id);
+
+        // Check if already assigned to this exact person (idempotent retry)
+        $existingPersonCard = Identifier::withoutSchoolScope()
+            ->where('school_id', $device->school_id)
+            ->where('person_id', $person->id)
+            ->where('credential_hash', $hashData['hash'])
+            ->where('status', IdentifierStatus::Active->value)
+            ->first();
+
+        if ($existingPersonCard) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Kartu sudah terdaftar pada pengguna ini (idempoten).',
+                'identifier_id' => $existingPersonCard->id,
+                'card_number' => $existingPersonCard->card_number,
+                'raw_preview' => $existingPersonCard->raw_preview,
+                'assigned_at' => $existingPersonCard->assigned_at?->toIso8601String(),
+                'person' => [
+                    'id' => $person->id,
+                    'name' => $person->name,
+                    'type' => $person->type,
+                ],
+            ], 200);
+        }
+
+        try {
+            $identifier = $cardService->assign(
+                person: $person,
+                rawUid: $validated['raw_uid'],
+                cardNumber: $validated['card_number'] ?? null,
+                channel: CardChannel::Kiosk,
+                actor: $operator
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Kartu RFID berhasil didaftarkan.',
+                'identifier_id' => $identifier->id,
+                'card_number' => $identifier->card_number,
+                'raw_preview' => $identifier->raw_preview,
+                'assigned_at' => $identifier->assigned_at?->toIso8601String(),
+                'person' => [
+                    'id' => $person->id,
+                    'name' => $person->name,
+                    'type' => $person->type,
+                ],
+            ], 201);
+        } catch (DuplicateCardException $e) {
+            return response()->json([
+                'code' => 'card_duplicate',
+                'message' => $e->getMessage(),
+            ], 409);
+        } catch (ActiveCardLimitExceededException $e) {
+            return response()->json([
+                'code' => 'person_has_active_card',
+                'message' => $e->getMessage(),
+            ], 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'code' => 'registration_failed',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 }

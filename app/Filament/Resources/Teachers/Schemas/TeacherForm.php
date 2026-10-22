@@ -30,6 +30,12 @@ class TeacherForm
                                 ->required()
                                 ->maxLength(255),
 
+                            TextInput::make('nickname')
+                                ->label('Nama Panggilan / Sapaan')
+                                ->placeholder('cth. Pak Bambang')
+                                ->maxLength(50)
+                                ->helperText('Nama sapaan singkat untuk notifikasi dan sistem kehadiran.'),
+
                             Select::make('type')
                                 ->label('Jenis Kepegawaian')
                                 ->options([

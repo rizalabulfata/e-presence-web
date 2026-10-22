@@ -31,6 +31,12 @@ class StudentForm
                                 ->required()
                                 ->maxLength(255),
 
+                            TextInput::make('nickname')
+                                ->label('Nama Panggilan')
+                                ->placeholder('cth. Budi / Faris')
+                                ->maxLength(50)
+                                ->helperText('Nama pendek untuk sapaan hangat pada aplikasi wali murid dan notifikasi push.'),
+
                             Select::make('gender')
                                 ->label('Jenis Kelamin')
                                 ->options([

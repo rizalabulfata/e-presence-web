@@ -14,27 +14,27 @@ class SubjectPolicy
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:Subject');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('ViewAny:Subject');
     }
 
     public function view(AuthUser $authUser, Subject $subject): bool
     {
-        return $authUser->can('View:Subject');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('View:Subject');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create:Subject');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Create:Subject');
     }
 
     public function update(AuthUser $authUser, Subject $subject): bool
     {
-        return $authUser->can('Update:Subject');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Update:Subject');
     }
 
     public function delete(AuthUser $authUser, Subject $subject): bool
     {
-        return $authUser->can('Delete:Subject');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Delete:Subject');
     }
 
     public function deleteAny(AuthUser $authUser): bool

@@ -15,7 +15,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class GradeResource extends Resource
 {
@@ -23,15 +22,27 @@ class GradeResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Data Akademik';
-
-    protected static ?string $navigationLabel = 'Tingkat / Jenjang';
-
-    protected static ?string $modelLabel = 'Tingkat';
-
-    protected static ?string $pluralModelLabel = 'Tingkat';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.grade');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.grades');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.grades');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.academic');
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Teachers;
 
 use App\Domain\Roster\Models\Person;
+use App\Filament\RelationManagers\CardsRelationManager;
 use App\Filament\Resources\Teachers\Pages\CreateTeacher;
 use App\Filament\Resources\Teachers\Pages\EditTeacher;
 use App\Filament\Resources\Teachers\Pages\ListTeachers;
@@ -14,7 +15,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use UnitEnum;
 
 class TeacherResource extends Resource
 {
@@ -22,15 +22,27 @@ class TeacherResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedBriefcase;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Kesiswaan & Roster';
-
-    protected static ?string $navigationLabel = 'Guru & Staf';
-
-    protected static ?string $modelLabel = 'Guru / Staf';
-
-    protected static ?string $pluralModelLabel = 'Guru & Staf';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.teacher');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.teachers');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.teachers');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.roster');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -51,7 +63,7 @@ class TeacherResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            CardsRelationManager::class,
         ];
     }
 

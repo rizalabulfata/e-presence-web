@@ -58,7 +58,7 @@ export async function evaluateScan(
     if (!identifier) {
         sound.playError();
 
-        // Queue unknown card event for audit trail
+        // Queue unknown card event as unassigned capture for server processing (CRD-22 / F2-21)
         await db.outbox.add({
             event_uuid: eventUuid,
             device_timestamp: isoTimestamp,
@@ -70,9 +70,47 @@ export async function evaluateScan(
             created_at: isoTimestamp,
         });
 
+        const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
         return {
             status: 'unknown_identifier',
-            message: 'Kartu Tidak Terdaftar / Ditolak',
+            raw_uid: rawUid,
+            credential_hash: credentialHash,
+            message: isOnline
+                ? 'Kartu Belum Terdaftar'
+                : 'Kartu belum terdaftar (disimpan offline). Pendaftaran kartu baru memerlukan koneksi internet.',
+            hint: 'Gunakan tombol Pencarian Manual untuk presensi tanpa kartu.',
+            timestamp: timeStr,
+        };
+    }
+
+    // Check status if card is suspended or blocked (CRD-20, CRD-23 / F2-20)
+    if (identifier.status === 'suspended') {
+        sound.playError();
+        return {
+            status: 'card_suspended',
+            message: 'Kartu Ditangguhkan (Hilang/Tertinggal)',
+            hint: 'Silakan gunakan tombol Pencarian Manual operator untuk mencatat kehadiran.',
+            timestamp: timeStr,
+        };
+    }
+
+    if (identifier.status === 'blocked') {
+        sound.playError();
+        return {
+            status: 'card_blocked',
+            message: 'Kartu Diblokir Permanen',
+            hint: 'Kartu dilaporkan hilang atau dicuri. Hubungi staf tata usaha untuk penggantian.',
+            timestamp: timeStr,
+        };
+    }
+
+    if (identifier.status && identifier.status !== 'active') {
+        sound.playError();
+        return {
+            status: 'unknown_identifier',
+            message: 'Kartu Tidak Aktif',
+            hint: 'Silakan hubungi staf tata usaha.',
             timestamp: timeStr,
         };
     }
@@ -85,6 +123,7 @@ export async function evaluateScan(
         return {
             status: 'unknown_identifier',
             message: 'Data Siswa / Pegawai Tidak Ditemukan',
+            hint: 'Silakan gunakan tombol Pencarian Manual operator.',
             timestamp: timeStr,
         };
     }

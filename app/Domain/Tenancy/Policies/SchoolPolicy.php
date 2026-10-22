@@ -14,27 +14,27 @@ class SchoolPolicy
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:School');
+        return $authUser->isSuperAdmin() || $authUser->can('ViewAny:School');
     }
 
     public function view(AuthUser $authUser, School $school): bool
     {
-        return $authUser->can('View:School');
+        return $authUser->isSuperAdmin() || $authUser->can('View:School');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create:School');
+        return $authUser->isSuperAdmin() || $authUser->can('Create:School');
     }
 
     public function update(AuthUser $authUser, School $school): bool
     {
-        return $authUser->can('Update:School');
+        return $authUser->isSuperAdmin() || $authUser->can('Update:School');
     }
 
     public function delete(AuthUser $authUser, School $school): bool
     {
-        return $authUser->can('Delete:School');
+        return $authUser->isSuperAdmin() || $authUser->can('Delete:School');
     }
 
     public function deleteAny(AuthUser $authUser): bool

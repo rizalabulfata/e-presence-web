@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Students;
 
+use App\Domain\Authorization\Services\DataScope;
 use App\Domain\Roster\Models\Person;
+use App\Filament\RelationManagers\CardsRelationManager;
 use App\Filament\Resources\Students\Pages\CreateStudent;
 use App\Filament\Resources\Students\Pages\EditStudent;
 use App\Filament\Resources\Students\Pages\ListStudents;
@@ -14,7 +16,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use UnitEnum;
 
 class StudentResource extends Resource
 {
@@ -22,15 +23,27 @@ class StudentResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Kesiswaan & Roster';
-
-    protected static ?string $navigationLabel = 'Data Siswa';
-
-    protected static ?string $modelLabel = 'Siswa';
-
-    protected static ?string $pluralModelLabel = 'Siswa';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.student');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.students');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.students');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.roster');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -44,14 +57,17 @@ class StudentResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->where('type', 'student');
+
+        return app(DataScope::class)
+            ->scopeStudents($query);
     }
 
     public static function getRelations(): array
     {
         return [
-            //
+            CardsRelationManager::class,
         ];
     }
 

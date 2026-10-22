@@ -14,7 +14,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class GuardianResource extends Resource
 {
@@ -22,15 +21,27 @@ class GuardianResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Kesiswaan & Roster';
-
-    protected static ?string $navigationLabel = 'Orang Tua / Wali';
-
-    protected static ?string $modelLabel = 'Wali Murid';
-
-    protected static ?string $pluralModelLabel = 'Orang Tua / Wali';
-
     protected static ?int $navigationSort = 3;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.guardian');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.guardians');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.guardians');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.roster');
+    }
 
     public static function form(Schema $schema): Schema
     {

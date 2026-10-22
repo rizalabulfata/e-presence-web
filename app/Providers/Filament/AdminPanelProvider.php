@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\SetCurrentSchoolFromUser;
+use App\Http\Middleware\SetLocale;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -34,16 +35,19 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('SchoolAbsen')
             ->login()
+            ->profile()
             ->colors([
                 'primary' => Color::Indigo,
             ])
             ->navigationGroups([
-                NavigationGroup::make('Kesiswaan & Roster'),
-                NavigationGroup::make('Data Akademik'),
-                NavigationGroup::make('Presensi & Jadwal'),
-                NavigationGroup::make('Pengaturan'),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.roster')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.academic')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.attendance')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.access_control')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.settings')),
             ])
             ->plugin(FilamentShieldPlugin::make())
+            ->databaseNotifications()
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): View => view('filament.components.school-header-badge'),
@@ -63,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                SetLocale::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,

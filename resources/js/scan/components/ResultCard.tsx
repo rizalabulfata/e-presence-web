@@ -3,9 +3,10 @@ import type { EvaluationResult } from '../types';
 
 interface ResultCardProps {
     result: EvaluationResult | null;
+    onRegisterCard?: (rawUid?: string) => void;
 }
 
-export function ResultCard({ result }: ResultCardProps) {
+export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
     if (!result) {
         return (
             <div className="flex flex-col items-center justify-center p-12 rounded-3xl border-2 border-dashed border-slate-800 bg-slate-900/30 text-center text-slate-500 min-h-[420px]">
@@ -52,6 +53,20 @@ export function ResultCard({ result }: ResultCardProps) {
             iconColor: 'text-slate-400',
             label: 'TAP GANDA DIABAIKAN',
             icon: '⚠️',
+        },
+        card_suspended: {
+            bg: 'bg-amber-950/40 border-amber-500/50',
+            badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+            iconColor: 'text-amber-400',
+            label: 'KARTU DITANGGUHKAN',
+            icon: '⚠️',
+        },
+        card_blocked: {
+            bg: 'bg-rose-950/50 border-rose-500/60',
+            badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+            iconColor: 'text-rose-400',
+            label: 'KARTU DIBLOKIR',
+            icon: '⛔',
         },
         unknown_identifier: {
             bg: 'bg-rose-950/40 border-rose-500/50',
@@ -144,6 +159,27 @@ export function ResultCard({ result }: ResultCardProps) {
 
                 {/* Feedback Message */}
                 <p className="text-base md:text-lg font-medium text-slate-300 mt-1">{message}</p>
+
+                {/* Manual Lookup Hint (CRD-20, CRD-23) */}
+                {result.hint && (
+                    <div className="flex items-center justify-center md:justify-start gap-2 text-xs md:text-sm font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-xl">
+                        <span>💡</span>
+                        <span>{result.hint}</span>
+                    </div>
+                )}
+
+                {/* Unknown Card Register Action (CRD-20) */}
+                {status === 'unknown_identifier' && onRegisterCard && (
+                    <div className="flex justify-center md:justify-start pt-1">
+                        <button
+                            type="button"
+                            onClick={() => onRegisterCard(result.raw_uid)}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg transition"
+                        >
+                            <span>💳</span> Daftarkan Kartu Ini (Operator)
+                        </button>
+                    </div>
+                )}
 
                 {/* Timestamp */}
                 <div className="text-xs text-slate-400 font-mono mt-2 flex items-center justify-center md:justify-start gap-1.5">

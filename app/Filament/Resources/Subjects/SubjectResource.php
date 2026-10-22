@@ -15,7 +15,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class SubjectResource extends Resource
 {
@@ -23,15 +22,27 @@ class SubjectResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedBookOpen;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Data Akademik';
-
-    protected static ?string $navigationLabel = 'Mata Pelajaran';
-
-    protected static ?string $modelLabel = 'Mata Pelajaran';
-
-    protected static ?string $pluralModelLabel = 'Mata Pelajaran';
-
     protected static ?int $navigationSort = 4;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.subject');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.subjects');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.subjects');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.academic');
+    }
 
     public static function form(Schema $schema): Schema
     {

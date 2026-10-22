@@ -14,27 +14,27 @@ class TimetableSessionPolicy
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:TimetableSession');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->isTeacher() || $authUser->can('ViewAny:TimetableSession');
     }
 
     public function view(AuthUser $authUser, TimetableSession $timetableSession): bool
     {
-        return $authUser->can('View:TimetableSession');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->isTeacher() || $authUser->can('View:TimetableSession');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create:TimetableSession');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Create:TimetableSession');
     }
 
     public function update(AuthUser $authUser, TimetableSession $timetableSession): bool
     {
-        return $authUser->can('Update:TimetableSession');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Update:TimetableSession');
     }
 
     public function delete(AuthUser $authUser, TimetableSession $timetableSession): bool
     {
-        return $authUser->can('Delete:TimetableSession');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Delete:TimetableSession');
     }
 
     public function deleteAny(AuthUser $authUser): bool

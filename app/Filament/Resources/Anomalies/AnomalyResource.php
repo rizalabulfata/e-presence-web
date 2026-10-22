@@ -13,7 +13,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class AnomalyResource extends Resource
 {
@@ -21,15 +20,27 @@ class AnomalyResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedExclamationTriangle;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Presensi & Kehadiran';
-
-    protected static ?string $navigationLabel = 'Antrean Anomali';
-
-    protected static ?string $modelLabel = 'Anomali';
-
-    protected static ?string $pluralModelLabel = 'Anomali Presensi';
-
     protected static ?int $navigationSort = 4;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.anomaly');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.anomalies');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.anomalies');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.attendance');
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -22,7 +22,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class AnnouncementResource extends Resource
 {
@@ -30,15 +29,27 @@ class AnnouncementResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Komunikasi & Pengumuman';
-
-    protected static ?string $navigationLabel = 'Pengumuman Sekolah';
-
-    protected static ?string $modelLabel = 'Pengumuman';
-
-    protected static ?string $pluralModelLabel = 'Pengumuman';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.announcement');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.announcements');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.announcements');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.resources.announcements');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -64,7 +75,7 @@ class AnnouncementResource extends Resource
                     ->live(),
                 Select::make('target_id')
                     ->label('Pilih Jenjang / Kelas')
-                    ->visible(fn(Get $get): bool => in_array($get('target_type'), ['grade', 'class']))
+                    ->visible(fn (Get $get): bool => in_array($get('target_type'), ['grade', 'class']))
                     ->options(function (Get $get): array {
                         if ($get('target_type') === 'grade') {
                             return Grade::pluck('name', 'id')->toArray();
@@ -92,7 +103,7 @@ class AnnouncementResource extends Resource
                 TextColumn::make('target_type')
                     ->label('Target')
                     ->badge()
-                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'all' => 'Semua Siswa',
                         'grade' => 'Tingkat',
                         'class' => 'Kelas',
@@ -101,7 +112,7 @@ class AnnouncementResource extends Resource
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
-                    ->color(fn(string $state): string => match ($state) {
+                    ->color(fn (string $state): string => match ($state) {
                         'sent' => 'success',
                         'sending' => 'warning',
                         'cancelled' => 'danger',
@@ -109,7 +120,7 @@ class AnnouncementResource extends Resource
                     }),
                 TextColumn::make('sent_count')
                     ->label('Terkirim')
-                    ->formatStateUsing(fn(Announcement $record): string => "{$record->sent_count} / {$record->total_recipients}"),
+                    ->formatStateUsing(fn (Announcement $record): string => "{$record->sent_count} / {$record->total_recipients}"),
                 TextColumn::make('published_at')
                     ->label('Waktu Terbit')
                     ->dateTime('d M Y H:i')
@@ -130,7 +141,7 @@ class AnnouncementResource extends Resource
                     ->label('Kirim Sekarang')
                     ->icon('heroicon-o-paper-airplane')
                     ->color('success')
-                    ->visible(fn(Announcement $record): bool => in_array($record->status, ['draft', 'scheduled']))
+                    ->visible(fn (Announcement $record): bool => in_array($record->status, ['draft', 'scheduled']))
                     ->requiresConfirmation()
                     ->action(function (Announcement $record): void {
                         dispatch(new SendAnnouncementJob($record->id));

@@ -53,4 +53,12 @@ class ClassGroup extends TenantModel
     {
         return $this->hasMany(Person::class, 'class_group_id')->where('type', 'student');
     }
+
+    /**
+     * @return HasMany<TimetableSession, $this>
+     */
+    public function timetableSessions(): HasMany
+    {
+        return $this->hasMany(TimetableSession::class);
+    }
 }

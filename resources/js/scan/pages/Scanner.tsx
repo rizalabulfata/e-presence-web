@@ -11,6 +11,7 @@ import { PairingModal } from '../components/PairingModal';
 import { OperatorPinModal } from '../components/OperatorPinModal';
 import { ManualLookupModal } from '../components/ManualLookupModal';
 import { ClassCountersModal } from '../components/ClassCountersModal';
+import { RegistrationModal } from '../components/RegistrationModal';
 import type { EvaluationResult, OutboxRecord, PersonRecord, SchoolInfo } from '../types';
 
 interface ScannerProps {
@@ -35,6 +36,8 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
     const [isPinModalOpen, setIsPinModalOpen] = useState(false);
     const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
     const [isCountersModalOpen, setIsCountersModalOpen] = useState(false);
+    const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+    const [registerRawUid, setRegisterRawUid] = useState<string | null>(null);
     const [pendingManualPerson, setPendingManualPerson] = useState<PersonRecord | null>(null);
 
     const lockTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -227,6 +230,18 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                             <span>Rekap Per Kelas</span>
                         </button>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setRegisterRawUid(null);
+                                setIsRegisterModalOpen(true);
+                            }}
+                            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 text-xs font-semibold transition"
+                        >
+                            <span>💳</span>
+                            <span>Daftar Kartu</span>
+                        </button>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -267,7 +282,13 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
                     </div>
 
                     {/* Result Card */}
-                    <ResultCard result={currentResult} />
+                    <ResultCard
+                        result={currentResult}
+                        onRegisterCard={(rawUid) => {
+                            setRegisterRawUid(rawUid ?? null);
+                            setIsRegisterModalOpen(true);
+                        }}
+                    />
 
                     {/* Manual RFID Wedge Simulator for Testing / On-screen Keyboard */}
                     <form
@@ -334,6 +355,17 @@ export default function Scanner({ appName = 'SchoolAbsen Scanner' }: ScannerProp
                         executeManualMark(pendingManualPerson);
                     }
                 }}
+            />
+
+            {/* Registration Modal (F4-11 / CRD-21, 22) */}
+            <RegistrationModal
+                isOpen={isRegisterModalOpen}
+                initialRawUid={registerRawUid}
+                onClose={() => {
+                    setIsRegisterModalOpen(false);
+                    setRegisterRawUid(null);
+                }}
+                onSuccess={reloadState}
             />
 
             {/* Kiosk Fullscreen Lock Screen (P2-SCN-01) */}

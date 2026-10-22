@@ -6,13 +6,19 @@ use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\LeaveRequest;
 use App\Domain\Biometrics\Models\BiometricConsent;
 use App\Domain\Biometrics\Services\BiometricConsentService;
+use App\Domain\Card\Enums\CardChannel;
+use App\Domain\Card\Enums\IdentifierStatus;
+use App\Domain\Card\Models\CardReport;
+use App\Domain\Card\Services\CardService;
 use App\Domain\Communication\Models\Announcement;
 use App\Domain\Communication\Models\AnnouncementRead;
 use App\Domain\Notification\Models\PushToken;
 use App\Domain\Roster\Models\Guardian;
+use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Tenancy\Models\School;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -671,5 +677,171 @@ class ParentApiController extends Controller
                 'revoked_at' => $consent->revoked_at?->toIso8601String(),
             ],
         ]);
+    }
+
+    /**
+     * Get RFID card status for a child (CRD-30 / F4-20).
+     */
+    public function childCards(Request $request, int $id): JsonResponse
+    {
+        $child = $this->getChildForGuardian($request, $id);
+
+        if (! $child) {
+            return response()->json(['message' => 'Data anak tidak ditemukan atau bukan dalam perwalian Anda.'], 404);
+        }
+
+        $cards = Identifier::withoutSchoolScope()
+            ->where('school_id', $child->school_id)
+            ->where('person_id', $child->id)
+            ->where('type', 'rfid_card')
+            ->orderByDesc('assigned_at')
+            ->get()
+            ->map(fn (Identifier $c) => [
+                'id' => $c->id,
+                'card_number' => $c->card_number,
+                'status' => $c->status,
+                'assigned_at' => $c->assigned_at?->toIso8601String(),
+                'status_changed_at' => $c->status_changed_at?->toIso8601String(),
+                'status_reason' => $c->status_reason,
+            ]);
+
+        $activeCard = $cards->firstWhere('status', IdentifierStatus::Active->value);
+        $suspendedCard = $cards->firstWhere('status', IdentifierStatus::Suspended->value);
+
+        $currentStatus = $activeCard
+            ? IdentifierStatus::Active->value
+            : ($suspendedCard ? IdentifierStatus::Suspended->value : ($cards->first()['status'] ?? 'none'));
+
+        return response()->json([
+            'child_id' => $child->id,
+            'child_name' => $child->name,
+            'has_card' => $cards->isNotEmpty(),
+            'current_status' => $currentStatus,
+            'cards' => $cards,
+        ]);
+    }
+
+    /**
+     * Report a lost or misplaced card by guardian (CRD-31, CRD-32 / F4-21).
+     * Idempotent based on client_request_id.
+     */
+    public function reportLostCard(
+        Request $request,
+        int $id,
+        CardService $cardService
+    ): JsonResponse {
+        $child = $this->getChildForGuardian($request, $id);
+
+        if (! $child) {
+            return response()->json(['message' => 'Data anak tidak ditemukan atau bukan dalam perwalian Anda.'], 404);
+        }
+
+        $validated = $request->validate([
+            'client_request_id' => ['required', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $guardianIds = $this->getGuardians($request)->pluck('id')->all();
+        $guardian = $child->guardians()->whereIn('guardians.id', $guardianIds)->first();
+
+        if (! $guardian) {
+            return response()->json(['message' => 'Profil wali tidak ditemukan untuk siswa ini.'], 403);
+        }
+
+        // Idempotency check: if client_request_id was already processed, return existing report
+        $existingReport = CardReport::withoutSchoolScope()
+            ->where('client_request_id', $validated['client_request_id'])
+            ->first();
+
+        if ($existingReport) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Laporan kartu hilang sudah diterima sebelumnya (idempoten).',
+                'report' => [
+                    'id' => $existingReport->id,
+                    'client_request_id' => $existingReport->client_request_id,
+                    'status' => $existingReport->status,
+                    'reported_at' => $existingReport->created_at->toIso8601String(),
+                ],
+                'next_steps' => 'Kartu telah dinonaktifkan sementara. Siswa tetap dapat hadir ke sekolah melalui presensi manual di pos gerbang scanner. Silakan hubungi staf tata usaha sekolah untuk pengaktifan kembali atau kartu baru.',
+            ], 200);
+        }
+
+        // Locate active RFID card for child
+        $activeCard = Identifier::withoutSchoolScope()
+            ->where('school_id', $child->school_id)
+            ->where('person_id', $child->id)
+            ->where('type', 'rfid_card')
+            ->where('status', IdentifierStatus::Active->value)
+            ->first();
+
+        if (! $activeCard) {
+            // Check if card is already suspended
+            $suspendedCard = Identifier::withoutSchoolScope()
+                ->where('school_id', $child->school_id)
+                ->where('person_id', $child->id)
+                ->where('type', 'rfid_card')
+                ->where('status', IdentifierStatus::Suspended->value)
+                ->first();
+
+            if ($suspendedCard) {
+                // Record report for the already suspended card
+                $report = CardReport::withoutSchoolScope()->create([
+                    'school_id' => $child->school_id,
+                    'identifier_id' => $suspendedCard->id,
+                    'reported_by_guardian_id' => $guardian->id,
+                    'client_request_id' => $validated['client_request_id'],
+                    'reason' => $validated['reason'] ?? 'Dilaporkan hilang oleh wali murid',
+                    'status' => 'open',
+                ]);
+
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Laporan tercatat. Kartu saat ini sudah dalam status ditangguhkan.',
+                    'report' => [
+                        'id' => $report->id,
+                        'client_request_id' => $report->client_request_id,
+                        'status' => $report->status,
+                        'reported_at' => $report->created_at->toIso8601String(),
+                    ],
+                    'next_steps' => 'Kartu dalam status ditangguhkan. Siswa tetap dapat melakukan presensi manual melalui pos gerbang operator sekolah.',
+                ], 200);
+            }
+
+            return response()->json([
+                'message' => 'Anak tidak memiliki kartu RFID aktif yang dapat dilaporkan.',
+            ], 422);
+        }
+
+        $reason = $validated['reason'] ?? 'Dilaporkan hilang oleh wali murid via aplikasi';
+
+        // Suspend the card atomically
+        $cardService->suspend(
+            identifier: $activeCard,
+            reason: $reason,
+            channel: CardChannel::ParentReport,
+            actor: $request->user()
+        );
+
+        $report = CardReport::withoutSchoolScope()->create([
+            'school_id' => $child->school_id,
+            'identifier_id' => $activeCard->id,
+            'reported_by_guardian_id' => $guardian->id,
+            'client_request_id' => $validated['client_request_id'],
+            'reason' => $reason,
+            'status' => 'open',
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Kartu berhasil dilaporkan dan ditangguhkan sementara demi keamanan.',
+            'report' => [
+                'id' => $report->id,
+                'client_request_id' => $report->client_request_id,
+                'status' => $report->status,
+                'reported_at' => $report->created_at->toIso8601String(),
+            ],
+            'next_steps' => 'Kartu telah dinonaktifkan sementara. Siswa tetap dapat masuk sekolah dengan presensi manual di pos gerbang scanner. Kunjungi tata usaha sekolah untuk pengaktifan kembali atau penerbitan kartu pengganti.',
+        ], 201);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Domain\Tenancy\Models\School;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
@@ -27,7 +28,7 @@ return [
             'pages' => true,
             'widgets' => true,
             'resources' => true,
-            'custom_permissions' => false,
+            'custom_permissions' => true,
         ],
     ],
 
@@ -42,7 +43,7 @@ return [
     |
     */
 
-    'tenant_model' => null,
+    'tenant_model' => School::class,
 
     /*
     |--------------------------------------------------------------------------
@@ -71,7 +72,7 @@ return [
     'super_admin' => [
         'enabled' => true,
         'name' => 'super_admin',
-        'define_via_gate' => false,
+        'define_via_gate' => true,
         'intercept_gate' => 'before',
     ],
 
@@ -120,7 +121,7 @@ return [
         'separator' => ':',
         'case' => 'pascal',
         'generate' => true,
-        'format_custom_permission_keys' => true,
+        'format_custom_permission_keys' => false,
     ],
 
     /*
@@ -252,7 +253,29 @@ return [
     |
     */
 
-    'custom_permissions' => [],
+    'custom_permissions' => [
+        'user.assign_roles' => 'Kelola Penugasan Peran Pengguna (user.assign_roles)',
+        'role.manage_system' => 'Kelola Peran Sistem (role.manage_system)',
+        'identifier.assign' => 'Pendaftaran / Penugasan Kartu (identifier.assign)',
+        'identifier.replace' => 'Penggantian Kartu (identifier.replace)',
+        'identifier.block' => 'Pemblokiran Kartu Hilang / Rusak (identifier.block)',
+        'identifier.reinstate' => 'Pemulihan / Pengaktifan Kartu (identifier.reinstate)',
+        'identifier.retire' => 'Pensiunkan Kartu (identifier.retire)',
+        'identifier.rapid_enrol' => 'Pendaftaran Cepat Massal (identifier.rapid_enrol)',
+        'identifier.import' => 'Impor Data Kartu CSV / Excel (identifier.import)',
+        'identifier.lookup_owner' => 'Pencarian Pemilik Kartu Sensitif (identifier.lookup_owner)',
+        'api.me.view' => 'Akses Profil & Kemampuan Akun (api.me.view)',
+        'api.me.preferences.update' => 'Ubah Preferensi Akun (api.me.preferences.update)',
+        'api.parent.children.view' => 'Lihat Data & Presensi Anak (api.parent.children.view)',
+        'api.parent.leave.create' => 'Pengajuan Izin Siswa (api.parent.leave.create)',
+        'api.parent.cards.view' => 'Lihat Status Kartu Anak (api.parent.cards.view)',
+        'api.parent.cards.report' => 'Lapor Kartu Hilang (api.parent.cards.report)',
+        'api.teacher.rollcall.view' => 'Lihat Sesi Jam Pelajaran (api.teacher.rollcall.view)',
+        'api.teacher.rollcall.record' => 'Catat Presensi Jam Pelajaran (api.teacher.rollcall.record)',
+        'api.staff.self.view' => 'Lihat Riwayat Presensi Sendiri (api.staff.self.view)',
+        'api.operator.manual_mark' => 'Kiosk: Presensi Manual Operator (api.operator.manual_mark)',
+        'api.operator.register_card' => 'Kiosk: Pendaftaran Kartu Operator (api.operator.register_card)',
+    ],
 
     /*
     |--------------------------------------------------------------------------

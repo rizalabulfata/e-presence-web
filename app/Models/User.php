@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Audit\Services\AuditLogger;
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Tenancy\Models\School;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -27,6 +29,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $role
  * @property string|null $phone
  * @property bool $is_active
+ * @property string $locale
+ * @property Carbon|null $last_login_at
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $remember_token
@@ -36,12 +40,17 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read Person|null $person
  * @property-read Guardian|null $guardian
  */
-#[Fillable(['school_id', 'name', 'email', 'password', 'role', 'phone', 'is_active'])]
+#[Fillable(['school_id', 'name', 'email', 'password', 'role', 'phone', 'locale', 'address_preference', 'is_active', 'last_login_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
+
+    /**
+     * The guard name for Spatie permissions and roles (pinned for both web and Sanctum).
+     */
+    protected string $guard_name = 'web';
 
     /**
      * Get the attributes that should be cast.
@@ -52,6 +61,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
@@ -74,7 +84,19 @@ class User extends Authenticatable implements FilamentUser
 
     public function isSuperAdmin(): bool
     {
-        return $this->role === 'super_admin';
+        if ($this->role === 'super_admin') {
+            return true;
+        }
+
+        if (! method_exists($this, 'roles')) {
+            return false;
+        }
+
+        // Check if user has global super_admin role without corrupting the in-memory roles relation
+        return $this->roles()
+            ->where('name', 'super_admin')
+            ->whereNull('model_has_roles.school_id')
+            ->exists();
     }
 
     public function isSchoolAdmin(): bool
@@ -97,6 +119,30 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === 'guardian';
     }
 
+    public function suspend(): void
+    {
+        $oldStatus = $this->is_active;
+        $this->is_active = false;
+        $this->save();
+
+        // Revoke all Sanctum personal access tokens immediately (ACC-10)
+        $this->tokens()->delete();
+
+        // Invalidate active web sessions immediately
+        DB::table('sessions')->where('user_id', $this->id)->delete();
+
+        app(AuditLogger::class)->logUserStatusChange($this, $oldStatus, false);
+    }
+
+    public function reactivate(): void
+    {
+        $oldStatus = $this->is_active;
+        $this->is_active = true;
+        $this->save();
+
+        app(AuditLogger::class)->logUserStatusChange($this, $oldStatus, true);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         if (! $this->is_active) {
@@ -104,7 +150,23 @@ class User extends Authenticatable implements FilamentUser
         }
 
         if ($panel->getId() === 'admin') {
-            return $this->isSuperAdmin() || $this->isSchoolAdmin() || $this->isTeacher();
+            if ($this->isSuperAdmin()) {
+                return true;
+            }
+
+            if (in_array($this->role, ['school_admin', 'teacher'], true)) {
+                return true;
+            }
+
+            $panelEligibleRoles = [
+                'super_admin',
+                'school_admin',
+                'attendance_admin',
+                'homeroom_teacher',
+                'subject_teacher',
+            ];
+
+            return $this->hasAnyRole($panelEligibleRoles);
         }
 
         return false;

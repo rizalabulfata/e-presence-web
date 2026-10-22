@@ -13,6 +13,7 @@ export class ScannerSyncService {
         this.timer = setInterval(() => {
             if (navigator.onLine) {
                 this.flushOutbox().catch(() => {});
+                this.syncDeltas().catch(() => {});
             }
         }, intervalMs);
     }
@@ -21,6 +22,70 @@ export class ScannerSyncService {
         if (this.timer) {
             clearInterval(this.timer);
             this.timer = null;
+        }
+    }
+
+    /**
+     * Pull card and person changes since client cursor and apply to local IndexedDB (CRD-24, F2-22).
+     */
+    public async syncDeltas(): Promise<{ changesCount: number }> {
+        const token = await getMeta<string>('device_token');
+        if (!token) return { changesCount: 0 };
+
+        const cursor = (await getMeta<number>('sync_cursor')) ?? 0;
+
+        try {
+            const res = await fetch(`/api/v1/scanner/sync?cursor=${cursor}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: 'application/json',
+                    'X-App-Version': '1.0.0',
+                },
+            });
+
+            if (!res.ok) return { changesCount: 0 };
+
+            const data = await res.json();
+            const changes = data.changes || [];
+
+            if (changes.length > 0) {
+                await db.transaction('rw', [db.identifiers, db.persons, db.meta], async () => {
+                    for (const change of changes) {
+                        if (change.entity_type === 'identifier') {
+                            const p = change.payload;
+                            if (p) {
+                                if (p.tombstone || p.status !== 'active' || change.operation === 'deleted') {
+                                    // Remove or mark non-active in local identifiers store
+                                    await db.identifiers.delete(p.id);
+                                } else {
+                                    await db.identifiers.put({
+                                        id: p.id,
+                                        person_id: p.person_id,
+                                        type: p.type ?? 'rfid_card',
+                                        credential_hash: p.credential_hash,
+                                        status: p.status,
+                                    });
+                                }
+                            }
+                        } else if (change.entity_type === 'person') {
+                            if (change.operation === 'deleted') {
+                                await db.persons.delete(Number(change.entity_id));
+                            } else if (change.payload) {
+                                await db.persons.put(change.payload);
+                            }
+                        }
+                    }
+
+                    if (data.cursor !== undefined) {
+                        await setMeta('sync_cursor', data.cursor);
+                    }
+                    await setMeta('last_card_update', new Date().toISOString());
+                });
+            }
+
+            return { changesCount: changes.length };
+        } catch {
+            return { changesCount: 0 };
         }
     }
 

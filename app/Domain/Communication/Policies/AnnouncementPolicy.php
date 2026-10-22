@@ -14,27 +14,27 @@ class AnnouncementPolicy
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:Announcement');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('ViewAny:Announcement');
     }
 
     public function view(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('View:Announcement');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('View:Announcement');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create:Announcement');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Create:Announcement');
     }
 
     public function update(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('Update:Announcement');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Update:Announcement');
     }
 
     public function delete(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('Delete:Announcement');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Delete:Announcement');
     }
 
     public function deleteAny(AuthUser $authUser): bool

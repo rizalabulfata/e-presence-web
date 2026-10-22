@@ -4,6 +4,9 @@ use App\Http\Middleware\AddSchoolLogContextMiddleware;
 use App\Http\Middleware\EnforceMinimumAppVersion;
 use App\Http\Middleware\EnsureDeviceAuthenticated;
 use App\Http\Middleware\HandleScanInertiaRequests;
+use App\Http\Middleware\RequireApiPermission;
+use App\Http\Middleware\SetCurrentSchoolFromUser;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,16 +34,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             AddLinkHeadersForPreloadedAssets::class,
             AddSchoolLogContextMiddleware::class,
+            SetCurrentSchoolFromUser::class,
+            SetLocale::class,
         ]);
 
         $middleware->api(append: [
             AddSchoolLogContextMiddleware::class,
+            SetCurrentSchoolFromUser::class,
+            SetLocale::class,
         ]);
 
         $middleware->alias([
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
             'auth.device' => EnsureDeviceAuthenticated::class,
+            'permission' => RequireApiPermission::class,
             'version.enforce' => EnforceMinimumAppVersion::class,
         ]);
     })

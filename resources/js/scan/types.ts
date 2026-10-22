@@ -14,6 +14,7 @@ export interface IdentifierRecord {
     person_id: number;
     type: string;
     credential_hash: string;
+    status?: string;
     template_data?: string | null;
     quality_score?: number | null;
 }
@@ -85,8 +86,20 @@ export interface MetaRecord {
 }
 
 export interface EvaluationResult {
-    status: 'present' | 'late' | 'checkout' | 'duplicate_ignored' | 'unknown_identifier' | 'holiday_ignored';
+    status:
+        | 'present'
+        | 'late'
+        | 'checkout'
+        | 'duplicate_ignored'
+        | 'unknown_identifier'
+        | 'card_suspended'
+        | 'card_blocked'
+        | 'card_unassigned'
+        | 'holiday_ignored';
     message: string;
+    hint?: string;
+    raw_uid?: string;
+    credential_hash?: string;
     person?: PersonRecord;
     attendance_type?: 'in' | 'out';
     late_minutes?: number;

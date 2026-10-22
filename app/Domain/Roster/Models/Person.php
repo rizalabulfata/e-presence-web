@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -74,6 +75,24 @@ class Person extends TenantModel
     }
 
     /**
+     * @return HasMany<Identifier, $this>
+     */
+    public function cards(): HasMany
+    {
+        return $this->hasMany(Identifier::class)->where('type', 'rfid_card');
+    }
+
+    /**
+     * @return HasOne<Identifier, $this>
+     */
+    public function activeCard(): HasOne
+    {
+        return $this->hasOne(Identifier::class)
+            ->where('type', 'rfid_card')
+            ->where('status', 'active');
+    }
+
+    /**
      * @return HasMany<AttendanceDay, $this>
      */
     public function attendanceDays(): HasMany
@@ -122,5 +141,19 @@ class Person extends TenantModel
     public function scopeStaff(Builder $query): Builder
     {
         return $query->whereIn('type', ['teacher', 'staff']);
+    }
+
+    /**
+     * Get preferred nickname with fallback to first name (LNG-24).
+     */
+    public function getShortNameAttribute(): string
+    {
+        if (filled($this->nickname)) {
+            return $this->nickname;
+        }
+
+        $parts = explode(' ', trim($this->name));
+
+        return $parts[0] ?? $this->name;
     }
 }

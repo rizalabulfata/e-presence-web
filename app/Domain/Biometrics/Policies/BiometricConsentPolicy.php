@@ -14,27 +14,27 @@ class BiometricConsentPolicy
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:BiometricConsent');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('ViewAny:BiometricConsent');
     }
 
     public function view(AuthUser $authUser, BiometricConsent $biometricConsent): bool
     {
-        return $authUser->can('View:BiometricConsent');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('View:BiometricConsent');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create:BiometricConsent');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Create:BiometricConsent');
     }
 
     public function update(AuthUser $authUser, BiometricConsent $biometricConsent): bool
     {
-        return $authUser->can('Update:BiometricConsent');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Update:BiometricConsent');
     }
 
     public function delete(AuthUser $authUser, BiometricConsent $biometricConsent): bool
     {
-        return $authUser->can('Delete:BiometricConsent');
+        return $authUser->isSuperAdmin() || $authUser->isSchoolAdmin() || $authUser->can('Delete:BiometricConsent');
     }
 
     public function deleteAny(AuthUser $authUser): bool

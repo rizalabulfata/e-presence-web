@@ -32,6 +32,18 @@ class GuardianForm
                                 ])
                                 ->required(),
 
+                            Select::make('address_preference')
+                                ->label('Panggilan Sapaan Preferensi')
+                                ->options([
+                                    'Ayah' => 'Ayah',
+                                    'Bunda' => 'Bunda',
+                                    'Bapak' => 'Bapak',
+                                    'Ibu' => 'Ibu',
+                                    'Ayah/Bunda' => 'Ayah/Bunda',
+                                ])
+                                ->placeholder('Sesuai hubungan keluarga')
+                                ->helperText('Sapaan hangat untuk orang tua pada aplikasi dan notifikasi push.'),
+
                             TextInput::make('phone')
                                 ->label('Nomor WhatsApp / Telepon')
                                 ->tel()
