@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../db';
-import type { PersonRecord, AttendanceTodayRecord } from '../types';
+import { db } from '../../db';
+import type { PersonRecord, AttendanceTodayRecord } from '../../types';
 
 interface ManualLookupModalProps {
     isOpen: boolean;

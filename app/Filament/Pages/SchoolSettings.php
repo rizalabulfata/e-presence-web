@@ -6,6 +6,7 @@ use App\Domain\Attendance\Models\Schedule;
 use App\Domain\Card\Services\HashRfidUidService;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -18,11 +19,14 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Auth;
+use Override;
 
 class SchoolSettings extends Page implements HasForms
 {
+    use HasPageShield;
+
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
     public static function getNavigationLabel(): string
@@ -35,6 +39,12 @@ class SchoolSettings extends Page implements HasForms
         return __('admin.navigation_groups.settings');
     }
 
+    #[Override]
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     protected static ?string $title = 'Pengaturan Sekolah';
 
     protected string $view = 'filament.pages.school-settings';
@@ -43,13 +53,6 @@ class SchoolSettings extends Page implements HasForms
      * @var array<string, mixed>|null
      */
     public ?array $data = [];
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && in_array($user->role, ['superadmin', 'school_admin'], true);
-    }
 
     public function mount(): void
     {

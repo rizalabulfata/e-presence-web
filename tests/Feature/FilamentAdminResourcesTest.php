@@ -3,9 +3,11 @@
 use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Academic\Models\Grade;
 use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Tenancy\Models\School;
 use App\Filament\Pages\SchoolSettings;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -27,11 +29,17 @@ beforeEach(function () {
         ],
     ]);
 
+    app(CurrentSchool::class)->set($this->school->id);
+
+    $this->seed(RolesAndPermissionsSeeder::class);
+
     $this->adminUser = User::factory()->create([
         'school_id' => $this->school->id,
         'role' => 'school_admin',
         'is_active' => true,
     ]);
+
+    $this->adminUser->assignRole('school_admin');
 });
 
 test('unauthenticated users are redirected to login', function () {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getMeta, setMeta } from '../db';
+import { getMeta, setMeta } from '../../db';
 
 interface OperatorPinModalProps {
     isOpen: boolean;

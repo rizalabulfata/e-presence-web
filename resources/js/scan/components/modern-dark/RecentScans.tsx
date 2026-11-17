@@ -1,5 +1,5 @@
 import React from 'react';
-import type { OutboxRecord, PersonRecord } from '../types';
+import type { OutboxRecord, PersonRecord } from '../../types';
 
 interface RecentItem {
     outbox: OutboxRecord;

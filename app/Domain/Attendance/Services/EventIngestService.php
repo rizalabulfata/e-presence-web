@@ -469,7 +469,7 @@ class EventIngestService
             })
                 ->where(function ($q) {
                     $q->whereHas('roles', function ($rq) {
-                        $rq->whereIn('name', ['attendance_admin', 'school_admin', 'super_admin']);
+                        $rq->whereIn('name', ['staff', 'attendance_admin', 'school_admin', 'super_admin']);
                     });
                 })
                 ->get();

@@ -35,28 +35,20 @@ class DataScope
             return self::SCOPE_NONE;
         }
 
-        if ($user->isSuperAdmin() || $user->hasRole(['super_admin', 'school_admin', 'attendance_admin']) || $user->isSchoolAdmin()) {
+        if ($user->isSuperAdmin() || $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin']) || $user->isSchoolAdmin()) {
             return self::SCOPE_ALL;
         }
 
-        if ($user->hasRole('homeroom_teacher')) {
+        if ($user->hasRole(['homeroom_teacher', 'subject_teacher']) || $user->isTeacher()) {
             return self::SCOPE_OWN_CLASSES;
-        }
-
-        if ($user->hasRole('subject_teacher')) {
-            return self::SCOPE_OWN_SESSIONS;
         }
 
         if ($user->hasRole('guardian')) {
             return self::SCOPE_CHILDREN;
         }
 
-        if ($user->hasRole('staff') || $user->hasRole('gate_operator')) {
-            return self::SCOPE_SELF;
-        }
-
-        if ($user->isTeacher()) {
-            return self::SCOPE_OWN_CLASSES;
+        if ($user->hasRole('gate_operator')) {
+            return self::SCOPE_ALL;
         }
 
         return self::SCOPE_NONE;
@@ -149,10 +141,6 @@ class DataScope
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasRole('homeroom_teacher') && ! $user->hasRole('subject_teacher')) {
-            return $query->where('homeroom_teacher_id', $person->id);
-        }
-
         $allowedIds = $this->getAllowedClassGroupIds($user);
 
         return $query->whereIn($query->getModel()->qualifyColumn('id'), $allowedIds);
@@ -172,12 +160,6 @@ class DataScope
         $person = $this->getPerson($user);
         if (! $person) {
             return $query->whereRaw('1 = 0');
-        }
-
-        if ($user->hasRole('homeroom_teacher') && ! $user->hasRole('subject_teacher')) {
-            $homeroomIds = $this->getHomeroomClassGroupIds($user);
-
-            return $query->whereIn($query->getModel()->qualifyColumn('class_group_id'), $homeroomIds);
         }
 
         $allowedIds = $this->getAllowedClassGroupIds($user);
@@ -235,10 +217,6 @@ class DataScope
             return $query->whereIn('person_id', $childIds);
         }
 
-        if ($user->hasRole('staff') && ! $user->hasRole(['homeroom_teacher', 'subject_teacher'])) {
-            return $query->where('person_id', $person->id);
-        }
-
         $allowedIds = $this->getAllowedClassGroupIds($user);
 
         return $query->whereHas('person', fn (Builder $p) => $p->whereIn('class_group_id', $allowedIds));
@@ -264,10 +242,6 @@ class DataScope
             $childIds = $user->guardian->persons()->pluck('persons.id')->all();
 
             return $query->whereIn('person_id', $childIds);
-        }
-
-        if ($user->hasRole('staff') && ! $user->hasRole(['homeroom_teacher', 'subject_teacher'])) {
-            return $query->where('person_id', $person->id);
         }
 
         $allowedIds = $this->getAllowedClassGroupIds($user);

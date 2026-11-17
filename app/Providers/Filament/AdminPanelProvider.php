@@ -47,14 +47,14 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make(fn () => __('admin.navigation_groups.access_control')),
                 NavigationGroup::make(fn () => __('admin.navigation_groups.settings')),
             ])
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->plugin(FilamentShieldPlugin::make())
             ->databaseNotifications()
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): View => view('filament.components.school-header-badge'),
             )
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
                 Dashboard::class,
             ])

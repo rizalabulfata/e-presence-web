@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { sound } from '../audio';
+import { sound } from '../../audio';
 
 interface StatusBarProps {
     schoolName: string;

@@ -148,12 +148,10 @@ class TeachersTable
                         Select::make('role')
                             ->label('Peran (Role)')
                             ->options([
-                                'homeroom_teacher' => 'Wali Kelas (Homeroom Teacher)',
-                                'subject_teacher' => 'Guru Mata Pelajaran (Subject Teacher)',
-                                'staff' => 'Staf / Tenaga Kependidikan',
-                                'attendance_admin' => 'Admin Presensi (TU)',
+                                'homeroom_teacher' => 'Wali Kelas (Guru & Wali Kelas)',
+                                'staff' => 'Staff (Staf TU, Admin Presensi & Operator)',
                             ])
-                            ->default(fn (Person $record): string => $record->type === 'teacher' ? 'subject_teacher' : 'staff')
+                            ->default(fn (Person $record): string => $record->type === 'teacher' ? 'homeroom_teacher' : 'staff')
                             ->required(),
 
                         TextInput::make('password')

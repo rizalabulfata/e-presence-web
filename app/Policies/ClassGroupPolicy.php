@@ -10,7 +10,7 @@ class ClassGroupPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isSuperAdmin() || $user->isSchoolAdmin() || $user->isTeacher() || $user->hasRole(['super_admin', 'school_admin', 'attendance_admin', 'homeroom_teacher', 'subject_teacher']);
+        return $user->isSuperAdmin() || $user->isSchoolAdmin() || $user->isTeacher() || $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin', 'homeroom_teacher', 'subject_teacher']);
     }
 
     public function view(User $user, ClassGroup $classGroup): bool
@@ -19,7 +19,7 @@ class ClassGroupPolicy
             return false;
         }
 
-        if ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->hasRole(['super_admin', 'school_admin', 'attendance_admin'])) {
+        if ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin'])) {
             return true;
         }
 
@@ -28,13 +28,11 @@ class ClassGroupPolicy
             return false;
         }
 
-        if ($user->hasRole('homeroom_teacher') || $user->isTeacher()) {
+        if ($user->hasRole(['homeroom_teacher', 'subject_teacher']) || $user->isTeacher()) {
             if ($classGroup->homeroom_teacher_id === $person->id) {
                 return true;
             }
-        }
 
-        if ($user->hasRole('subject_teacher')) {
             return $classGroup->timetableSessions()->where('teacher_id', $person->id)->exists();
         }
 

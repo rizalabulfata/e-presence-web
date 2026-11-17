@@ -154,15 +154,16 @@ class User extends Authenticatable implements FilamentUser
                 return true;
             }
 
-            if (in_array($this->role, ['school_admin', 'teacher'], true)) {
+            if (in_array($this->role, ['school_admin', 'teacher', 'staff', 'homeroom_teacher'], true)) {
                 return true;
             }
 
             $panelEligibleRoles = [
                 'super_admin',
                 'school_admin',
-                'attendance_admin',
                 'homeroom_teacher',
+                'staff',
+                'attendance_admin',
                 'subject_teacher',
             ];
 

@@ -17,7 +17,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
 
 class CardReportResource extends Resource
 {
@@ -26,13 +25,6 @@ class CardReportResource extends Resource
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedExclamationCircle;
 
     protected static ?int $navigationSort = 6;
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->can('identifier.block'));
-    }
 
     public static function getModelLabel(): string
     {

@@ -11,14 +11,16 @@ use App\Domain\Card\Services\CardService;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 
 class RapidEnrolment extends Page
 {
+    use HasPageShield;
+
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedBolt;
 
     public static function getNavigationGroup(): ?string
@@ -48,13 +50,6 @@ class RapidEnrolment extends Page
     public ?string $errorMessage = null;
 
     public ?string $successMessage = null;
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->can('identifier.assign'));
-    }
 
     public function mount(): void
     {

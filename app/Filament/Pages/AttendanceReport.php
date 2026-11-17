@@ -8,16 +8,18 @@ use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttendanceReport extends Page
 {
+    use HasPageShield;
+
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     public static function getNavigationGroup(): ?string
@@ -57,17 +59,6 @@ class AttendanceReport extends Page
         $this->filterDateFrom = now()->startOfMonth()->toDateString();
         $this->filterDateTo = now()->toDateString();
         $this->exportLocale = app()->getLocale() ?: 'id';
-    }
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && (
-            $user->isSuperAdmin() ||
-            $user->isSchoolAdmin() ||
-            $user->hasRole(['principal', 'curriculum_head', 'student_affairs_head', 'attendance_admin'])
-        );
     }
 
     public function setTab(string $tab): void

@@ -10,6 +10,7 @@ use App\Domain\Card\Services\HashRfidUidService;
 use App\Domain\Roster\Models\Identifier;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -19,11 +20,11 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 
 class CardOwnerLookup extends Page implements HasForms
 {
+    use HasPageShield;
     use InteractsWithForms;
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedMagnifyingGlassCircle;
@@ -41,13 +42,6 @@ class CardOwnerLookup extends Page implements HasForms
     public function getSubheading(): ?string
     {
         return 'Tempelkan kartu RFID pada alat pembaca untuk mengetahui pemilik dan status kartu secara cepat.';
-    }
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && ($user->isSuperAdmin() || $user->can('identifier.lookup_owner'));
     }
 
     public static function getNavigationLabel(): string

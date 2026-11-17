@@ -9,6 +9,7 @@ use App\Domain\Card\Services\CardService;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -18,13 +19,13 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CardImport extends Page implements HasForms
 {
+    use HasPageShield;
     use InteractsWithForms;
     use WithFileUploads;
 
@@ -52,13 +53,6 @@ class CardImport extends Page implements HasForms
     public function getSubheading(): ?string
     {
         return 'Unggah berkas CSV untuk mendaftarkan dan memetakan kartu ke siswa atau staf secara massal.';
-    }
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->can('identifier.import'));
     }
 
     public static function getNavigationLabel(): string

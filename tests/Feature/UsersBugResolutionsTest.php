@@ -11,6 +11,7 @@ use App\Domain\Tenancy\Models\School;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\User;
 use Database\Seeders\RoleCatalogueSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -26,10 +27,14 @@ beforeEach(function () {
 
     app(CurrentSchool::class)->set($this->school->id);
 
+    $this->seed(RolesAndPermissionsSeeder::class);
+
     $this->admin = User::factory()->create([
         'school_id' => $this->school->id,
         'email' => 'admin@smahb.sch.id',
+        'role' => 'school_admin',
     ]);
+    $this->admin->assignRole('school_admin');
 });
 
 test('academic year overlap validation detects concurrent active periods', function () {

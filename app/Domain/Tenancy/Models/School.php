@@ -49,4 +49,22 @@ class School extends Model
         $settings['reader_profile'] = $profile;
         $this->settings = $settings;
     }
+
+    /**
+     * Get the configured scanner theme for this school ('playful', 'modern_dark', or 'retro').
+     */
+    public function getScannerTheme(): string
+    {
+        return $this->settings['scanner_theme'] ?? 'playful';
+    }
+
+    /**
+     * Set the scanner theme for this school.
+     */
+    public function setScannerTheme(string $theme): void
+    {
+        $settings = $this->settings ?? [];
+        $settings['scanner_theme'] = $theme;
+        $this->settings = $settings;
+    }
 }

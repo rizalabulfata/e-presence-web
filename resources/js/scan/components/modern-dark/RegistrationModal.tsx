@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { getMeta } from '../db';
-import { syncService } from '../sync-service';
+import { getMeta } from '../../db';
+import { syncService } from '../../sync-service';
 
 interface RegistrationModalProps {
     isOpen: boolean;

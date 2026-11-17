@@ -15,6 +15,7 @@ export default defineConfig({
                 'resources/js/app.tsx',
                 'resources/css/scan.css',
                 'resources/js/scan/app.tsx',
+                'resources/css/filament/admin/theme.css',
             ],
             refresh: true,
             fonts: [

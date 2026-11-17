@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../db';
-import type { ClassAttendanceCount } from '../types';
+import { db } from '../../db';
+import type { ClassAttendanceCount } from '../../types';
 
 interface ClassCountersModalProps {
     isOpen: boolean;

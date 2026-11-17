@@ -13,6 +13,7 @@ use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Sync\Models\SyncChange;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -26,11 +27,11 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class UnassignedCardsQueue extends Page implements HasForms, HasTable
 {
+    use HasPageShield;
     use InteractsWithForms;
     use InteractsWithTable;
 
@@ -53,13 +54,6 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
     protected string $view = 'filament.pages.unassigned-cards-queue';
 
     protected static ?int $navigationSort = 4;
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->can('identifier.assign'));
-    }
 
     public function table(Table $table): Table
     {

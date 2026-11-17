@@ -10,16 +10,18 @@ use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CardsReport extends Page
 {
+    use HasPageShield;
+
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
 
     public static function getNavigationGroup(): ?string
@@ -60,13 +62,6 @@ class CardsReport extends Page
         $this->issuedFrom = now()->subDays(30)->toDateString();
         $this->issuedTo = now()->toDateString();
         $this->exportLocale = app()->getLocale() ?: 'id';
-    }
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user !== null && ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->can('identifier.assign'));
     }
 
     public function setTab(string $tab): void

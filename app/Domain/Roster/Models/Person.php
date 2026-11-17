@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -155,5 +157,56 @@ class Person extends TenantModel
         $parts = explode(' ', trim($this->name));
 
         return $parts[0] ?? $this->name;
+    }
+
+    /**
+     * Ensure this person is linked to a valid user account.
+     * Automatically creates a new User if not already present.
+     */
+    public function ensureUserAccount(?string $role = null, ?string $password = 'password123'): User
+    {
+        if ($this->user_id && $this->user) {
+            return $this->user;
+        }
+
+        $email = $this->email;
+        if (blank($email)) {
+            $school = $this->school;
+            $schoolSlug = $school?->code ? Str::lower($school->code) : 'school';
+            $email = Str::slug($this->identifier_number)."@{$schoolSlug}.local";
+            $this->updateQuietly(['email' => $email]);
+        }
+
+        $user = User::where('email', $email)->first();
+        $targetRole = $role ?? ($this->type === 'teacher' ? 'homeroom_teacher' : 'staff');
+
+        if (! $user) {
+            $user = User::create([
+                'name' => $this->name,
+                'email' => $email,
+                'phone' => $this->phone,
+                'password' => Hash::make($password ?? 'password123'),
+                'school_id' => $this->school_id,
+                'role' => $targetRole,
+                'locale' => 'id',
+                'is_active' => $this->status === 'active',
+            ]);
+        } else {
+            if ($user->school_id === null && $this->school_id !== null) {
+                $user->update(['school_id' => $this->school_id]);
+            }
+        }
+
+        if ($this->school_id !== null && function_exists('setPermissionsTeamId')) {
+            setPermissionsTeamId($this->school_id);
+        }
+
+        if (! $user->hasRole($targetRole)) {
+            $user->assignRole($targetRole);
+        }
+
+        $this->updateQuietly(['user_id' => $user->id]);
+
+        return $user;
     }
 }

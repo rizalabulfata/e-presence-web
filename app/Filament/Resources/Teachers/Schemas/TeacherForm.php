@@ -4,9 +4,11 @@ namespace App\Filament\Resources\Teachers\Schemas;
 
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Models\User;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -55,7 +57,8 @@ class TeacherForm
                                     'staff' => 'Tenaga Kependidikan / Staf Tata Usaha',
                                 ])
                                 ->default('teacher')
-                                ->required(),
+                                ->required()
+                                ->live(),
 
                             Select::make('gender')
                                 ->label('Jenis Kelamin')
@@ -94,8 +97,65 @@ class TeacherForm
                             TextInput::make('email')
                                 ->label('Alamat Email')
                                 ->email()
-                                ->maxLength(255),
+                                ->maxLength(255)
+                                ->required(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true) && empty($get('user_id')))
+                                ->validationMessages([
+                                    'required' => 'Alamat email wajib diisi untuk pembuatan akun pengguna login.',
+                                ]),
                         ]),
+                    ]),
+
+                Section::make('Akun Pengguna & Akses Portal')
+                    ->description('Otomatis menghubungkan guru atau staf ini dengan akun pengguna (User) untuk login sistem.')
+                    ->schema([
+                        Toggle::make('create_user_account')
+                            ->label('Hubungkan ke Akun Pengguna (User Account)')
+                            ->default(true)
+                            ->helperText('Otomatis membuat atau menautkan akun pengguna (User) agar guru/staf dapat login ke aplikasi.')
+                            ->live(),
+
+                        Grid::make(2)
+                            ->visible(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true))
+                            ->schema([
+                                Select::make('user_id')
+                                    ->label('Tautkan ke Pengguna yang Ada (Opsional)')
+                                    ->placeholder('(Otomatis buat akun baru dari Nama & Email)')
+                                    ->options(function () {
+                                        $schoolId = app(CurrentSchool::class)->get();
+                                        $query = User::query();
+                                        if ($schoolId !== null) {
+                                            $query->where('school_id', $schoolId);
+                                        }
+
+                                        return $query->pluck('email', 'id')
+                                            ->map(fn ($email, $id) => ($u = User::find($id)) ? "{$u->name} ({$email})" : $email)
+                                            ->toArray();
+                                    })
+                                    ->searchable()
+                                    ->nullable()
+                                    ->live()
+                                    ->helperText('Pilih jika pengguna sudah memiliki akun, atau biarkan kosong untuk membuat akun baru secara otomatis.'),
+
+                                Select::make('user_role')
+                                    ->label('Peran Akses (Role)')
+                                    ->options([
+                                        'homeroom_teacher' => 'Wali Kelas (Guru & Wali Kelas)',
+                                        'staff' => 'Staff (Staf TU, Admin Presensi & Operator)',
+                                    ])
+                                    ->default(fn (callable $get): string => $get('type') === 'teacher' ? 'homeroom_teacher' : 'staff')
+                                    ->visible(fn (callable $get): bool => empty($get('user_id')))
+                                    ->required(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true) && empty($get('user_id')))
+                                    ->helperText('Peran akses yang akan diberikan pada akun pengguna baru.'),
+
+                                TextInput::make('user_password')
+                                    ->label('Kata Sandi Awal')
+                                    ->password()
+                                    ->revealable()
+                                    ->default('password123')
+                                    ->visible(fn (callable $get): bool => empty($get('user_id')))
+                                    ->helperText('Kata sandi awal untuk login (bawaan: password123).')
+                                    ->minLength(8),
+                            ]),
                     ]),
             ]);
     }

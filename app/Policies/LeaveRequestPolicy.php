@@ -11,7 +11,7 @@ class LeaveRequestPolicy
     public function viewAny(User $user): bool
     {
         return $user->isSuperAdmin() || $user->isSchoolAdmin() || $user->isTeacher() || $user->isGuardian() ||
-            $user->hasRole(['super_admin', 'school_admin', 'attendance_admin', 'homeroom_teacher', 'guardian']);
+            $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin', 'homeroom_teacher', 'guardian']);
     }
 
     public function view(User $user, LeaveRequest $leaveRequest): bool
@@ -20,7 +20,7 @@ class LeaveRequestPolicy
             return false;
         }
 
-        if ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->hasRole(['super_admin', 'school_admin', 'attendance_admin'])) {
+        if ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin'])) {
             return true;
         }
 
@@ -51,7 +51,7 @@ class LeaveRequestPolicy
             return false;
         }
 
-        if ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->hasRole(['super_admin', 'school_admin', 'attendance_admin'])) {
+        if ($user->isSuperAdmin() || $user->isSchoolAdmin() || $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin'])) {
             return true;
         }
 
