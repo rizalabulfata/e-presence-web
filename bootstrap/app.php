@@ -7,6 +7,8 @@ use App\Http\Middleware\HandleScanInertiaRequests;
 use App\Http\Middleware\RequireApiPermission;
 use App\Http\Middleware\SetCurrentSchoolFromUser;
 use App\Http\Middleware\SetLocale;
+use Filament\Notifications\Notification;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -56,4 +58,25 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (UniqueConstraintViolationException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Data duplikat terdeteksi. Nilai atau rekaman tersebut sudah terdaftar di sistem.',
+                    'error_code' => 'DUPLICATE_ENTRY',
+                ], 422);
+            }
+
+            // If it is a Filament livewire request, send a friendly filament notification
+            if (class_exists(Notification::class)) {
+                Notification::make()
+                    ->title('Data Duplikat Terdeteksi')
+                    ->body('Data yang Anda coba simpan sudah ada sebelumnya atau melanggar aturan keunikan sistem. Silakan periksa kembali input Anda.')
+                    ->danger()
+                    ->persistent()
+                    ->send();
+            }
+
+            return back()->withInput()->with('error', 'Data duplikat terdeteksi. Silakan periksa kembali data yang dimasukkan.');
+        });
     })->create();

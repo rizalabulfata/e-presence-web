@@ -78,7 +78,10 @@ class UserForm
                                     'roles',
                                     'name',
                                     modifyQueryUsing: fn ($query) => $schoolId !== null
-                                        ? $query->where('school_id', $schoolId)->orWhereNull('school_id')
+                                        ? $query->where(function ($q) use ($schoolId) {
+                                            $q->where('roles.school_id', $schoolId)
+                                                ->orWhereNull('roles.school_id');
+                                        })
                                         : $query
                                 )
                                 ->multiple()

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Subjects;
 
 use App\Domain\Academic\Models\Subject;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Filament\Resources\Subjects\Pages\ManageSubjects;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -15,6 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Validation\Rules\Unique;
 
 class SubjectResource extends Resource
 {
@@ -46,13 +48,24 @@ class SubjectResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $schoolId = app(CurrentSchool::class)->get();
+
         return $schema
             ->components([
                 TextInput::make('code')
                     ->label('Kode Mapel')
                     ->placeholder('Contoh: MTK, IPA, BIN')
                     ->required()
-                    ->maxLength(50),
+                    ->maxLength(50)
+                    ->unique(
+                        table: Subject::class,
+                        column: 'code',
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)
+                    )
+                    ->validationMessages([
+                        'unique' => 'Kode mata pelajaran ini sudah digunakan di sekolah Anda.',
+                    ]),
                 TextInput::make('name')
                     ->label('Nama Mata Pelajaran')
                     ->placeholder('Contoh: Matematika, Ilmu Pengetahuan Alam')

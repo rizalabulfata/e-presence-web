@@ -64,11 +64,25 @@ class TimetableSessionResource extends Resource
                 Select::make('academic_year_id')
                     ->label('Tahun Ajaran')
                     ->options(fn () => AcademicYear::query()->orderBy('start_date', 'desc')->pluck('name', 'id'))
+                    ->default(fn () => AcademicYear::query()->where('is_active', true)->value('id'))
                     ->required()
-                    ->searchable(),
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn (callable $set) => $set('class_group_id', null)),
                 Select::make('class_group_id')
                     ->label('Kelas / Rombel')
-                    ->options(fn () => ClassGroup::query()->orderBy('name')->pluck('name', 'id'))
+                    ->options(function (callable $get) {
+                        $academicYearId = $get('academic_year_id');
+                        if (! $academicYearId) {
+                            return [];
+                        }
+
+                        return ClassGroup::query()
+                            ->where('academic_year_id', $academicYearId)
+                            ->orderBy('name')
+                            ->pluck('name', 'id');
+                    })
+                    ->placeholder(fn (callable $get) => empty($get('academic_year_id')) ? 'Pilih tahun ajaran terlebih dahulu' : 'Pilih kelas')
                     ->required()
                     ->searchable(),
                 Select::make('subject_id')

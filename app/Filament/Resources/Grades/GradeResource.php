@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Grades;
 
 use App\Domain\Academic\Models\Grade;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Filament\Resources\Grades\Pages\ManageGrades;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -15,6 +16,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Validation\Rules\Unique;
 
 class GradeResource extends Resource
 {
@@ -46,6 +48,8 @@ class GradeResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $schoolId = app(CurrentSchool::class)->get();
+
         return $schema
             ->components([
                 TextInput::make('name')
@@ -58,7 +62,16 @@ class GradeResource extends Resource
                     ->numeric()
                     ->required()
                     ->minValue(1)
-                    ->maxValue(20),
+                    ->maxValue(20)
+                    ->unique(
+                        table: Grade::class,
+                        column: 'level',
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)
+                    )
+                    ->validationMessages([
+                        'unique' => 'Level numerik ini sudah digunakan untuk jenjang lain di sekolah Anda.',
+                    ]),
             ]);
     }
 

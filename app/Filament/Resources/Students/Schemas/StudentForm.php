@@ -3,12 +3,15 @@
 namespace App\Filament\Resources\Students\Schemas;
 
 use App\Domain\Academic\Models\ClassGroup;
+use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class StudentForm
 {
@@ -23,7 +26,16 @@ class StudentForm
                                 ->label('Nomor Induk Siswa (NIS / NISN)')
                                 ->placeholder('misal: NIS-2026-0001')
                                 ->required()
-                                ->maxLength(50),
+                                ->maxLength(50)
+                                ->unique(
+                                    table: Person::class,
+                                    column: 'identifier_number',
+                                    ignoreRecord: true,
+                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', app(CurrentSchool::class)->get())
+                                )
+                                ->validationMessages([
+                                    'unique' => 'NIS / NISN ini sudah terdaftar untuk siswa lain di sekolah Anda.',
+                                ]),
 
                             TextInput::make('name')
                                 ->label('Nama Lengkap')

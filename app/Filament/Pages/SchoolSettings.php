@@ -2,10 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Domain\Attendance\Models\Schedule;
 use App\Domain\Card\Services\HashRfidUidService;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -56,6 +58,40 @@ class SchoolSettings extends Page implements HasForms
         if ($school) {
             $settings = $school->settings ?? [];
 
+            // Load weekly day schedules from schedules table
+            $daysMap = [
+                1 => 'Senin',
+                2 => 'Selasa',
+                3 => 'Rabu',
+                4 => 'Kamis',
+                5 => 'Jumat',
+                6 => 'Sabtu',
+                7 => 'Minggu',
+            ];
+
+            $existingSchedules = Schedule::withoutSchoolScope()
+                ->where('school_id', $school->id)
+                ->whereNull('grade_id')
+                ->whereNull('class_group_id')
+                ->orderBy('day_of_week')
+                ->get()
+                ->keyBy('day_of_week');
+
+            $dailySchedules = [];
+            foreach ($daysMap as $dayNum => $dayName) {
+                $sched = $existingSchedules->get($dayNum);
+                $dailySchedules[] = [
+                    'day_of_week' => $dayNum,
+                    'day_name' => $dayName,
+                    'is_active' => $sched ? (bool) $sched->is_active : ($dayNum <= 5),
+                    'checkin_start' => $sched ? substr($sched->checkin_start, 0, 5) : '06:00',
+                    'checkin_cutoff' => $sched ? substr($sched->checkin_cutoff, 0, 5) : '07:00',
+                    'checkin_end' => $sched ? substr($sched->checkin_end, 0, 5) : '12:00',
+                    'checkout_start' => $sched ? substr($sched->checkout_start, 0, 5) : ($dayNum === 5 ? '11:30' : '14:00'),
+                    'checkout_end' => $sched ? substr($sched->checkout_end, 0, 5) : '18:00',
+                ];
+            }
+
             $this->form->fill([
                 'name' => $school->name,
                 'code' => $school->code,
@@ -72,6 +108,7 @@ class SchoolSettings extends Page implements HasForms
                 'arrival_emojis_enabled' => $settings['arrival_emojis_enabled'] ?? true,
                 'notify_guardian_card_status' => $settings['notify_guardian_card_status'] ?? true,
                 'unknown_card_alert_threshold' => $settings['unknown_card_alert_threshold'] ?? 5,
+                'daily_schedules' => $dailySchedules,
             ]);
         }
     }
@@ -112,18 +149,60 @@ class SchoolSettings extends Page implements HasForms
                         ]),
                     ]),
 
-                Section::make('Aturan Presensi & Parameter Scanner')
-                    ->description('Konfigurasi cutoff presensi, toleransi keterlambatan, dan ambang batas anomali clock drift perangkat.')
+                Section::make('Aturan Presensi Harian & Jadwal Gerbang')
+                    ->description('Tabel penyesuaian aturan jam masuk, batas telat, dan jam kepulangan scanner gerbang menyesuaikan hari.')
+                    ->schema([
+                        Repeater::make('daily_schedules')
+                            ->label('Jadwal Presensi Mingguan')
+                            ->schema([
+                                TextInput::make('day_name')
+                                    ->label('Hari')
+                                    ->disabled()
+                                    ->dehydrated(true)
+                                    ->extraAttributes(['class' => 'font-bold']),
+                                Toggle::make('is_active')
+                                    ->label('Hari Sekolah Aktif')
+                                    ->default(true),
+                                TimePicker::make('checkin_start')
+                                    ->label('Mulai Masuk')
+                                    ->default('06:00')
+                                    ->required(),
+                                TimePicker::make('checkin_cutoff')
+                                    ->label('Batas Tepat Waktu (Telat)')
+                                    ->default('07:00')
+                                    ->required(),
+                                TimePicker::make('checkin_end')
+                                    ->label('Batas Akhir Masuk')
+                                    ->default('12:00')
+                                    ->required(),
+                                TimePicker::make('checkout_start')
+                                    ->label('Mulai Pulang')
+                                    ->default('14:00')
+                                    ->required(),
+                                TimePicker::make('checkout_end')
+                                    ->label('Batas Akhir Pulang')
+                                    ->default('18:00')
+                                    ->required(),
+                            ])
+                            ->columns(7)
+                            ->addable(false)
+                            ->deletable(false)
+                            ->reorderable(false)
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Parameter Scanner & Anomali')
+                    ->description('Konfigurasi toleransi keterlambatan, filter debounce, dan ambang batas anomali clock drift perangkat.')
                     ->schema([
                         Grid::make(2)->schema([
                             TimePicker::make('checkin_cutoff')
-                                ->label('Batas Jam Masuk (Check-in Cutoff)')
+                                ->label('Batas Jam Masuk Global (Fallback)')
                                 ->required()
-                                ->helperText('Tap sebelum jam ini dikategorikan presensi masuk.'),
+                                ->helperText('Digunakan bila tidak ada jadwal harian khusus.'),
                             TimePicker::make('checkout_cutoff')
-                                ->label('Batas Jam Pulang (Check-out Cutoff)')
+                                ->label('Batas Jam Pulang Global (Fallback)')
                                 ->required()
-                                ->helperText('Tap setelah batas masuk hingga jam ini dikategorikan presensi pulang.'),
+                                ->helperText('Digunakan bila tidak ada jadwal harian khusus.'),
                             TextInput::make('late_grace_period_minutes')
                                 ->label('Toleransi Keterlambatan (Menit)')
                                 ->numeric()
@@ -278,8 +357,34 @@ class SchoolSettings extends Page implements HasForms
         $school->settings = $settings;
         $school->save();
 
+        // Save daily schedules to database
+        if (! empty($state['daily_schedules']) && is_array($state['daily_schedules'])) {
+            foreach ($state['daily_schedules'] as $item) {
+                $dayOfWeek = (int) ($item['day_of_week'] ?? 0);
+                if ($dayOfWeek >= 1 && $dayOfWeek <= 7) {
+                    Schedule::withoutSchoolScope()->updateOrCreate(
+                        [
+                            'school_id' => $school->id,
+                            'day_of_week' => $dayOfWeek,
+                            'grade_id' => null,
+                            'class_group_id' => null,
+                        ],
+                        [
+                            'name' => 'Jadwal Reguler '.$item['day_name'],
+                            'is_active' => (bool) ($item['is_active'] ?? true),
+                            'checkin_start' => ($item['checkin_start'] ?? '06:00').':00',
+                            'checkin_cutoff' => ($item['checkin_cutoff'] ?? '07:00').':00',
+                            'checkin_end' => ($item['checkin_end'] ?? '12:00').':00',
+                            'checkout_start' => ($item['checkout_start'] ?? '14:00').':00',
+                            'checkout_end' => ($item['checkout_end'] ?? '18:00').':00',
+                        ]
+                    );
+                }
+            }
+        }
+
         Notification::make()
-            ->title('Pengaturan sekolah berhasil diperbarui.')
+            ->title('Pengaturan sekolah dan aturan presensi harian berhasil diperbarui.')
             ->success()
             ->send();
     }
