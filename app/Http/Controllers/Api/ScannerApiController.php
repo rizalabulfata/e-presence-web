@@ -7,6 +7,7 @@ use App\Domain\Attendance\Models\CalendarDay;
 use App\Domain\Attendance\Models\Schedule;
 use App\Domain\Attendance\Services\EventIngestService;
 use App\Domain\Authorization\Enums\ApiPermission;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Card\Enums\CardChannel;
 use App\Domain\Card\Enums\IdentifierStatus;
 use App\Domain\Card\Exceptions\ActiveCardLimitExceededException;
@@ -50,7 +51,14 @@ class ScannerApiController extends Controller
             return response()->json(['message' => 'Kredensial operator tidak valid.'], 401);
         }
 
-        if (! $user->is_active || ! in_array($user->role, ['superadmin', 'school_admin', 'operator'], true)) {
+        $canPair = $user->isSuperAdmin()
+            || $user->isSchoolAdmin()
+            || $user->isOperator()
+            || in_array($user->role, [RoleEnum::SuperAdmin->value, RoleEnum::SchoolAdmin->value, RoleEnum::Staff->value], true)
+            || $user->hasAnyRole([RoleEnum::SuperAdmin->value, RoleEnum::SchoolAdmin->value, RoleEnum::Staff->value])
+            || $user->can('Create:Device');
+
+        if (! $user->is_active || ! $canPair) {
             return response()->json(['message' => 'Operator tidak memiliki izin pairing perangkat.'], 403);
         }
 

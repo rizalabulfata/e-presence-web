@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Teachers\Schemas;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Models\User;
@@ -12,7 +13,10 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
+use Spatie\Permission\Models\Role;
 
 class TeacherForm
 {
@@ -138,22 +142,48 @@ class TeacherForm
 
                                 Select::make('user_role')
                                     ->label('Peran Akses (Role)')
-                                    ->options([
-                                        'homeroom_teacher' => 'Wali Kelas (Guru & Wali Kelas)',
-                                        'staff' => 'Staff (Staf TU, Admin Presensi & Operator)',
-                                    ])
-                                    ->default(fn (callable $get): string => $get('type') === 'teacher' ? 'homeroom_teacher' : 'staff')
-                                    ->visible(fn (callable $get): bool => empty($get('user_id')))
-                                    ->required(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true) && empty($get('user_id')))
-                                    ->helperText('Peran akses yang akan diberikan pada akun pengguna baru.'),
+                                    ->options(function (): array {
+                                        $schoolId = app(CurrentSchool::class)->get();
+                                        $actor = auth()->user();
+                                        $actorHighestOrder = $actor?->getHighestRoleOrder() ?? 100;
+
+                                        $query = Role::query();
+                                        if ($schoolId !== null) {
+                                            $query->where(function ($q) use ($schoolId) {
+                                                $q->where('roles.school_id', $schoolId)
+                                                    ->orWhereNull('roles.school_id');
+                                            });
+                                        }
+
+                                        // Exclude guardian role for teachers/staff
+                                        $query->where('roles.name', '!=', RoleEnum::Guardian->value);
+
+                                        // Do not allow assigning roles higher than actor
+                                        if (! $actor?->isSuperAdmin()) {
+                                            $query->where('roles.order', '>=', $actorHighestOrder)
+                                                ->where('roles.name', '!=', RoleEnum::SuperAdmin->value);
+                                        }
+
+                                        return $query->orderBy('roles.order', 'asc')
+                                            ->get()
+                                            ->mapWithKeys(fn ($role) => [
+                                                $role->name => RoleEnum::tryFrom($role->name)?->label() ?? (Lang::has('role.roles.'.$role->name)
+                                                    ? __("role.roles.{$role->name}")
+                                                    : Str::headline($role->name)),
+                                            ])
+                                            ->toArray();
+                                    })
+                                    ->default(fn (callable $get): string => $get('type') === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value)
+                                    ->required(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true))
+                                    ->helperText('Peran akses yang diberikan pada akun pengguna ini (misal: Wali Kelas, Staf TU, atau Administrator Sekolah).'),
 
                                 TextInput::make('user_password')
                                     ->label('Kata Sandi Awal')
                                     ->password()
                                     ->revealable()
                                     ->default('password123')
-                                    ->visible(fn (callable $get): bool => empty($get('user_id')))
-                                    ->helperText('Kata sandi awal untuk login (bawaan: password123).')
+                                    ->visible(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true) && empty($get('user_id')))
+                                    ->helperText('Kata sandi awal untuk login jika membuat akun baru (bawaan: password123).')
                                     ->minLength(8),
                             ]),
                     ]),

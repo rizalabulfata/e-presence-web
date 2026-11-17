@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Audit\Services\AuditLogger;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Tenancy\Models\School;
@@ -13,12 +14,16 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use Spatie\Permission\Support\Config;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -82,9 +87,64 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(Guardian::class);
     }
 
+    /**
+     * A model may have multiple roles.
+     * Override Spatie roles() relation to support multi-tenant user listings
+     * and administration regardless of global getPermissionsTeamId().
+     */
+    public function roles(): BelongsToMany
+    {
+        $relation = $this->morphToMany(
+            Config::roleModel(),
+            'model',
+            Config::modelHasRolesTable(),
+            Config::morphKey(),
+            app(PermissionRegistrar::class)->pivotRole
+        );
+
+        if (! Config::teamsEnabled()) {
+            return $relation;
+        }
+
+        $teamsKey = Config::teamForeignKey();
+        $relation->withPivot($teamsKey);
+        $teamField = Config::rolesTable().'.'.$teamsKey;
+        $pivotTable = Config::modelHasRolesTable();
+        $pivotColumn = $pivotTable.'.'.$teamsKey;
+
+        $currentTeamId = getPermissionsTeamId();
+
+        // If this model instance exists and has school_id:
+        if ($this->exists && $this->school_id !== null) {
+            $teamId = $currentTeamId ?? $this->school_id;
+
+            return $relation->wherePivot($teamsKey, $teamId)
+                ->where(fn ($q) => $q->whereNull($teamField)->orWhere($teamField, $teamId));
+        }
+
+        // If this model instance exists and is a global user (like super_admin or foundation) without a school_id:
+        if ($this->exists && ($this->school_id === null || in_array($this->role, [RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value], true))) {
+            return $relation->wherePivotNull($teamsKey);
+        }
+
+        // When eager-loading on query builder (where $this->exists is false):
+        // Allow loading both global roles (pivot school_id is null) and current team roles!
+        if ($currentTeamId !== null) {
+            return $relation->where(function ($q) use ($pivotColumn, $teamField, $currentTeamId) {
+                $q->where(function ($sub) use ($pivotColumn, $teamField, $currentTeamId) {
+                    $sub->where($pivotColumn, $currentTeamId)
+                        ->where(fn ($r) => $r->whereNull($teamField)->orWhere($teamField, $currentTeamId));
+                })->orWhereNull($pivotColumn);
+            });
+        }
+
+        // If in global/super_admin context with no current team id, allow all pivots:
+        return $relation;
+    }
+
     public function isSuperAdmin(): bool
     {
-        if ($this->role === 'super_admin') {
+        if ($this->role === RoleEnum::SuperAdmin->value) {
             return true;
         }
 
@@ -94,29 +154,77 @@ class User extends Authenticatable implements FilamentUser
 
         // Check if user has global super_admin role without corrupting the in-memory roles relation
         return $this->roles()
-            ->where('name', 'super_admin')
+            ->where('name', RoleEnum::SuperAdmin->value)
             ->whereNull('model_has_roles.school_id')
             ->exists();
     }
 
+    public function isFoundation(): bool
+    {
+        return $this->role === RoleEnum::Foundation->value
+            || $this->hasRole(RoleEnum::Foundation->value);
+    }
+
     public function isSchoolAdmin(): bool
     {
-        return in_array($this->role, ['super_admin', 'school_admin'], true);
+        return in_array($this->role, [RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value, RoleEnum::SchoolAdmin->value], true)
+            || $this->hasAnyRole([RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value, RoleEnum::SchoolAdmin->value]);
     }
 
     public function isTeacher(): bool
     {
-        return $this->role === 'teacher';
+        return in_array($this->role, [RoleEnum::HomeroomTeacher->value, 'teacher'], true)
+            || $this->hasRole(RoleEnum::HomeroomTeacher->value);
     }
 
     public function isOperator(): bool
     {
-        return $this->role === 'operator';
+        return in_array($this->role, [RoleEnum::Staff->value, 'operator'], true)
+            || $this->hasAnyRole([RoleEnum::Staff->value, 'operator']);
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->isOperator();
     }
 
     public function isGuardian(): bool
     {
-        return $this->role === 'guardian';
+        return $this->role === RoleEnum::Guardian->value
+            || $this->hasRole(RoleEnum::Guardian->value);
+    }
+
+    /**
+     * Get the highest (minimum numerical order) role order for this user.
+     * Order 1 is highest (e.g. super_admin), Order 2 is foundation, Order 3 is school_admin, etc.
+     */
+    public function getHighestRoleOrder(): int
+    {
+        if ($this->isSuperAdmin()) {
+            return RoleEnum::SuperAdmin->order();
+        }
+
+        $orders = [];
+
+        // 1. Check assigned Spatie roles
+        if (method_exists($this, 'roles')) {
+            $roleOrders = $this->roles()->whereNotNull('order')->pluck('order')->all();
+            if (! empty($roleOrders)) {
+                $orders = array_merge($orders, $roleOrders);
+            }
+        }
+
+        // 2. Also check role string column on users table if present
+        if (! empty($this->role)) {
+            $roleRecord = Role::where('name', $this->role)->first();
+            if ($roleRecord && $roleRecord->order !== null) {
+                $orders[] = (int) $roleRecord->order;
+            } elseif ($enum = RoleEnum::tryFrom($this->role)) {
+                $orders[] = $enum->order();
+            }
+        }
+
+        return ! empty($orders) ? min($orders) : 100;
     }
 
     public function suspend(): void
@@ -150,24 +258,15 @@ class User extends Authenticatable implements FilamentUser
         }
 
         if ($panel->getId() === 'admin') {
-            if ($this->isSuperAdmin()) {
+            if ($this->isSuperAdmin() || $this->isFoundation()) {
                 return true;
             }
 
-            if (in_array($this->role, ['school_admin', 'teacher', 'staff', 'homeroom_teacher'], true)) {
+            if (in_array($this->role, RoleEnum::panelEligibleRoles(), true)) {
                 return true;
             }
 
-            $panelEligibleRoles = [
-                'super_admin',
-                'school_admin',
-                'homeroom_teacher',
-                'staff',
-                'attendance_admin',
-                'subject_teacher',
-            ];
-
-            return $this->hasAnyRole($panelEligibleRoles);
+            return $this->hasAnyRole(RoleEnum::panelEligibleRoles());
         }
 
         return false;

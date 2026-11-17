@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Teachers\Pages;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Filament\Resources\Teachers\TeacherResource;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -31,6 +33,10 @@ class EditTeacher extends EditRecord
     {
         if (! empty($data['user_id'])) {
             $data['create_user_account'] = true;
+            $user = User::find($data['user_id']);
+            if ($user) {
+                $data['user_role'] = $user->role;
+            }
         }
 
         return $data;
@@ -42,7 +48,7 @@ class EditTeacher extends EditRecord
             'create_user_account' => $data['create_user_account'] ?? false,
             'user_id' => $data['user_id'] ?? null,
             'user_password' => $data['user_password'] ?? null,
-            'user_role' => $data['user_role'] ?? ($data['type'] === 'teacher' ? 'homeroom_teacher' : 'staff'),
+            'user_role' => $data['user_role'] ?? ($data['type'] === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value),
         ];
 
         return Arr::except($data, ['create_user_account', 'user_id', 'user_password', 'user_role']);
@@ -73,7 +79,7 @@ class EditTeacher extends EditRecord
             }
 
             $user = User::where('email', $email)->first();
-            $role = $userData['user_role'] ?? ($person->type === 'teacher' ? 'homeroom_teacher' : 'staff');
+            $role = $userData['user_role'] ?? ($person->type === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value);
 
             if (! $user) {
                 $rawPassword = ! empty($userData['user_password']) ? $userData['user_password'] : 'password123';
@@ -97,6 +103,14 @@ class EditTeacher extends EditRecord
                 $user->assignRole($role);
             }
 
+            if ($schoolId !== null) {
+                DB::table('model_has_roles')
+                    ->where('model_type', $user->getMorphClass())
+                    ->where('model_id', $user->id)
+                    ->whereNull('school_id')
+                    ->update(['school_id' => $schoolId]);
+            }
+
             $person->updateQuietly(['user_id' => $user->id]);
         } elseif ($person->user_id && $user = $person->user) {
             $user->update([
@@ -105,6 +119,25 @@ class EditTeacher extends EditRecord
                 'phone' => $person->phone,
                 'is_active' => $person->status === 'active',
             ]);
+
+            if (! empty($userData['user_role'])) {
+                $newRole = $userData['user_role'];
+                if ($user->role !== $newRole || ! $user->hasRole($newRole)) {
+                    $user->update(['role' => $newRole]);
+                    if ($schoolId !== null && function_exists('setPermissionsTeamId')) {
+                        setPermissionsTeamId($schoolId);
+                    }
+                    $user->syncRoles([$newRole]);
+
+                    if ($schoolId !== null) {
+                        DB::table('model_has_roles')
+                            ->where('model_type', $user->getMorphClass())
+                            ->where('model_id', $user->id)
+                            ->whereNull('school_id')
+                            ->update(['school_id' => $schoolId]);
+                    }
+                }
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ namespace App\Domain\Authorization\Services;
 
 use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\TimetableSession;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Roster\Models\Person;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,20 +36,16 @@ class DataScope
             return self::SCOPE_NONE;
         }
 
-        if ($user->isSuperAdmin() || $user->hasRole(['super_admin', 'school_admin', 'staff', 'attendance_admin']) || $user->isSchoolAdmin()) {
+        if ($user->isSuperAdmin() || $user->isFoundation() || $user->isSchoolAdmin() || $user->hasRole([RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value, RoleEnum::SchoolAdmin->value, RoleEnum::Staff->value])) {
             return self::SCOPE_ALL;
         }
 
-        if ($user->hasRole(['homeroom_teacher', 'subject_teacher']) || $user->isTeacher()) {
+        if ($user->hasRole(RoleEnum::HomeroomTeacher->value) || $user->isTeacher()) {
             return self::SCOPE_OWN_CLASSES;
         }
 
-        if ($user->hasRole('guardian')) {
+        if ($user->hasRole(RoleEnum::Guardian->value) || $user->isGuardian()) {
             return self::SCOPE_CHILDREN;
-        }
-
-        if ($user->hasRole('gate_operator')) {
-            return self::SCOPE_ALL;
         }
 
         return self::SCOPE_NONE;
@@ -186,7 +183,7 @@ class DataScope
         return $query->where(function (Builder $q) use ($person, $user) {
             $q->where('teacher_id', $person->id);
 
-            if ($user->hasRole('homeroom_teacher')) {
+            if ($user->hasRole(RoleEnum::HomeroomTeacher->value)) {
                 $homeroomIds = $this->getHomeroomClassGroupIds($user);
                 if (! empty($homeroomIds)) {
                     $q->orWhereIn('class_group_id', $homeroomIds);
@@ -211,7 +208,7 @@ class DataScope
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasRole('guardian') && $user->guardian) {
+        if (($user->hasRole(RoleEnum::Guardian->value) || $user->isGuardian()) && $user->guardian) {
             $childIds = $user->guardian->persons()->pluck('persons.id')->all();
 
             return $query->whereIn('person_id', $childIds);
@@ -238,7 +235,7 @@ class DataScope
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasRole('guardian') && $user->guardian) {
+        if (($user->hasRole(RoleEnum::Guardian->value) || $user->isGuardian()) && $user->guardian) {
             $childIds = $user->guardian->persons()->pluck('persons.id')->all();
 
             return $query->whereIn('person_id', $childIds);

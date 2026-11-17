@@ -23,7 +23,7 @@ class CreateRole extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->permissions = collect($data)
-            ->filter(fn (mixed $permission, string $key): bool => ! in_array($key, ['name', 'guard_name', 'select_all', Utils::getTenantModelForeignKey()], true))
+            ->filter(fn (mixed $permission, string $key): bool => ! in_array($key, ['name', 'guard_name', 'order', 'select_all', Utils::getTenantModelForeignKey()], true))
             ->values()
             ->flatten()
             ->unique();
@@ -33,16 +33,24 @@ class CreateRole extends CreateRecord
             $data['school_id'] = $schoolId;
         }
 
-        if (auth()->check()) {
+        $actor = auth()->user();
+        if ($actor) {
             app(PrivilegeEscalationGuard::class)
-                ->ensureCannotGrantUnheldPermissions(auth()->user(), $this->permissions->all());
+                ->ensureCannotGrantUnheldPermissions($actor, $this->permissions->all());
+
+            if (! $actor->isSuperAdmin()) {
+                $actorHighest = (int) $actor->getHighestRoleOrder();
+                if (isset($data['order']) && (int) $data['order'] < $actorHighest) {
+                    abort(403, 'Anda tidak dapat membuat peran dengan tingkat wewenang lebih tinggi dari peran Anda sendiri.');
+                }
+            }
         }
 
         if (Utils::isTenancyEnabled() && Arr::has($data, Utils::getTenantModelForeignKey()) && filled($data[Utils::getTenantModelForeignKey()])) {
-            return Arr::only($data, ['name', 'guard_name', 'school_id', Utils::getTenantModelForeignKey()]);
+            return Arr::only($data, ['name', 'guard_name', 'school_id', 'order', Utils::getTenantModelForeignKey()]);
         }
 
-        return Arr::only($data, ['name', 'guard_name', 'school_id']);
+        return Arr::only($data, ['name', 'guard_name', 'school_id', 'order']);
     }
 
     protected function afterCreate(): void

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Authorization\Exceptions\PrivilegeEscalationException;
 use App\Domain\Authorization\Services\PrivilegeEscalationGuard;
 use App\Domain\Shared\Contracts\CurrentSchool;
@@ -29,8 +30,8 @@ test('escalation guard rejects each forbidden case', function () {
     $guard = app(PrivilegeEscalationGuard::class);
 
     // Create roles
-    $schoolAdminRole = Role::firstOrCreate(['name' => 'school_admin', 'guard_name' => 'web', 'school_id' => $school->id], ['is_system' => true]);
-    $teacherRole = Role::firstOrCreate(['name' => 'homeroom_teacher', 'guard_name' => 'web', 'school_id' => $school->id], ['is_system' => true]);
+    $schoolAdminRole = Role::firstOrCreate(['name' => RoleEnum::SchoolAdmin->value, 'guard_name' => 'web', 'school_id' => $school->id], ['is_system' => true]);
+    $teacherRole = Role::firstOrCreate(['name' => RoleEnum::HomeroomTeacher->value, 'guard_name' => 'web', 'school_id' => $school->id], ['is_system' => true]);
 
     // Create permissions
     $permA = Permission::firstOrCreate(['name' => 'View:Attendance', 'guard_name' => 'web']);
@@ -44,20 +45,20 @@ test('escalation guard rejects each forbidden case', function () {
         'email' => 'admin@sman3.sch.id',
         'password' => Hash::make('password'),
         'school_id' => $school->id,
-        'role' => 'school_admin',
+        'role' => RoleEnum::SchoolAdmin->value,
         'is_active' => true,
     ]);
-    $adminUser->assignRole('school_admin');
+    $adminUser->assignRole(RoleEnum::SchoolAdmin->value);
 
     $teacherUser = User::create([
         'name' => 'Teacher User',
         'email' => 'teacher@sman3.sch.id',
         'password' => Hash::make('password'),
         'school_id' => $school->id,
-        'role' => 'teacher',
+        'role' => RoleEnum::HomeroomTeacher->value,
         'is_active' => true,
     ]);
-    $teacherUser->assignRole('homeroom_teacher');
+    $teacherUser->assignRole(RoleEnum::HomeroomTeacher->value);
 
     // Case 1: Cannot grant unheld permission
     // Admin user tries to grant permB (Delete:Attendance) which adminUser does not hold
@@ -66,12 +67,12 @@ test('escalation guard rejects each forbidden case', function () {
 
     // Case 2: Cannot assign super_admin if not super_admin
     // School admin tries to assign super_admin
-    expect(fn () => $guard->ensureCannotAssignSuperAdmin($adminUser, ['super_admin']))
+    expect(fn () => $guard->ensureCannotAssignSuperAdmin($adminUser, [RoleEnum::SuperAdmin->value]))
         ->toThrow(PrivilegeEscalationException::class, 'Hanya super_admin');
 
     // Case 3: Cannot remove own last admin role
     // Admin user tries to update own roles to ['homeroom_teacher'], dropping school_admin
-    expect(fn () => $guard->ensureCannotRemoveOwnLastAdminRole($adminUser, $adminUser, ['homeroom_teacher']))
+    expect(fn () => $guard->ensureCannotRemoveOwnLastAdminRole($adminUser, $adminUser, [RoleEnum::HomeroomTeacher->value]))
         ->toThrow(PrivilegeEscalationException::class, 'Anda tidak dapat menghapus peran admin terakhir milik Anda sendiri');
 
     // Case 4a: Cannot suspend last school_admin of a school
@@ -80,6 +81,6 @@ test('escalation guard rejects each forbidden case', function () {
         ->toThrow(PrivilegeEscalationException::class, 'Tidak dapat menonaktifkan school_admin terakhir pada sekolah ini');
 
     // Case 4b: Cannot remove school_admin role from last school_admin of a school
-    expect(fn () => $guard->ensureCannotRemoveOrSuspendLastSchoolAdmin($adminUser, $school->id, isSuspending: false, newRoles: ['homeroom_teacher']))
+    expect(fn () => $guard->ensureCannotRemoveOrSuspendLastSchoolAdmin($adminUser, $school->id, isSuspending: false, newRoles: [RoleEnum::HomeroomTeacher->value]))
         ->toThrow(PrivilegeEscalationException::class, 'Tidak dapat menghapus peran school_admin terakhir pada sekolah ini');
 });

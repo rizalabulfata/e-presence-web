@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Tenancy\Models\School;
 use App\Models\User;
@@ -31,15 +32,32 @@ class RolesAndPermissionsSeeder extends Seeder
             [
                 'name' => 'Super Administrator',
                 'password' => Hash::make('password123'),
-                'role' => 'super_admin',
+                'role' => RoleEnum::SuperAdmin->value,
                 'school_id' => null,
                 'locale' => 'id',
                 'is_active' => true,
             ]
         );
 
-        if (! $superAdmin->hasRole('super_admin')) {
-            $superAdmin->assignRole('super_admin');
+        if (! $superAdmin->hasRole(RoleEnum::SuperAdmin->value)) {
+            $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+        }
+
+        // Global Foundation user
+        $foundationUser = User::firstOrCreate(
+            ['email' => 'yayasan@platform.test'],
+            [
+                'name' => 'Pengurus Yayasan',
+                'password' => Hash::make('password123'),
+                'role' => RoleEnum::Foundation->value,
+                'school_id' => null,
+                'locale' => 'id',
+                'is_active' => true,
+            ]
+        );
+
+        if (! $foundationUser->hasRole(RoleEnum::Foundation->value)) {
+            $foundationUser->assignRole(RoleEnum::Foundation->value);
         }
 
         // 3. Ensure Default School exists if none yet created
@@ -77,7 +95,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Kepala Tata Usaha',
                 'password' => Hash::make('password123'),
                 'school_id' => $school->id,
-                'role' => 'school_admin',
+                'role' => RoleEnum::SchoolAdmin->value,
                 'locale' => 'id',
                 'is_active' => true,
             ]
@@ -85,8 +103,8 @@ class RolesAndPermissionsSeeder extends Seeder
         if ($schoolAdmin->school_id === null) {
             $schoolAdmin->update(['school_id' => $school->id]);
         }
-        if (! $schoolAdmin->hasRole('school_admin')) {
-            $schoolAdmin->assignRole('school_admin');
+        if (! $schoolAdmin->hasRole(RoleEnum::SchoolAdmin->value)) {
+            $schoolAdmin->assignRole(RoleEnum::SchoolAdmin->value);
         }
 
         // 5. Initial Staff User (Tata Usaha & Presensi)
@@ -96,7 +114,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Staf Tata Usaha & Presensi',
                 'password' => Hash::make('password123'),
                 'school_id' => $school->id,
-                'role' => 'staff',
+                'role' => RoleEnum::Staff->value,
                 'locale' => 'id',
                 'is_active' => true,
             ]
@@ -104,11 +122,11 @@ class RolesAndPermissionsSeeder extends Seeder
         if ($tuStaff->school_id === null) {
             $tuStaff->update(['school_id' => $school->id]);
         }
-        if ($tuStaff->role !== 'staff') {
-            $tuStaff->update(['role' => 'staff']);
+        if ($tuStaff->role !== RoleEnum::Staff->value) {
+            $tuStaff->update(['role' => RoleEnum::Staff->value]);
         }
-        if (! $tuStaff->hasRole('staff')) {
-            $tuStaff->assignRole('staff');
+        if (! $tuStaff->hasRole(RoleEnum::Staff->value)) {
+            $tuStaff->assignRole(RoleEnum::Staff->value);
         }
 
         // 6. Initial Teacher User & Linked Person ("Wali Kelas")
@@ -118,7 +136,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Dra. Endang Purwanti, M.Pd',
                 'password' => Hash::make('password123'),
                 'school_id' => $school->id,
-                'role' => 'homeroom_teacher',
+                'role' => RoleEnum::HomeroomTeacher->value,
                 'locale' => 'id',
                 'is_active' => true,
             ]
@@ -126,8 +144,8 @@ class RolesAndPermissionsSeeder extends Seeder
         if ($teacherUser->school_id === null) {
             $teacherUser->update(['school_id' => $school->id]);
         }
-        if (! $teacherUser->hasRole('homeroom_teacher')) {
-            $teacherUser->assignRole('homeroom_teacher');
+        if (! $teacherUser->hasRole(RoleEnum::HomeroomTeacher->value)) {
+            $teacherUser->assignRole(RoleEnum::HomeroomTeacher->value);
         }
 
         $teacherPerson = Person::firstOrCreate(
@@ -154,7 +172,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Hendra Setiawan, A.Md',
                 'password' => Hash::make('password123'),
                 'school_id' => $school->id,
-                'role' => 'staff',
+                'role' => RoleEnum::Staff->value,
                 'locale' => 'id',
                 'is_active' => true,
             ]
@@ -162,8 +180,8 @@ class RolesAndPermissionsSeeder extends Seeder
         if ($staffUser->school_id === null) {
             $staffUser->update(['school_id' => $school->id]);
         }
-        if (! $staffUser->hasRole('staff')) {
-            $staffUser->assignRole('staff');
+        if (! $staffUser->hasRole(RoleEnum::Staff->value)) {
+            $staffUser->assignRole(RoleEnum::Staff->value);
         }
 
         $staffPerson = Person::firstOrCreate(
@@ -190,7 +208,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Operator Gerbang Utama',
                 'password' => Hash::make('password123'),
                 'school_id' => $school->id,
-                'role' => 'staff',
+                'role' => RoleEnum::Staff->value,
                 'locale' => 'id',
                 'is_active' => true,
             ]
@@ -198,19 +216,19 @@ class RolesAndPermissionsSeeder extends Seeder
         if ($operatorUser->school_id === null) {
             $operatorUser->update(['school_id' => $school->id]);
         }
-        if ($operatorUser->role !== 'staff') {
-            $operatorUser->update(['role' => 'staff']);
+        if ($operatorUser->role !== RoleEnum::Staff->value) {
+            $operatorUser->update(['role' => RoleEnum::Staff->value]);
         }
-        if (! $operatorUser->hasRole('staff')) {
-            $operatorUser->assignRole('staff');
+        if (! $operatorUser->hasRole(RoleEnum::Staff->value)) {
+            $operatorUser->assignRole(RoleEnum::Staff->value);
         }
 
         // 9. Consolidate any legacy roles for existing users in this school
-        User::whereIn('role', ['attendance_admin', 'gate_operator', 'operator_presensi', 'tu'])
-            ->update(['role' => 'staff']);
+        User::whereIn('role', ['attendance_admin', 'gate_operator', 'operator_presensi', 'tu', 'operator'])
+            ->update(['role' => RoleEnum::Staff->value]);
 
-        User::where('role', 'subject_teacher')
-            ->update(['role' => 'homeroom_teacher']);
+        User::whereIn('role', ['subject_teacher', 'wali_kelas', 'teacher'])
+            ->update(['role' => RoleEnum::HomeroomTeacher->value]);
 
         // 10. Automatically link any existing unlinked teachers & staff to user accounts
         Person::whereIn('type', ['teacher', 'staff'])

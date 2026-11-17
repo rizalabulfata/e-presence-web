@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Attendance\Models\Schedule;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Tenancy\Models\School;
 use App\Models\User;
 use Database\Seeders\RoleCatalogueSeeder;
@@ -80,7 +81,7 @@ class ProvisionSchoolCommand extends Command
             'name' => $adminName,
             'email' => $adminEmail,
             'password' => Hash::make($rawPassword),
-            'role' => 'school_admin',
+            'role' => RoleEnum::SchoolAdmin->value,
             'is_active' => true,
         ]);
 
@@ -116,7 +117,7 @@ class ProvisionSchoolCommand extends Command
         if (function_exists('setPermissionsTeamId')) {
             setPermissionsTeamId($school->id);
         }
-        $admin->assignRole('school_admin');
+        $admin->assignRole(RoleEnum::SchoolAdmin->value);
 
         $this->newLine();
         $this->info("✓ Sekolah '{$name}' berhasil diprovisi!");

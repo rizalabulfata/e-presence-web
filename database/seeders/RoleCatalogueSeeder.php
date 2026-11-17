@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domain\Authorization\Enums\ApiPermission;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Tenancy\Models\School;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
@@ -21,12 +22,34 @@ class RoleCatalogueSeeder extends Seeder
 
         // 1. Seed global super_admin platform role (school_id = null)
         $superAdminRole = Role::firstOrCreate(
-            ['name' => 'super_admin', 'guard_name' => 'web', 'school_id' => null],
-            ['is_system' => true, 'description' => 'Platform Super Administrator with global governance capabilities']
+            ['name' => RoleEnum::SuperAdmin->value, 'guard_name' => 'web', 'school_id' => null],
+            ['is_system' => true, 'description' => 'Platform Super Administrator with global governance capabilities', 'order' => RoleEnum::SuperAdmin->order()]
         );
+        $superAdminRole->order = RoleEnum::SuperAdmin->order();
+        $superAdminRole->save();
         $superAdminRole->syncPermissions(Permission::where('guard_name', 'web')->get());
 
-        // 2. Determine target schools
+        // 2. Seed global foundation platform role (school_id = null, order 2)
+        $foundationRole = Role::firstOrCreate(
+            ['name' => RoleEnum::Foundation->value, 'guard_name' => 'web', 'school_id' => null],
+            ['is_system' => true, 'description' => 'Pengurus Yayasan dengan hak pemantauan seluruh unit sekolah', 'order' => RoleEnum::Foundation->order()]
+        );
+        $foundationRole->order = RoleEnum::Foundation->order();
+        $foundationRole->save();
+        $foundationPermissions = Permission::where('guard_name', 'web')
+            ->where(function ($q) {
+                $q->where('name', 'like', 'View%')
+                    ->orWhere('name', 'like', '%.view%')
+                    ->orWhere('name', 'like', '%report%')
+                    ->orWhere('name', 'like', '%attendance%')
+                    ->orWhere('name', 'like', '%anomaly%');
+            })
+            ->where('name', '!=', 'role.manage_system')
+            ->pluck('name')
+            ->toArray();
+        $foundationRole->syncPermissions($foundationPermissions);
+
+        // 3. Determine target schools
         $schools = $schoolId !== null
             ? School::where('id', $schoolId)->get()
             : School::all();
@@ -38,9 +61,6 @@ class RoleCatalogueSeeder extends Seeder
 
     /**
      * Seed default tenant roles for a specific school.
-     * Consolidates:
-     * - Attendance admin, Gate operator, Operator presensi, and Staff -> 'staff'
-     * - Subject teacher and Wali kelas -> 'homeroom_teacher' ("Wali Kelas")
      */
     public function seedSchoolRoles(int $schoolId): void
     {
@@ -49,11 +69,13 @@ class RoleCatalogueSeeder extends Seeder
             setPermissionsTeamId($schoolId);
         }
 
-        // Role 1: school_admin
+        // Role: school_admin (order 3)
         $schoolAdmin = Role::firstOrCreate(
-            ['name' => 'school_admin', 'guard_name' => 'web', 'school_id' => $schoolId],
-            ['is_system' => true, 'description' => 'Administrator Sekolah dengan kendali penuh atas data dan operasional sekolah']
+            ['name' => RoleEnum::SchoolAdmin->value, 'guard_name' => 'web', 'school_id' => $schoolId],
+            ['is_system' => true, 'description' => 'Administrator Sekolah dengan kendali penuh atas data dan operasional sekolah', 'order' => RoleEnum::SchoolAdmin->order()]
         );
+        $schoolAdmin->order = RoleEnum::SchoolAdmin->order();
+        $schoolAdmin->save();
         $schoolAdminPermissions = Permission::where('guard_name', 'web')
             ->where('name', '!=', 'role.manage_system')
             ->where(function ($q) {
@@ -64,35 +86,13 @@ class RoleCatalogueSeeder extends Seeder
             ->toArray();
         $schoolAdmin->syncPermissions($schoolAdminPermissions);
 
-        // Role 2: homeroom_teacher ("Wali Kelas" - combines Subject Teacher and Homeroom Teacher)
-        $homeroomTeacher = Role::firstOrCreate(
-            ['name' => 'homeroom_teacher', 'guard_name' => 'web', 'school_id' => $schoolId],
-            ['is_system' => true, 'description' => 'Wali Kelas (Guru & Wali Kelas) mengelola presensi kelas, sesi mengajar, dan persetujuan izin']
-        );
-        $homeroomTeacherPermissions = array_intersect(
-            Permission::where('guard_name', 'web')->pluck('name')->toArray(),
-            [
-                ApiPermission::ApiTeacherRollcallView->value,
-                ApiPermission::ApiTeacherRollcallRecord->value,
-                ApiPermission::ApiMeView->value,
-                ApiPermission::ApiMePreferencesUpdate->value,
-            ]
-        );
-        $teacherResourcePerms = Permission::where('guard_name', 'web')
-            ->where(function ($q) {
-                $q->where('name', 'like', '%timetable%')
-                    ->orWhere('name', 'like', '%attendance%')
-                    ->orWhere('name', 'like', '%leave%');
-            })
-            ->pluck('name')
-            ->toArray();
-        $homeroomTeacher->syncPermissions(array_unique(array_merge($homeroomTeacherPermissions, $teacherResourcePerms)));
-
-        // Role 3: staff ("Staff" - combines Attendance Admin, Gate Operator, Operator Presensi, and Staff)
+        // Role: staff (order 4)
         $staff = Role::firstOrCreate(
-            ['name' => 'staff', 'guard_name' => 'web', 'school_id' => $schoolId],
-            ['is_system' => true, 'description' => 'Staf Tata Usaha, Admin Presensi & Operator Gerbang menangani operasional kartu RFID, kiosk, dan presensi']
+            ['name' => RoleEnum::Staff->value, 'guard_name' => 'web', 'school_id' => $schoolId],
+            ['is_system' => true, 'description' => 'Staf Tata Usaha, Admin Presensi & Operator Gerbang menangani operasional kartu RFID, kiosk, dan presensi', 'order' => RoleEnum::Staff->order()]
         );
+        $staff->order = RoleEnum::Staff->order();
+        $staff->save();
         $staffCardPermissions = [
             ApiPermission::IdentifierAssign->value,
             ApiPermission::IdentifierReplace->value,
@@ -124,11 +124,39 @@ class RoleCatalogueSeeder extends Seeder
             ->toArray();
         $staff->syncPermissions(array_unique(array_merge($staffCardPermissions, $staffResourcePerms)));
 
-        // Role 4: guardian
-        $guardian = Role::firstOrCreate(
-            ['name' => 'guardian', 'guard_name' => 'web', 'school_id' => $schoolId],
-            ['is_system' => true, 'description' => 'Orang Tua / Wali Siswa pemantau presensi dan pengajuan izin anak']
+        // Role: homeroom_teacher (order 5)
+        $homeroomTeacher = Role::firstOrCreate(
+            ['name' => RoleEnum::HomeroomTeacher->value, 'guard_name' => 'web', 'school_id' => $schoolId],
+            ['is_system' => true, 'description' => 'Wali Kelas (Guru & Wali Kelas) mengelola presensi kelas, sesi mengajar, dan persetujuan izin', 'order' => RoleEnum::HomeroomTeacher->order()]
         );
+        $homeroomTeacher->order = RoleEnum::HomeroomTeacher->order();
+        $homeroomTeacher->save();
+        $homeroomTeacherPermissions = array_intersect(
+            Permission::where('guard_name', 'web')->pluck('name')->toArray(),
+            [
+                ApiPermission::ApiTeacherRollcallView->value,
+                ApiPermission::ApiTeacherRollcallRecord->value,
+                ApiPermission::ApiMeView->value,
+                ApiPermission::ApiMePreferencesUpdate->value,
+            ]
+        );
+        $teacherResourcePerms = Permission::where('guard_name', 'web')
+            ->where(function ($q) {
+                $q->where('name', 'like', '%timetable%')
+                    ->orWhere('name', 'like', '%attendance%')
+                    ->orWhere('name', 'like', '%leave%');
+            })
+            ->pluck('name')
+            ->toArray();
+        $homeroomTeacher->syncPermissions(array_unique(array_merge($homeroomTeacherPermissions, $teacherResourcePerms)));
+
+        // Role: guardian (order 6)
+        $guardian = Role::firstOrCreate(
+            ['name' => RoleEnum::Guardian->value, 'guard_name' => 'web', 'school_id' => $schoolId],
+            ['is_system' => true, 'description' => 'Orang Tua / Wali Siswa pemantau presensi dan pengajuan izin anak', 'order' => RoleEnum::Guardian->order()]
+        );
+        $guardian->order = RoleEnum::Guardian->order();
+        $guardian->save();
         $guardian->syncPermissions(array_intersect(
             Permission::where('guard_name', 'web')->pluck('name')->toArray(),
             [
@@ -164,9 +192,20 @@ class RoleCatalogueSeeder extends Seeder
     public static function getDefaultPermissionsForRole(string $roleName): array
     {
         return match ($roleName) {
-            'super_admin' => Permission::where('guard_name', 'web')->pluck('name')->toArray(),
-            'school_admin' => Permission::where('guard_name', 'web')->where('name', '!=', 'role.manage_system')->pluck('name')->toArray(),
-            'staff', 'attendance_admin', 'gate_operator', 'operator_presensi' => array_unique(array_merge([
+            RoleEnum::SuperAdmin->value => Permission::where('guard_name', 'web')->pluck('name')->toArray(),
+            RoleEnum::Foundation->value => Permission::where('guard_name', 'web')
+                ->where(function ($q) {
+                    $q->where('name', 'like', 'View%')
+                        ->orWhere('name', 'like', '%.view%')
+                        ->orWhere('name', 'like', '%report%')
+                        ->orWhere('name', 'like', '%attendance%')
+                        ->orWhere('name', 'like', '%anomaly%');
+                })
+                ->where('name', '!=', 'role.manage_system')
+                ->pluck('name')
+                ->toArray(),
+            RoleEnum::SchoolAdmin->value => Permission::where('guard_name', 'web')->where('name', '!=', 'role.manage_system')->pluck('name')->toArray(),
+            RoleEnum::Staff->value, 'attendance_admin', 'gate_operator', 'operator_presensi', 'operator' => array_unique(array_merge([
                 ApiPermission::IdentifierAssign->value,
                 ApiPermission::IdentifierReplace->value,
                 ApiPermission::IdentifierBlock->value,
@@ -192,7 +231,7 @@ class RoleCatalogueSeeder extends Seeder
                 })
                 ->pluck('name')
                 ->toArray())),
-            'homeroom_teacher', 'subject_teacher', 'wali_kelas' => array_unique(array_merge([
+            RoleEnum::HomeroomTeacher->value, 'subject_teacher', 'wali_kelas', 'teacher' => array_unique(array_merge([
                 ApiPermission::ApiTeacherRollcallView->value,
                 ApiPermission::ApiTeacherRollcallRecord->value,
                 ApiPermission::ApiMeView->value,
@@ -205,7 +244,7 @@ class RoleCatalogueSeeder extends Seeder
                 })
                 ->pluck('name')
                 ->toArray())),
-            'guardian' => [
+            RoleEnum::Guardian->value => [
                 ApiPermission::ApiParentChildrenView->value,
                 ApiPermission::ApiParentLeaveCreate->value,
                 ApiPermission::ApiParentCardsView->value,

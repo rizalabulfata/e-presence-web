@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Authorization\Services\PrivilegeEscalationGuard;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Models\User;
@@ -17,7 +18,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class UsersTable
 {
@@ -44,7 +47,8 @@ class UsersTable
                 TextColumn::make('roles.name')
                     ->label('Peran')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => Str::headline($state))
+                    ->default(fn (User $record): ?string => $record->role)
+                    ->formatStateUsing(fn (string $state): string => RoleEnum::tryFrom($state)?->label() ?? (Lang::has('role.roles.'.$state) ? __('role.roles.'.$state) : Str::headline($state)))
                     ->color('primary'),
 
                 TextColumn::make('person.name')
@@ -71,6 +75,19 @@ class UsersTable
                     ->sortable(),
             ])
             ->filters([
+                SelectFilter::make('role')
+                    ->label('Filter Peran')
+                    ->options(fn (): array => Role::query()
+                        ->orderBy('order', 'asc')
+                        ->get()
+                        ->mapWithKeys(fn ($r) => [
+                            $r->name => RoleEnum::tryFrom($r->name)?->label() ?? (Lang::has('role.roles.'.$r->name)
+                                ? __("role.roles.{$r->name}")
+                                : Str::headline($r->name)),
+                        ])
+                        ->toArray()
+                    ),
+
                 SelectFilter::make('is_active')
                     ->label('Status Akun')
                     ->options([
@@ -79,7 +96,8 @@ class UsersTable
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->hidden(fn (User $record): bool => ! auth()->user()?->isSuperAdmin() && $record->getHighestRoleOrder() < auth()->user()?->getHighestRoleOrder()),
 
                 Action::make('suspend')
                     ->label('Tangguhkan')
@@ -88,7 +106,7 @@ class UsersTable
                     ->requiresConfirmation()
                     ->modalHeading('Tangguhkan Akun Pengguna')
                     ->modalDescription('Akun ini akan dinonaktifkan. Seluruh sesi login dan token API Sanctum akan langsung dicabut.')
-                    ->visible(fn (User $record): bool => (bool) $record->is_active)
+                    ->visible(fn (User $record): bool => (bool) $record->is_active && (auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder()))
                     ->action(function (User $record, PrivilegeEscalationGuard $guard): void {
                         $schoolId = $record->school_id ?? app(CurrentSchool::class)->get() ?? 0;
                         $guard->ensureCannotRemoveOrSuspendLastSchoolAdmin($record, (int) $schoolId, isSuspending: true);
@@ -107,7 +125,7 @@ class UsersTable
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->visible(fn (User $record): bool => ! (bool) $record->is_active)
+                    ->visible(fn (User $record): bool => ! (bool) $record->is_active && (auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder()))
                     ->action(function (User $record): void {
                         $record->reactivate();
 
@@ -122,6 +140,7 @@ class UsersTable
                     ->label('Atur Ulang Sandi')
                     ->icon('heroicon-o-key')
                     ->color('warning')
+                    ->visible(fn (User $record): bool => auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder())
                     ->schema([
                         TextInput::make('new_password')
                             ->label('Kata Sandi Baru')
@@ -148,6 +167,7 @@ class UsersTable
                     ->requiresConfirmation()
                     ->modalHeading('Kirim Undangan / Tautan Sandi')
                     ->modalDescription('Kirim tautan aktivasi / pengaturan kata sandi ke email pengguna.')
+                    ->visible(fn (User $record): bool => auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder())
                     ->action(function (User $record): void {
                         Notification::make()
                             ->title('Undangan Terkirim')

@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Teachers\Tables;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Card\Enums\CardChannel;
 use App\Domain\Card\Enums\IdentifierStatus;
 use App\Domain\Card\Services\CardService;
 use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -22,7 +24,11 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class TeachersTable
 {
@@ -55,7 +61,7 @@ class TeachersTable
                     ->formatStateUsing(fn ($state) => $state ? (IdentifierStatus::tryFrom($state)?->label() ?? $state) : 'Tanpa Kartu')
                     ->color(fn ($state) => $state ? (IdentifierStatus::tryFrom($state)?->color() ?? 'gray') : 'danger'),
                 TextColumn::make('type')
-                    ->label('Peran')
+                    ->label('Posisi')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'teacher' => 'Guru',
@@ -81,6 +87,12 @@ class TeachersTable
                     ->placeholder('Belum ada akun')
                     ->badge()
                     ->color(fn ($state) => $state ? 'success' : 'gray'),
+                TextColumn::make('user.role')
+                    ->label('Peran Akses')
+                    ->placeholder('-')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state ? (Lang::has('role.roles.'.$state) ? __('role.roles.'.$state) : Str::headline($state)) : '-')
+                    ->color('primary'),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -92,7 +104,7 @@ class TeachersTable
                         'teacher' => 'Guru',
                         'staff' => 'Staf TU',
                     ])
-                    ->label('Filter Peran'),
+                    ->label('Filter Posisi'),
                 SelectFilter::make('card_status')
                     ->label('Status Kartu RFID')
                     ->options([
@@ -146,12 +158,37 @@ class TeachersTable
                             ->default(fn (Person $record): ?string => $record->phone),
 
                         Select::make('role')
-                            ->label('Peran (Role)')
-                            ->options([
-                                'homeroom_teacher' => 'Wali Kelas (Guru & Wali Kelas)',
-                                'staff' => 'Staff (Staf TU, Admin Presensi & Operator)',
-                            ])
-                            ->default(fn (Person $record): string => $record->type === 'teacher' ? 'homeroom_teacher' : 'staff')
+                            ->label('Peran Akses (Role)')
+                            ->options(function (): array {
+                                $schoolId = app(CurrentSchool::class)->get();
+                                $actor = auth()->user();
+                                $actorHighestOrder = $actor?->getHighestRoleOrder() ?? 100;
+
+                                $query = Role::query();
+                                if ($schoolId !== null) {
+                                    $query->where(function ($q) use ($schoolId) {
+                                        $q->where('roles.school_id', $schoolId)
+                                            ->orWhereNull('roles.school_id');
+                                    });
+                                }
+
+                                $query->where('roles.name', '!=', RoleEnum::Guardian->value);
+
+                                if (! $actor?->isSuperAdmin()) {
+                                    $query->where('roles.order', '>=', $actorHighestOrder)
+                                        ->where('roles.name', '!=', RoleEnum::SuperAdmin->value);
+                                }
+
+                                return $query->orderBy('roles.order', 'asc')
+                                    ->get()
+                                    ->mapWithKeys(fn ($role) => [
+                                        $role->name => RoleEnum::tryFrom($role->name)?->label() ?? (Lang::has('role.roles.'.$role->name)
+                                            ? __("role.roles.{$role->name}")
+                                            : Str::headline($role->name)),
+                                    ])
+                                    ->toArray();
+                            })
+                            ->default(fn (Person $record): string => $record->type === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value)
                             ->required(),
 
                         TextInput::make('password')
@@ -177,11 +214,24 @@ class TeachersTable
                         }
 
                         $user->assignRole($data['role']);
+
+                        if ($record->school_id !== null) {
+                            DB::table('model_has_roles')
+                                ->where('model_type', $user->getMorphClass())
+                                ->where('model_id', $user->id)
+                                ->whereNull('school_id')
+                                ->update(['school_id' => $record->school_id]);
+                        }
+
                         $record->update(['user_id' => $user->id]);
+
+                        $roleLabel = Lang::has('role.roles.'.$data['role'])
+                            ? __('role.roles.'.$data['role'])
+                            : $data['role'];
 
                         Notification::make()
                             ->title('Akun Berhasil Dibuat')
-                            ->body("Akun login untuk {$record->name} dengan peran {$data['role']} telah dibuat.")
+                            ->body("Akun login untuk {$record->name} dengan peran {$roleLabel} telah dibuat.")
                             ->success()
                             ->send();
                     }),

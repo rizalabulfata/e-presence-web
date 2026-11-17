@@ -24,6 +24,18 @@ class EditRole extends EditRecord
 
     protected static string $resource = RoleResource::class;
 
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        $actor = auth()->user();
+        if ($actor && ! $actor->isSuperAdmin()) {
+            if ((int) $this->record->order < (int) $actor->getHighestRoleOrder()) {
+                abort(403, 'Anda tidak memiliki hak untuk mengedit peran dengan tingkat wewenang lebih tinggi.');
+            }
+        }
+    }
+
     protected function getActions(): array
     {
         return [
@@ -76,7 +88,7 @@ class EditRole extends EditRecord
                 }),
 
             DeleteAction::make()
-                ->hidden(fn ($record) => (bool) $record->is_system || $record->school_id === null),
+                ->hidden(fn ($record) => (bool) $record->is_system || $record->school_id === null || (! auth()->user()?->isSuperAdmin() && (int) $record->order <= (int) auth()->user()?->getHighestRoleOrder())),
         ];
     }
 
@@ -84,21 +96,29 @@ class EditRole extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $this->permissions = collect($data)
-            ->filter(fn (mixed $permission, string $key): bool => ! in_array($key, ['name', 'guard_name', 'select_all', Utils::getTenantModelForeignKey()], true))
+            ->filter(fn (mixed $permission, string $key): bool => ! in_array($key, ['name', 'guard_name', 'order', 'select_all', Utils::getTenantModelForeignKey()], true))
             ->values()
             ->flatten()
             ->unique();
 
-        if (auth()->check()) {
+        $actor = auth()->user();
+        if ($actor) {
             app(PrivilegeEscalationGuard::class)
-                ->ensureCannotGrantUnheldPermissions(auth()->user(), $this->permissions->all());
+                ->ensureCannotGrantUnheldPermissions($actor, $this->permissions->all());
+
+            if (! $actor->isSuperAdmin()) {
+                $actorHighest = (int) $actor->getHighestRoleOrder();
+                if (isset($data['order']) && (int) $data['order'] < $actorHighest) {
+                    abort(403, 'Anda tidak dapat menetapkan tingkat peran lebih tinggi dari peran Anda sendiri.');
+                }
+            }
         }
 
         if (Utils::isTenancyEnabled() && Arr::has($data, Utils::getTenantModelForeignKey()) && filled($data[Utils::getTenantModelForeignKey()])) {
-            return Arr::only($data, ['name', 'guard_name', Utils::getTenantModelForeignKey()]);
+            return Arr::only($data, ['name', 'guard_name', 'order', Utils::getTenantModelForeignKey()]);
         }
 
-        return Arr::only($data, ['name', 'guard_name']);
+        return Arr::only($data, ['name', 'guard_name', 'order']);
     }
 
     protected function afterSave(): void

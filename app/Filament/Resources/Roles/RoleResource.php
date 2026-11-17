@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Override;
+use Spatie\Permission\Models\Role;
 
 class RoleResource extends Resource
 {
@@ -62,6 +63,14 @@ class RoleResource extends Resource
                                     )
                                     ->required()
                                     ->maxLength(255),
+
+                                TextInput::make('order')
+                                    ->label(__('role.fields.order'))
+                                    ->helperText('Semakin kecil nilainya, semakin tinggi tingkat wewenang (1 = Super Admin, 2 = School Admin).')
+                                    ->numeric()
+                                    ->minValue(fn (): int => auth()->user()?->isSuperAdmin() ? 1 : max(2, (int) auth()->user()?->getHighestRoleOrder()))
+                                    ->default(fn (): int => (int) (Role::max('order') ?? 0) + 1)
+                                    ->required(),
 
                                 TextInput::make('guard_name')
                                     ->label(__('filament-shield::filament-shield.field.guard_name'))
@@ -95,7 +104,16 @@ class RoleResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('order', 'asc')
+            ->reorderable('order')
+            ->authorizeReorder(fn (): bool => auth()->user()?->isSuperAdmin() || (bool) auth()->user()?->can('reorder_role'))
             ->columns([
+                TextColumn::make('order')
+                    ->label(__('role.fields.order'))
+                    ->sortable()
+                    ->alignCenter()
+                    ->badge()
+                    ->color('gray'),
                 TextColumn::make('name')
                     ->weight(FontWeight::Medium)
                     ->label(__('filament-shield::filament-shield.column.name'))
@@ -130,9 +148,9 @@ class RoleResource extends Resource
                     ->label(__('role.actions.view_matrix'))
                     ->icon('heroicon-o-eye'),
                 EditAction::make()
-                    ->hidden(fn ($record) => $record->school_id === null && ! auth()->user()?->isSuperAdmin()),
+                    ->hidden(fn ($record) => ($record->school_id === null && ! auth()->user()?->isSuperAdmin()) || (! auth()->user()?->isSuperAdmin() && (int) $record->order < (int) auth()->user()?->getHighestRoleOrder())),
                 DeleteAction::make()
-                    ->hidden(fn ($record) => (bool) $record->is_system || $record->school_id === null),
+                    ->hidden(fn ($record) => (bool) $record->is_system || $record->school_id === null || (! auth()->user()?->isSuperAdmin() && (int) $record->order <= (int) auth()->user()?->getHighestRoleOrder())),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),

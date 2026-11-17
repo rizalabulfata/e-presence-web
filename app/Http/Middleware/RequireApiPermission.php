@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -57,7 +58,7 @@ class RequireApiPermission
                 break;
             }
 
-            if (str_starts_with($permission, 'api.staff.') && ($user->isTeacher() || $user->role === 'staff' || $user->hasRole('staff'))) {
+            if (str_starts_with($permission, 'api.staff.') && ($user->isTeacher() || $user->isStaff() || $user->role === RoleEnum::Staff->value || $user->hasRole(RoleEnum::Staff->value))) {
                 $hasPermission = true;
                 break;
             }

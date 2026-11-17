@@ -6,6 +6,7 @@ use App\Domain\Attendance\Contracts\IdentifierHasher;
 use App\Domain\Attendance\Events\AttendanceRecorded;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\AttendanceEvent;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Card\Enums\IdentifierStatus;
 use App\Domain\Card\Models\IdentifierStatusHistory;
 use App\Domain\Device\Models\Device;
@@ -469,7 +470,7 @@ class EventIngestService
             })
                 ->where(function ($q) {
                     $q->whereHas('roles', function ($rq) {
-                        $rq->whereIn('name', ['staff', 'attendance_admin', 'school_admin', 'super_admin']);
+                        $rq->whereIn('name', [RoleEnum::Staff->value, RoleEnum::SchoolAdmin->value, RoleEnum::SuperAdmin->value]);
                     });
                 })
                 ->get();

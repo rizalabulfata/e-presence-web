@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Teachers\Pages;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Filament\Resources\Teachers\TeacherResource;
 use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -30,7 +32,7 @@ class CreateTeacher extends CreateRecord
             'create_user_account' => $data['create_user_account'] ?? true,
             'user_id' => $data['user_id'] ?? null,
             'user_password' => $data['user_password'] ?? 'password123',
-            'user_role' => $data['user_role'] ?? ($data['type'] === 'teacher' ? 'homeroom_teacher' : 'staff'),
+            'user_role' => $data['user_role'] ?? ($data['type'] === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value),
         ];
 
         return Arr::except($data, ['create_user_account', 'user_id', 'user_password', 'user_role']);
@@ -61,7 +63,7 @@ class CreateTeacher extends CreateRecord
             }
 
             $user = User::where('email', $email)->first();
-            $role = $userData['user_role'] ?? ($person->type === 'teacher' ? 'homeroom_teacher' : 'staff');
+            $role = $userData['user_role'] ?? ($person->type === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value);
 
             if (! $user) {
                 $rawPassword = ! empty($userData['user_password']) ? $userData['user_password'] : 'password123';
@@ -87,6 +89,14 @@ class CreateTeacher extends CreateRecord
 
             if (! $user->hasRole($role)) {
                 $user->assignRole($role);
+            }
+
+            if ($schoolId !== null) {
+                DB::table('model_has_roles')
+                    ->where('model_type', $user->getMorphClass())
+                    ->where('model_id', $user->id)
+                    ->whereNull('school_id')
+                    ->update(['school_id' => $schoolId]);
             }
 
             $person->updateQuietly(['user_id' => $user->id]);

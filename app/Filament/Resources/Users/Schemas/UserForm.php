@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Models\User;
@@ -13,6 +14,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 class UserForm
 {
@@ -77,16 +80,32 @@ class UserForm
                                 ->relationship(
                                     'roles',
                                     'name',
-                                    modifyQueryUsing: fn ($query) => $schoolId !== null
-                                        ? $query->where(function ($q) use ($schoolId) {
-                                            $q->where('roles.school_id', $schoolId)
-                                                ->orWhereNull('roles.school_id');
-                                        })
-                                        : $query
+                                    modifyQueryUsing: function ($query) use ($schoolId) {
+                                        $actor = auth()->user();
+                                        $actorHighestOrder = $actor?->getHighestRoleOrder() ?? 100;
+
+                                        if ($schoolId !== null) {
+                                            $query->where(function ($q) use ($schoolId) {
+                                                $q->where('roles.school_id', $schoolId)
+                                                    ->orWhereNull('roles.school_id');
+                                            });
+                                        }
+
+                                        // A user who can assign another role cannot assign any role upper than himself
+                                        if (! $actor?->isSuperAdmin()) {
+                                            $query->where('roles.order', '>=', $actorHighestOrder);
+                                        }
+
+                                        return $query->orderBy('roles.order', 'asc');
+                                    }
                                 )
+                                ->getOptionLabelFromRecordUsing(fn ($record) => RoleEnum::tryFrom($record->name)?->label() ?? (Lang::has('role.roles.'.$record->name)
+                                    ? __("role.roles.{$record->name}")
+                                    : Str::headline($record->name)))
                                 ->multiple()
                                 ->preload()
-                                ->searchable(),
+                                ->searchable()
+                                ->helperText('Hanya peran dengan tingkat wewenang setara atau di bawah peran Anda yang dapat ditetapkan.'),
 
                             Select::make('person_id')
                                 ->label('Tautkan ke Guru / Staf (Person)')

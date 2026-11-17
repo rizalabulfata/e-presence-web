@@ -6,6 +6,7 @@ use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\AttendanceEvent;
 use App\Domain\Attendance\Models\LeaveRequest;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Models\TenantModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -178,7 +179,7 @@ class Person extends TenantModel
         }
 
         $user = User::where('email', $email)->first();
-        $targetRole = $role ?? ($this->type === 'teacher' ? 'homeroom_teacher' : 'staff');
+        $targetRole = $role ?? ($this->type === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value);
 
         if (! $user) {
             $user = User::create([

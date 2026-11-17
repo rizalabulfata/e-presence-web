@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Models\User;
 use Database\Seeders\RoleCatalogueSeeder;
 use Illuminate\Console\Command;
@@ -45,7 +46,7 @@ class MigrateRolesCommand extends Command
         foreach ($users as $user) {
             $legacyRole = $user->role ?? 'none';
             $targetRole = $this->mapLegacyRoleToCatalogue($legacyRole);
-            $schoolId = $targetRole === 'super_admin' ? null : $user->school_id;
+            $schoolId = in_array($targetRole, [RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value], true) ? null : $user->school_id;
 
             $status = 'Pending';
 
@@ -92,14 +93,12 @@ class MigrateRolesCommand extends Command
     protected function mapLegacyRoleToCatalogue(string $legacyRole): string
     {
         return match (strtolower(trim($legacyRole))) {
-            'super_admin', 'superadmin', 'platform_admin' => 'super_admin',
-            'school_admin', 'admin' => 'school_admin',
-            'attendance_admin', 'tu' => 'attendance_admin',
-            'homeroom_teacher', 'wali_kelas' => 'homeroom_teacher',
-            'subject_teacher', 'guru' => 'subject_teacher',
-            'gate_operator', 'operator' => 'gate_operator',
-            'guardian', 'parent', 'wali' => 'guardian',
-            default => 'staff',
+            'super_admin', 'superadmin', 'platform_admin' => RoleEnum::SuperAdmin->value,
+            'foundation', 'yayasan' => RoleEnum::Foundation->value,
+            'school_admin', 'admin' => RoleEnum::SchoolAdmin->value,
+            'homeroom_teacher', 'wali_kelas', 'subject_teacher', 'teacher', 'guru' => RoleEnum::HomeroomTeacher->value,
+            'guardian', 'parent', 'wali' => RoleEnum::Guardian->value,
+            default => RoleEnum::Staff->value,
         };
     }
 }

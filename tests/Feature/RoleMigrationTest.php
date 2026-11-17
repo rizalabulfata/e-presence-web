@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Tenancy\Models\School;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,7 +24,16 @@ test('roles:migrate dry-run preserves database state and apply preserves effecti
         'name' => 'Super User',
         'email' => 'super@platform.local',
         'password' => Hash::make('password'),
-        'role' => 'super_admin',
+        'role' => RoleEnum::SuperAdmin->value,
+        'school_id' => null,
+        'is_active' => true,
+    ]);
+
+    $foundation = User::create([
+        'name' => 'Foundation User',
+        'email' => 'yayasan@platform.local',
+        'password' => Hash::make('password'),
+        'role' => RoleEnum::Foundation->value,
         'school_id' => null,
         'is_active' => true,
     ]);
@@ -32,7 +42,7 @@ test('roles:migrate dry-run preserves database state and apply preserves effecti
         'name' => 'School Admin User',
         'email' => 'admin@smpn1.sch.id',
         'password' => Hash::make('password'),
-        'role' => 'school_admin',
+        'role' => RoleEnum::SchoolAdmin->value,
         'school_id' => $school->id,
         'is_active' => true,
     ]);
@@ -41,7 +51,7 @@ test('roles:migrate dry-run preserves database state and apply preserves effecti
         'name' => 'Parent User',
         'email' => 'parent@gmail.com',
         'password' => Hash::make('password'),
-        'role' => 'guardian',
+        'role' => RoleEnum::Guardian->value,
         'school_id' => $school->id,
         'is_active' => true,
     ]);
@@ -50,6 +60,7 @@ test('roles:migrate dry-run preserves database state and apply preserves effecti
     Artisan::call('roles:migrate', ['--dry-run' => true]);
 
     expect($superAdmin->fresh()->roles()->count())->toBe(0)
+        ->and($foundation->fresh()->roles()->count())->toBe(0)
         ->and($schoolAdmin->fresh()->roles()->count())->toBe(0)
         ->and($guardian->fresh()->roles()->count())->toBe(0);
 
@@ -58,17 +69,18 @@ test('roles:migrate dry-run preserves database state and apply preserves effecti
 
     // Verify Super Admin has global role (school_id = null)
     setPermissionsTeamId(null);
-    expect($superAdmin->fresh()->hasRole('super_admin'))->toBeTrue();
+    expect($superAdmin->fresh()->hasRole(RoleEnum::SuperAdmin->value))->toBeTrue()
+        ->and($foundation->fresh()->hasRole(RoleEnum::Foundation->value))->toBeTrue();
 
     // Verify School Admin has team role for their school
     setPermissionsTeamId($school->id);
-    expect($schoolAdmin->fresh()->hasRole('school_admin'))->toBeTrue();
+    expect($schoolAdmin->fresh()->hasRole(RoleEnum::SchoolAdmin->value))->toBeTrue();
 
     // Verify Guardian has team role for their school
     setPermissionsTeamId($school->id);
-    expect($guardian->fresh()->hasRole('guardian'))->toBeTrue();
+    expect($guardian->fresh()->hasRole(RoleEnum::Guardian->value))->toBeTrue();
 
     // Verify cross-school isolation: school admin does NOT have role in school 999
     setPermissionsTeamId(999);
-    expect($schoolAdmin->fresh()->hasRole('school_admin'))->toBeFalse();
+    expect($schoolAdmin->fresh()->hasRole(RoleEnum::SchoolAdmin->value))->toBeFalse();
 });

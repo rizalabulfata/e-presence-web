@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\Grade;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Tenancy\Models\School;
 use App\Models\User;
@@ -40,7 +41,7 @@ test('roles and permissions are strictly isolated between schools and super admi
     // Roles for School A
     setPermissionsTeamId($schoolA->id);
     $roleA = Role::firstOrCreate(
-        ['name' => 'guardian', 'guard_name' => 'web', 'school_id' => $schoolA->id],
+        ['name' => RoleEnum::Guardian->value, 'guard_name' => 'web', 'school_id' => $schoolA->id],
         ['is_system' => true]
     );
     $roleA->syncPermissions([$permView, $permLeave]);
@@ -48,7 +49,7 @@ test('roles and permissions are strictly isolated between schools and super admi
     // Roles for School B (guardian role in School B only has view permission)
     setPermissionsTeamId($schoolB->id);
     $roleB = Role::firstOrCreate(
-        ['name' => 'guardian', 'guard_name' => 'web', 'school_id' => $schoolB->id],
+        ['name' => RoleEnum::Guardian->value, 'guard_name' => 'web', 'school_id' => $schoolB->id],
         ['is_system' => true]
     );
     $roleB->syncPermissions([$permView]);
@@ -59,27 +60,27 @@ test('roles and permissions are strictly isolated between schools and super admi
         'email' => 'parentA@schoolA.local',
         'password' => Hash::make('password'),
         'school_id' => $schoolA->id,
-        'role' => 'guardian',
+        'role' => RoleEnum::Guardian->value,
         'is_active' => true,
     ]);
     setPermissionsTeamId($schoolA->id);
-    $userA->assignRole('guardian');
+    $userA->assignRole(RoleEnum::Guardian->value);
 
     // Verification 1: When in School A context, User A has guardian role and leave.create permission
     setPermissionsTeamId($schoolA->id);
-    expect($userA->fresh()->hasRole('guardian'))->toBeTrue()
+    expect($userA->fresh()->hasRole(RoleEnum::Guardian->value))->toBeTrue()
         ->and($userA->can('api.parent.leave.create'))->toBeTrue();
 
     // Verification 2: When in School B context, User A has NO roles and NO permissions
     setPermissionsTeamId($schoolB->id);
     $userAInB = $userA->fresh();
-    expect($userAInB->hasRole('guardian'))->toBeFalse()
+    expect($userAInB->hasRole(RoleEnum::Guardian->value))->toBeFalse()
         ->and($userAInB->can('api.parent.leave.create'))->toBeFalse();
 
     // Verification 3: Super Admin has global role across schools, but SchoolScope stays scoped
     setPermissionsTeamId(null);
     $superRole = Role::firstOrCreate(
-        ['name' => 'super_admin', 'guard_name' => 'web', 'school_id' => null],
+        ['name' => RoleEnum::SuperAdmin->value, 'guard_name' => 'web', 'school_id' => null],
         ['is_system' => true]
     );
     $superUser = User::create([
@@ -87,10 +88,10 @@ test('roles and permissions are strictly isolated between schools and super admi
         'email' => 'super@platform.local',
         'password' => Hash::make('password'),
         'school_id' => null,
-        'role' => 'super_admin',
+        'role' => RoleEnum::SuperAdmin->value,
         'is_active' => true,
     ]);
-    $superUser->assignRole('super_admin');
+    $superUser->assignRole(RoleEnum::SuperAdmin->value);
 
     // Super Admin bypasses permission checks in any school
     setPermissionsTeamId($schoolA->id);

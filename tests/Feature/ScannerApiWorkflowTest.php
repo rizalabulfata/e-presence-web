@@ -134,6 +134,35 @@ test('scanner pair succeeds with valid operator credentials', function () {
     expect($response->json('token'))->toStartWith('scn_');
 });
 
+test('scanner pair succeeds with staff role operator credentials', function () {
+    $staff = User::create([
+        'name' => 'Bapak TU S.Pd',
+        'email' => 'staff_tu@smpn1sby.sch.id',
+        'password' => Hash::make('secret123'),
+        'role' => 'staff',
+        'school_id' => $this->school->id,
+        'is_active' => true,
+    ]);
+
+    $response = $this->postJson('/api/v1/scanner/pair', [
+        'operator_email' => 'staff_tu@smpn1sby.sch.id',
+        'operator_password' => 'secret123',
+        'device_uuid' => 'KIOSK-STAFF-UUID-001',
+        'name' => 'Kiosk Gerbang Utama Staff',
+        'location' => 'Gerbang Utama',
+        'client_version' => '1.0.0',
+    ]);
+
+    $response->assertSuccessful()
+        ->assertJsonStructure([
+            'token',
+            'device' => ['id', 'device_uuid', 'name', 'location'],
+            'school' => ['id', 'name', 'code', 'timezone', 'rfid_pepper', 'settings'],
+        ]);
+
+    expect($response->json('token'))->toStartWith('scn_');
+});
+
 test('scanner pair fails with invalid credentials', function () {
     $response = $this->postJson('/api/v1/scanner/pair', [
         'operator_email' => 'operator@smpn1sby.sch.id',
