@@ -6,6 +6,7 @@ use App\Domain\Audit\Services\AuditLogger;
 use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Tenancy\Models\School;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -50,12 +52,20 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, PreventsDeletionWithRelations, SoftDeletes;
 
     /**
      * The guard name for Spatie permissions and roles (pinned for both web and Sanctum).
      */
     protected string $guard_name = 'web';
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'person' => 'profil person terkait',
+            'guardian' => 'wali murid terkait',
+        ];
+    }
 
     /**
      * Get the attributes that should be cast.

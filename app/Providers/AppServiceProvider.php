@@ -17,10 +17,14 @@ use App\Http\Middleware\SetLocale;
 use BezhanSalleh\LanguageSwitch\Events\LocaleChanged;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
 use Carbon\CarbonImmutable;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Notifications\Notification;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Broadcasting\Broadcasters\LogBroadcaster;
 use Illuminate\Broadcasting\Broadcasters\UsePusherChannelConventions;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Date;
@@ -72,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiters();
+        $this->configureSafeDeleteActions();
 
         // Language Switch Configuration (LNG-1, F3-01)
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch): void {
@@ -214,6 +219,59 @@ class AppServiceProvider extends ServiceProvider
                 : 'parent:'.$userId;
 
             return Limit::perMinute(60)->by($key);
+        });
+    }
+
+    /**
+     * Configure safe deletion guards for Filament DeleteAction and DeleteBulkAction.
+     */
+    protected function configureSafeDeleteActions(): void
+    {
+        DeleteAction::configureUsing(function (DeleteAction $action): void {
+            $action->before(function (DeleteAction $action): void {
+                $record = $action->getRecord();
+                if ($record && method_exists($record, 'canBeDeleted')) {
+                    $status = $record->canBeDeleted();
+                    if (! $status['canDelete']) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Gagal Menghapus Data')
+                            ->body($status['reason'])
+                            ->persistent()
+                            ->send();
+
+                        $action->cancel();
+                    }
+                }
+            });
+        });
+
+        DeleteBulkAction::configureUsing(function (DeleteBulkAction $action): void {
+            $action->before(function (DeleteBulkAction $action, Collection $records): void {
+                $prevented = 0;
+                $firstReason = null;
+
+                foreach ($records as $record) {
+                    if (method_exists($record, 'canBeDeleted')) {
+                        $status = $record->canBeDeleted();
+                        if (! $status['canDelete']) {
+                            $prevented++;
+                            $firstReason = $firstReason ?? $status['reason'];
+                        }
+                    }
+                }
+
+                if ($prevented > 0) {
+                    Notification::make()
+                        ->danger()
+                        ->title('Gagal Menghapus Data')
+                        ->body($firstReason ?? "Sebanyak {$prevented} data tidak dapat dihapus karena masih memiliki data terkait.")
+                        ->persistent()
+                        ->send();
+
+                    $action->cancel();
+                }
+            });
         });
     }
 }

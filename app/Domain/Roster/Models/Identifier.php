@@ -8,12 +8,14 @@ use App\Domain\Card\Enums\IdentifierStatus;
 use App\Domain\Card\Models\CardBatch;
 use App\Domain\Card\Models\CardReport;
 use App\Domain\Card\Models\IdentifierStatusHistory;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -41,6 +43,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Identifier extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'statusHistories' => 'riwayat status kartu',
+            'reports' => 'laporan kartu',
+        ];
+    }
+
     protected function casts(): array
     {
         return [

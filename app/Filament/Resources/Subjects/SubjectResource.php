@@ -61,7 +61,7 @@ class SubjectResource extends Resource
                         table: Subject::class,
                         column: 'code',
                         ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)
+                        modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)->whereNull('deleted_at')
                     )
                     ->validationMessages([
                         'unique' => 'Kode mata pelajaran ini sudah digunakan di sekolah Anda.',

@@ -2,9 +2,15 @@
 
 namespace App\Domain\Tenancy\Models;
 
+use App\Domain\Academic\Models\AcademicYear;
+use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -20,9 +26,33 @@ use Illuminate\Database\Eloquent\Model;
  */
 class School extends Model
 {
-    use HasFactory;
+    use HasFactory, PreventsDeletionWithRelations, SoftDeletes;
 
     protected $guarded = [];
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'users' => 'pengguna',
+            'persons' => 'person (siswa/guru)',
+            'academicYears' => 'tahun ajaran',
+        ];
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function persons(): HasMany
+    {
+        return $this->hasMany(Person::class);
+    }
+
+    public function academicYears(): HasMany
+    {
+        return $this->hasMany(AcademicYear::class);
+    }
 
     protected function casts(): array
     {

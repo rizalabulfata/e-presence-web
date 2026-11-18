@@ -36,7 +36,7 @@ class ClassGroupForm
                                     column: 'name',
                                     ignoreRecord: true,
                                     modifyRuleUsing: function (Unique $rule, callable $get) {
-                                        return $rule->where('academic_year_id', $get('academic_year_id'));
+                                        return $rule->where('academic_year_id', $get('academic_year_id'))->whereNull('deleted_at');
                                     }
                                 )
                                 ->validationMessages([

@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('identifiers', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained('persons')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->foreignId('person_id')->constrained('persons')->restrictOnDelete();
             $table->enum('type', ['rfid_card', 'barcode', 'qr_code', 'fingerprint', 'face'])->default('rfid_card');
             $table->string('credential_hash');
             $table->string('raw_preview')->nullable(); // Masked UID for display, e.g. ****34AB
@@ -19,8 +19,10 @@ return new class extends Migration
             $table->timestamp('assigned_at')->useCurrent();
             $table->timestamp('revoked_at')->nullable();
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
-            $table->unique(['school_id', 'credential_hash']);
+            $table->unique(['school_id', 'credential_hash', '_not_deleted']);
             $table->index(['school_id', 'person_id', 'status']);
         });
     }

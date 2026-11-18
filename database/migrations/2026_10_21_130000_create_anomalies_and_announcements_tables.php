@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('anomalies', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('attendance_event_id')->nullable()->constrained('attendance_events')->nullOnDelete();
             $table->foreignId('person_id')->nullable()->constrained('persons')->nullOnDelete();
             $table->foreignId('device_id')->nullable()->constrained('devices')->nullOnDelete();
@@ -32,7 +32,7 @@ return new class extends Migration
 
         Schema::create('announcements', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('created_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('title');
             $table->text('content');
@@ -45,6 +45,8 @@ return new class extends Migration
             $table->unsignedInteger('sent_count')->default(0);
             $table->unsignedInteger('failed_count')->default(0);
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
             $table->index(['school_id', 'status']);
             $table->index(['school_id', 'published_at']);
@@ -52,8 +54,8 @@ return new class extends Migration
 
         Schema::create('announcement_reads', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('announcement_id')->constrained('announcements')->cascadeOnDelete();
-            $table->foreignId('guardian_id')->constrained('guardians')->cascadeOnDelete();
+            $table->foreignId('announcement_id')->constrained('announcements')->restrictOnDelete();
+            $table->foreignId('guardian_id')->constrained('guardians')->restrictOnDelete();
             $table->timestamp('read_at')->useCurrent();
 
             $table->unique(['announcement_id', 'guardian_id']);

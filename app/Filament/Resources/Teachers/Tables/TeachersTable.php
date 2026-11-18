@@ -149,7 +149,7 @@ class TeachersTable
                             ->email()
                             ->default(fn (Person $record): ?string => $record->email)
                             ->required()
-                            ->unique(User::class, 'email')
+                            ->unique(User::class, 'email', modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'))
                             ->maxLength(255),
 
                         TextInput::make('phone')

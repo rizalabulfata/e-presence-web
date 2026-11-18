@@ -67,7 +67,7 @@ class GradeResource extends Resource
                         table: Grade::class,
                         column: 'level',
                         ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)
+                        modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)->whereNull('deleted_at')
                     )
                     ->validationMessages([
                         'unique' => 'Level numerik ini sudah digunakan untuk jenjang lain di sekolah Anda.',

@@ -31,7 +31,7 @@ class StudentForm
                                     table: Person::class,
                                     column: 'identifier_number',
                                     ignoreRecord: true,
-                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', app(CurrentSchool::class)->get())
+                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', app(CurrentSchool::class)->get())->whereNull('deleted_at')
                                 )
                                 ->validationMessages([
                                     'unique' => 'NIS / NISN ini sudah terdaftar untuk siswa lain di sekolah Anda.',

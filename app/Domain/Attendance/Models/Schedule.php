@@ -4,9 +4,11 @@ namespace App\Domain\Attendance\Models;
 
 use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\Grade;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -26,6 +28,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Schedule extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [];
+    }
+
     protected function casts(): array
     {
         return [

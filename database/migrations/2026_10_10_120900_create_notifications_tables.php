@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('push_tokens', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->nullableMorphs('tokenable'); // Guardian, User, Device
             $table->string('token')->unique();
             $table->enum('platform', ['android', 'ios', 'web'])->default('android');
@@ -25,7 +25,7 @@ return new class extends Migration
 
         Schema::create('notification_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('push_token_id')->nullable()->constrained()->nullOnDelete();
             $table->nullableMorphs('recipient');
             $table->string('title');

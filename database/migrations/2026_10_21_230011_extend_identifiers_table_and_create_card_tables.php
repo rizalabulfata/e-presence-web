@@ -17,12 +17,14 @@ return new class extends Migration
         // 1. Create card_batches (F2-01 / PRD §4.8)
         Schema::create('card_batches', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->string('name');
             $table->unsignedInteger('quantity')->default(0);
             $table->timestamp('received_at')->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
             $table->index(['school_id', 'name']);
         });
@@ -45,8 +47,8 @@ return new class extends Migration
         // 3. Create identifier_status_history (F2-03)
         Schema::create('identifier_status_history', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('identifier_id')->constrained('identifiers')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->foreignId('identifier_id')->constrained('identifiers')->restrictOnDelete();
             $table->string('from_status', 30)->nullable();
             $table->string('to_status', 30);
             $table->string('reason', 255)->nullable();
@@ -62,9 +64,9 @@ return new class extends Migration
         // 4. Create card_reports table (PRD §4.8)
         Schema::create('card_reports', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('identifier_id')->constrained('identifiers')->cascadeOnDelete();
-            $table->foreignId('reported_by_guardian_id')->constrained('guardians')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->foreignId('identifier_id')->constrained('identifiers')->restrictOnDelete();
+            $table->foreignId('reported_by_guardian_id')->constrained('guardians')->restrictOnDelete();
             $table->string('client_request_id')->unique();
             $table->string('reason', 255)->nullable();
             $table->enum('status', ['open', 'resolved'])->default('open');

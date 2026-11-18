@@ -6,7 +6,9 @@ use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\AttendanceEvent;
 use App\Domain\Attendance\Models\LeaveRequest;
+use App\Domain\Attendance\Models\SessionAttendance;
 use App\Domain\Authorization\Enums\RoleEnum;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,9 +41,24 @@ use Illuminate\Support\Str;
  */
 class Person extends TenantModel
 {
-    use SoftDeletes;
+    use PreventsDeletionWithRelations, SoftDeletes;
 
     protected $table = 'persons';
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'attendanceDays' => 'riwayat presensi harian',
+            'sessionAttendances' => 'riwayat kehadiran sesi',
+            'leaveRequests' => 'pengajuan izin/cuti',
+            'activeCard' => 'kartu RFID aktif',
+        ];
+    }
+
+    public function sessionAttendances(): HasMany
+    {
+        return $this->hasMany(SessionAttendance::class);
+    }
 
     /**
      * @return BelongsTo<ClassGroup, $this>

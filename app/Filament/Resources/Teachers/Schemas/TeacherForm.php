@@ -36,7 +36,7 @@ class TeacherForm
                                     table: Person::class,
                                     column: 'identifier_number',
                                     ignoreRecord: true,
-                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', app(CurrentSchool::class)->get())
+                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', app(CurrentSchool::class)->get())->whereNull('deleted_at')
                                 )
                                 ->validationMessages([
                                     'unique' => 'NIP / ID Pegawai ini sudah terdaftar untuk guru/staf lain di sekolah Anda.',

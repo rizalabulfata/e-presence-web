@@ -4,9 +4,11 @@ namespace App\Domain\Academic\Models;
 
 use App\Domain\Attendance\Models\SessionAttendance;
 use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -30,6 +32,15 @@ use Illuminate\Support\Carbon;
  */
 class TimetableSession extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'attendances' => 'riwayat kehadiran sesi',
+        ];
+    }
+
     protected $casts = [
         'day_of_week' => 'integer',
         'is_active' => 'boolean',

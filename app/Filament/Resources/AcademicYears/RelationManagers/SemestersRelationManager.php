@@ -45,7 +45,7 @@ class SemestersRelationManager extends RelationManager
                         table: Semester::class,
                         column: 'order',
                         ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule) => $rule->where('academic_year_id', $academicYear->id)
+                        modifyRuleUsing: fn (Unique $rule) => $rule->where('academic_year_id', $academicYear->id)->whereNull('deleted_at')
                     )
                     ->validationMessages([
                         'unique' => 'Urutan semester ini sudah digunakan pada tahun ajaran ini.',

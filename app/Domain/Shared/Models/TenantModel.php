@@ -38,7 +38,8 @@ abstract class TenantModel extends Model
         $currentSchoolId = app(CurrentSchool::class)->get();
 
         $rule = (new Unique($table, $column))
-            ->where('school_id', $currentSchoolId);
+            ->where('school_id', $currentSchoolId)
+            ->whereNull('deleted_at');
 
         if ($ignoreId !== null) {
             $rule->ignore($ignoreId);

@@ -2,8 +2,10 @@
 
 namespace App\Domain\Academic\Models;
 
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -17,6 +19,15 @@ use Illuminate\Support\Carbon;
  */
 class Subject extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'sessions' => 'jadwal pelajaran',
+        ];
+    }
+
     protected $casts = [
         'is_active' => 'boolean',
     ];

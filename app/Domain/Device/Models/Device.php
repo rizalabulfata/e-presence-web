@@ -3,10 +3,12 @@
 namespace App\Domain\Device\Models;
 
 use App\Domain\Attendance\Models\AttendanceEvent;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -23,6 +25,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Device extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'attendanceEvents' => 'riwayat rekaman presensi',
+        ];
+    }
+
     protected function casts(): array
     {
         return [

@@ -48,7 +48,7 @@ class SchoolResource extends Resource
                     ->placeholder('Contoh: SMAN1SBY')
                     ->required()
                     ->maxLength(50)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at')),
                 Select::make('timezone')
                     ->label('Zona Waktu')
                     ->options([

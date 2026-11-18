@@ -33,7 +33,7 @@ class AcademicYearForm
                                     table: AcademicYear::class,
                                     column: 'name',
                                     ignoreRecord: true,
-                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)
+                                    modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)->whereNull('deleted_at')
                                 )
                                 ->validationMessages([
                                     'unique' => 'Nama tahun ajaran ini sudah terdaftar di sekolah Anda.',

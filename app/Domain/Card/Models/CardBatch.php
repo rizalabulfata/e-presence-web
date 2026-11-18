@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\Card\Models;
 
 use App\Domain\Roster\Models\Identifier;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -24,6 +26,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CardBatch extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'identifiers' => 'kartu RFID pada batch ini',
+        ];
+    }
+
     protected function casts(): array
     {
         return [
