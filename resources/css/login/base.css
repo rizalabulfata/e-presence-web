@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Login themes · shared base
+   Loaded for every non-classic theme. Everything is scoped to
+   html[data-login-theme] so nothing leaks into the rest of the admin panel.
+   ========================================================================== */
+
+/* The scene (decorative background layer) sits under Filament's layout. */
+html[data-login-theme] .lp-scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+html[data-login-theme]:not([data-login-theme="classic"]) .fi-simple-layout {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+}
+
+/* Ensure no topbar header or user menu dropdown renders on login pages */
+.fi-simple-layout-header {
+    display: none !important;
+}
+
+/* Caps Lock hint (created by common.js) ----------------------------------- */
+.lp-capslock {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    color: var(--lp-warn, #b45309);
+}
+.lp-capslock[hidden] { display: none; }
+.lp-capslock svg { width: 1rem; height: 1rem; flex: none; }
+html.dark .lp-capslock { color: var(--lp-warn-dark, #fbbf24); }
+
+/* Preview banner (shown only inside the admin live-preview iframe) --------- */
+.lp-preview-banner {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    padding: 0.4rem 1rem;
+    text-align: center;
+    font: 600 0.75rem/1.2 system-ui, sans-serif;
+    color: #fff;
+    background: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(6px);
+}
+
+/* Footer line shared by all themes ---------------------------------------- */
+.lp-footer {
+    position: absolute;
+    inset: auto 0 0.9rem 0;
+    padding-inline: 1rem;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    opacity: 0.8;
+}
+
+/* Reduced motion: stop everything, but keep end-states visible. ------------ */
+@media (prefers-reduced-motion: reduce) {
+    html[data-login-theme] *,
+    html[data-login-theme] *::before,
+    html[data-login-theme] *::after {
+        animation-delay: 0s !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        animation-fill-mode: both !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

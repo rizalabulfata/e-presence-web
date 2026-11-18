@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Domain\LoginAppearance\Services\LoginAppearanceResolver;
+use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\SetCurrentSchoolFromUser;
 use App\Http\Middleware\SetLocale;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -35,7 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->brandName('SchoolAbsen')
-            ->login()
+            ->login(Login::class)
             ->profile()
             ->colors([
                 'primary' => Color::Indigo,
@@ -54,6 +56,44 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): View => view('filament.components.school-header-badge'),
+            )
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                function (): View {
+                    /** @var LoginAppearanceResolver $resolver */
+                    $resolver = app(LoginAppearanceResolver::class);
+
+                    $isPreview = request()->hasValidSignature() && (request()->filled('preview_token') || request()->boolean('lp_preview'));
+                    if ($isPreview && request()->filled('preview_token')) {
+                        $resolver->applyPreviewToken(request()->query('preview_token'));
+                    }
+
+                    return view('filament.auth.login.head', [
+                        'theme' => $resolver->theme()->value,
+                        'options' => $resolver->options()->toArray(),
+                        'preview' => $isPreview,
+                    ]);
+                },
+                scopes: Login::class,
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                function (): View {
+                    /** @var LoginAppearanceResolver $resolver */
+                    $resolver = app(LoginAppearanceResolver::class);
+
+                    $isPreview = request()->hasValidSignature() && (request()->filled('preview_token') || request()->boolean('lp_preview'));
+                    if ($isPreview && request()->filled('preview_token')) {
+                        $resolver->applyPreviewToken(request()->query('preview_token'));
+                    }
+
+                    return view('filament.auth.login.scene', [
+                        'theme' => $resolver->theme()->value,
+                        'options' => $resolver->options()->toArray(),
+                        'preview' => $isPreview,
+                    ]);
+                },
+                scopes: Login::class,
             )
             ->pages([
                 Dashboard::class,
@@ -78,6 +118,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 SetCurrentSchoolFromUser::class,
-            ]);
+            ])
+            ->sidebarCollapsibleOnDesktop();
     }
 }

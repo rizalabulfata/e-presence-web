@@ -45,6 +45,7 @@ class DatabaseSeeder extends Seeder
 
         // 2. Roles, Permissions & Initial System Users
         $this->call(RolesAndPermissionsSeeder::class);
+        $this->call(LoginAppearanceSeeder::class);
 
         $teacher = Person::where('school_id', $school->id)->where('type', 'teacher')->first();
 

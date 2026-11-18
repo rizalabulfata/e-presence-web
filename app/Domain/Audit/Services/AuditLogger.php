@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Audit\Services;
 
 use App\Domain\Audit\Models\AuditLog;
+use App\Domain\LoginAppearance\Models\LoginAppearanceSetting;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +57,23 @@ class AuditLogger
             oldValues: $oldValues,
             newValues: $newValues,
             schoolId: $role->school_id
+        );
+    }
+
+    /**
+     * Log login appearance changes.
+     *
+     * @param  array<string, mixed>  $oldValues
+     * @param  array<string, mixed>  $newValues
+     */
+    public function logLoginAppearanceChange(LoginAppearanceSetting $setting, array $oldValues, array $newValues): void
+    {
+        $this->log(
+            event: 'login_appearance.updated',
+            auditable: $setting,
+            oldValues: $oldValues,
+            newValues: $newValues,
+            schoolId: 0
         );
     }
 

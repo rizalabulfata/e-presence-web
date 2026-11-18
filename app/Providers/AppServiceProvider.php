@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Domain\Attendance\Contracts\IdentifierHasher;
 use App\Domain\Attendance\Events\AttendanceRecorded;
 use App\Domain\Attendance\Services\HmacIdentifierHasher;
+use App\Domain\LoginAppearance\Services\LoginAppearanceResolver;
 use App\Domain\Notification\Contracts\PushNotificationService;
 use App\Domain\Notification\Listeners\SendAttendancePushNotificationListener;
 use App\Domain\Notification\Services\FcmPushNotificationService;
@@ -42,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(
             CurrentSchool::class,
             CurrentSchoolManager::class,
+        );
+
+        $this->app->singleton(
+            LoginAppearanceResolver::class
         );
 
         $this->app->bind(
