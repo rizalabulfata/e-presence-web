@@ -103,6 +103,9 @@ return [
         'open_tab' => 'Buka Tab Penuh',
         'device_desktop' => 'Tampilan Desktop',
         'device_mobile' => 'Tampilan Seluler',
+        'mode_light' => 'Beralih ke Mode Terang',
+        'mode_dark' => 'Beralih ke Mode Gelap',
+        'toggle_dark_mode' => 'Beralih Mode Gelap / Terang',
     ],
 
     'preview' => [

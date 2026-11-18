@@ -269,3 +269,35 @@ test('theme customizations apply in preview mode', function () {
         ->assertSee('stamp')
         ->assertSee('caps');
 });
+
+test('preview mode can toggle dark mode via query parameter', function () {
+    $superAdmin = User::where('email', 'superadmin@platform.test')->first();
+
+    /** @var LoginAppearanceResolver $resolver */
+    $resolver = app(LoginAppearanceResolver::class);
+    $token = $resolver->createPreviewToken(LoginTheme::Modern->value, []);
+
+    $signedDarkUrl = URL::temporarySignedRoute(
+        'filament.admin.auth.login',
+        now()->addMinutes(15),
+        ['preview_token' => $token, 'lp_preview' => 1, 'lp_dark' => 1]
+    );
+
+    $response = $this->actingAs($superAdmin)->get($signedDarkUrl);
+
+    $response->assertSuccessful()
+        ->assertSee('r.classList.add(\'dark\')', false);
+});
+
+test('guest on non-classic login page sees theme mode switcher toggle', function () {
+    LoginAppearanceSetting::current()->update([
+        'theme' => LoginTheme::Retro,
+    ]);
+    app(LoginAppearanceResolver::class)->clearCache();
+
+    $response = $this->get('/admin/login');
+
+    $response->assertSuccessful()
+        ->assertSee(__('login_appearance.actions.toggle_dark_mode'))
+        ->assertSee('theme-changed');
+});

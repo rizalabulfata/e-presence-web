@@ -64,6 +64,8 @@ class LoginAppearance extends Page
 
     public string $previewDevice = 'desktop';
 
+    public string $previewThemeMode = 'light';
+
     public function mount(): void
     {
         $setting = LoginAppearanceSetting::current();
@@ -158,6 +160,7 @@ class LoginAppearance extends Page
             [
                 'preview_token' => $token,
                 'lp_preview' => 1,
+                'lp_dark' => $this->previewThemeMode === 'dark' ? 1 : 0,
             ]
         );
     }

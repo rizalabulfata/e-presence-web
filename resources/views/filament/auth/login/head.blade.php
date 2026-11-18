@@ -46,7 +46,13 @@
             }
         }
 
-        $payload = ['theme' => $theme, 'attrs' => $attrs, 'vars' => (object) $vars, 'strings' => (object) $strings];
+        $payload = [
+            'theme' => $theme,
+            'attrs' => $attrs,
+            'vars' => (object) $vars,
+            'strings' => (object) $strings,
+            'dark' => request()->has('lp_dark') ? request()->boolean('lp_dark') : null,
+        ];
         $nonce = Vite::cspNonce();
         $entries = ['resources/css/login/base.css', "resources/css/login/{$theme}.css", 'resources/js/login/common.js'];
         if (in_array($theme, ['animated', 'modern'], true)) {
@@ -62,6 +68,15 @@
             for (k in p.attrs) r.setAttribute('data-lp-' + k, p.attrs[k]);
             for (k in p.vars) r.style.setProperty('--lp-' + k, p.vars[k]);
             for (k in p.strings) r.style.setProperty('--lp-' + k, '"' + String(p.strings[k]).replace(/["\\\r\n]/g, '') + '"');
+            if (p.dark !== null && typeof p.dark !== 'undefined') {
+                if (p.dark) {
+                    r.classList.add('dark');
+                    try { localStorage.setItem('filament:theme:mode', 'dark'); } catch (e) {}
+                } else {
+                    r.classList.remove('dark');
+                    try { localStorage.setItem('filament:theme:mode', 'light'); } catch (e) {}
+                }
+            }
             if (p.theme === 'retro') {
                 try {
                     var d = new Intl.DateTimeFormat(r.lang || 'id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).toUpperCase();
@@ -72,4 +87,20 @@
     </script>
 
     @vite($entries)
+@elseif (request()->has('lp_dark'))
+    @php
+        $nonce = Vite::cspNonce();
+    @endphp
+    <script @if ($nonce) nonce="{{ $nonce }}" @endif>
+        (function () {
+            var r = document.documentElement;
+            @if (request()->boolean('lp_dark'))
+                r.classList.add('dark');
+                try { localStorage.setItem('filament:theme:mode', 'dark'); } catch (e) {}
+            @else
+                r.classList.remove('dark');
+                try { localStorage.setItem('filament:theme:mode', 'light'); } catch (e) {}
+            @endif
+        })();
+    </script>
 @endif

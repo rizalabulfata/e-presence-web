@@ -21,19 +21,29 @@
                         <div
                             wire:click="$set('theme', '{{ $themeCase->value }}')"
                             @class([
-                                'cursor-pointer rounded-xl p-4 transition-all duration-200 border-2 relative flex flex-col justify-between',
+                                'cursor-pointer rounded-xl p-3.5 transition-all duration-200 border-2 relative flex flex-col justify-between group',
                                 'border-primary-600 bg-primary-50/50 dark:bg-primary-950/20 dark:border-primary-500 shadow-md ring-2 ring-primary-500/20' => $isSelected,
                                 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 bg-white dark:bg-gray-800/60' => ! $isSelected,
                             ])
                         >
+                            {{-- Theme Thumbnail --}}
+                            <div class="aspect-[16/10] w-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800 mb-3 border border-gray-200/80 dark:border-gray-700/60 relative">
+                                <img
+                                    src="/images/login-themes/{{ $themeCase->value }}-{{ $previewThemeMode === 'dark' ? 'dark' : 'light' }}.webp"
+                                    alt="{{ $themeCase->label() }}"
+                                    class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                    loading="lazy"
+                                />
+                            </div>
+
                             <div class="flex items-start justify-between gap-3 mb-2">
                                 <div class="flex items-center gap-2">
                                     <div @class([
-                                        'p-2 rounded-lg',
+                                        'p-1.5 rounded-lg',
                                         'bg-primary-500 text-white shadow-sm' => $isSelected,
                                         'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' => ! $isSelected,
                                     ])>
-                                        <x-filament::icon :icon="$themeCase->icon()" class="h-5 w-5" />
+                                        <x-filament::icon :icon="$themeCase->icon()" class="h-4 w-4" />
                                     </div>
                                     <span class="font-bold text-sm text-gray-900 dark:text-white">
                                         {{ $themeCase->label() }}
@@ -477,6 +487,29 @@
                         >
                             <x-filament::icon icon="heroicon-o-device-phone-mobile" class="h-4 w-4" />
                         </button>
+
+                        <div class="h-4 w-px bg-gray-200 dark:bg-gray-700 mx-1"></div>
+
+                        {{-- Light / Dark Mode Toggle for Preview --}}
+                        <button
+                            type="button"
+                            wire:click="$set('previewThemeMode', '{{ $previewThemeMode === 'dark' ? 'light' : 'dark' }}')"
+                            @class([
+                                'px-2 py-1 rounded-md transition flex items-center gap-1.5 text-xs font-semibold',
+                                'bg-gray-900 text-amber-400 dark:bg-gray-800 dark:text-amber-300 ring-1 ring-amber-500/30' => $previewThemeMode === 'dark',
+                                'bg-gray-100 text-gray-700 hover:text-gray-900 dark:bg-gray-800 dark:text-gray-300' => $previewThemeMode !== 'dark',
+                            ])
+                            title="{{ $previewThemeMode === 'dark' ? __('login_appearance.actions.mode_light') : __('login_appearance.actions.mode_dark') }}"
+                        >
+                            @if ($previewThemeMode === 'dark')
+                                <x-filament::icon icon="heroicon-o-moon" class="h-4 w-4 text-amber-400" />
+                                <span>Dark</span>
+                            @else
+                                <x-filament::icon icon="heroicon-o-sun" class="h-4 w-4 text-amber-500" />
+                                <span>Light</span>
+                            @endif
+                        </button>
+
                         <a
                             href="{{ $this->getPreviewUrl() }}"
                             target="_blank"
@@ -498,7 +531,7 @@
                         ])
                     >
                         <iframe
-                            wire:key="preview-iframe-{{ $theme }}-{{ md5(json_encode($options)) }}"
+                            wire:key="preview-iframe-{{ $theme }}-{{ $previewThemeMode }}-{{ $previewDevice }}-{{ md5(json_encode($options)) }}"
                             src="{{ $this->getPreviewUrl() }}"
                             class="w-full h-full border-0 select-none"
                         ></iframe>

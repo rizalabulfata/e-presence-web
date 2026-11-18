@@ -103,6 +103,9 @@ return [
         'open_tab' => 'Open Full Tab',
         'device_desktop' => 'Desktop View',
         'device_mobile' => 'Mobile View',
+        'mode_light' => 'Switch to Light Mode',
+        'mode_dark' => 'Switch to Dark Mode',
+        'toggle_dark_mode' => 'Toggle Dark / Light Mode',
     ],
 
     'preview' => [
