@@ -39,7 +39,7 @@ class SemestersRelationManager extends RelationManager
                 TextInput::make('order')
                     ->label('Urutan')
                     ->numeric()
-                    ->default(1)
+                    ->default(fn () => (Semester::where('academic_year_id', $academicYear->id)->max('order') ?? 0) + 1)
                     ->required()
                     ->unique(
                         table: Semester::class,
@@ -53,13 +53,19 @@ class SemestersRelationManager extends RelationManager
                 DatePicker::make('start_date')
                     ->label('Tanggal Mulai')
                     ->required()
+                    ->minDate(fn () => $academicYear->start_date)
+                    ->maxDate(fn () => $academicYear->end_date)
                     ->live(),
                 DatePicker::make('end_date')
                     ->label('Tanggal Selesai')
                     ->required()
+                    ->default(fn () => $academicYear->end_date)
+                    ->minDate(fn (callable $get) => $get('start_date') ?: $academicYear->start_date)
+                    ->maxDate(fn () => $academicYear->end_date)
                     ->afterOrEqual('start_date')
                     ->validationMessages([
                         'after_or_equal' => 'Tanggal selesai semester harus sama atau setelah tanggal mulai.',
+                        'before_or_equal' => 'Tanggal selesai semester tidak boleh melebihi tanggal selesai tahun ajaran.',
                     ])
                     ->rules([
                         fn (callable $get, ?Semester $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record, $academicYear) {
