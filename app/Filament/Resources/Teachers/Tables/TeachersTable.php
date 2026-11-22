@@ -6,6 +6,7 @@ use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Card\Enums\CardChannel;
 use App\Domain\Card\Enums\IdentifierStatus;
 use App\Domain\Card\Services\CardService;
+use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Models\User;
@@ -52,14 +53,54 @@ class TeachersTable
                     ->weight('bold'),
                 TextColumn::make('activeCard.card_number')
                     ->label('No. Kartu RFID')
+                    ->state(function (Person $record): ?string {
+                        $card = $record->activeCard;
+                        if (! $card) {
+                            return null;
+                        }
+
+                        return ! empty($card->card_number)
+                            ? $card->card_number
+                            : (! empty($card->raw_preview) ? "UID: {$card->raw_preview}" : 'Tanpa No. Fisik');
+                    })
+                    ->description(function (Person $record): ?string {
+                        $card = $record->activeCard;
+                        if ($card && ! empty($card->card_number) && ! empty($card->raw_preview)) {
+                            return "UID: {$card->raw_preview}";
+                        }
+
+                        return null;
+                    })
                     ->placeholder('Belum ada kartu')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->whereHas('activeCard', function (Builder $q) use ($search) {
+                            $q->where('card_number', 'like', "%{$search}%")
+                                ->orWhere('raw_preview', 'like', "%{$search}%");
+                        });
+                    })
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        return $query->orderBy(
+                            Identifier::selectRaw('COALESCE(card_number, raw_preview)')
+                                ->whereColumn('person_id', 'persons.id')
+                                ->where('type', 'rfid_card')
+                                ->where('status', 'active')
+                                ->whereNull('deleted_at')
+                                ->limit(1),
+                            $direction
+                        );
+                    }),
                 TextColumn::make('activeCard.status')
                     ->label('Status Kartu')
                     ->badge()
-                    ->formatStateUsing(fn ($state) => $state ? (IdentifierStatus::tryFrom($state)?->label() ?? $state) : 'Tanpa Kartu')
-                    ->color(fn ($state) => $state ? (IdentifierStatus::tryFrom($state)?->color() ?? 'gray') : 'danger'),
+                    ->state(fn (Person $record): string => $record->activeCard?->status ?? 'none')
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'none' => 'Tanpa Kartu',
+                        default => IdentifierStatus::tryFrom($state)?->label() ?? ucfirst($state),
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'none' => 'gray',
+                        default => IdentifierStatus::tryFrom($state)?->color() ?? 'gray',
+                    }),
                 TextColumn::make('type')
                     ->label('Posisi')
                     ->badge()

@@ -8,6 +8,7 @@ use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Authorization\Services\PrivilegeEscalationGuard;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Users\UserResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -17,6 +18,8 @@ use Spatie\Permission\Models\Role;
 
 class EditUser extends EditRecord
 {
+    use HasBackNavigation;
+
     protected static string $resource = UserResource::class;
 
     public function mount(int|string $record): void
@@ -32,6 +35,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->getBackNavigationHeaderActions(),
             DeleteAction::make()
                 ->hidden(fn (): bool => ! auth()->user()?->isSuperAdmin() && $this->record->getHighestRoleOrder() < auth()->user()?->getHighestRoleOrder()),
         ];

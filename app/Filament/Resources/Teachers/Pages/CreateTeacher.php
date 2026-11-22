@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teachers\Pages;
 
 use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Teachers\TeacherResource;
 use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
@@ -14,12 +15,21 @@ use Illuminate\Support\Str;
 
 class CreateTeacher extends CreateRecord
 {
+    use HasBackNavigation;
+
     protected static string $resource = TeacherResource::class;
 
     /**
      * @var array<string, mixed>
      */
     protected array $userData = [];
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ...$this->getBackNavigationHeaderActions(),
+        ];
+    }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {

@@ -141,7 +141,8 @@ class CardService
         string $reason,
         ?string $newCardNumber = null,
         CardChannel $channel = CardChannel::Admin,
-        ?User $actor = null
+        ?User $actor = null,
+        ?IdentifierStatus $newOldStatus = null
     ): Identifier {
         $actor ??= auth()->user();
         $schoolId = $oldIdentifier->school_id;
@@ -168,21 +169,23 @@ class CardService
             );
         }
 
-        return DB::transaction(function () use ($oldIdentifier, $newHashData, $reason, $newCardNumber, $channel, $actor, $schoolId, $person) {
+        return DB::transaction(function () use ($oldIdentifier, $newHashData, $reason, $newCardNumber, $channel, $actor, $schoolId, $person, $newOldStatus) {
             // 1. Inactivate old card (CRD-R3)
             $oldStatus = $oldIdentifier->status;
-            $newOldStatus = strtolower($reason) === 'stolen'
-                ? IdentifierStatus::Blocked->value
-                : IdentifierStatus::Replaced->value;
+            $resolvedOldStatus = $newOldStatus?->value ?? (
+                strtolower($reason) === 'stolen'
+                    ? IdentifierStatus::Blocked->value
+                    : IdentifierStatus::Replaced->value
+            );
 
             $oldIdentifier->update([
-                'status' => $newOldStatus,
+                'status' => $resolvedOldStatus,
                 'status_reason' => $reason,
                 'status_changed_at' => now(),
                 'status_changed_by' => $actor?->id,
             ]);
 
-            $this->recordHistory($oldIdentifier, $oldStatus, $newOldStatus, $reason, $channel, $actor);
+            $this->recordHistory($oldIdentifier, $oldStatus, $resolvedOldStatus, $reason, $channel, $actor);
             $this->publishSyncChange($oldIdentifier, 'updated');
 
             // 2. Create new active card
@@ -214,7 +217,7 @@ class CardService
 
             $this->auditLogger->log('card.replaced', $newIdentifier, [
                 'old_identifier_id' => $oldIdentifier->id,
-                'old_status' => $newOldStatus,
+                'old_status' => $resolvedOldStatus,
             ], [
                 'new_identifier_id' => $newIdentifier->id,
                 'reason' => $reason,

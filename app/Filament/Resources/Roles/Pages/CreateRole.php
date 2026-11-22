@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Roles\Pages;
 
 use App\Domain\Authorization\Services\PrivilegeEscalationGuard;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Roles\RoleResource;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Resources\Pages\CreateRecord;
@@ -15,9 +16,18 @@ use Override;
 
 class CreateRole extends CreateRecord
 {
+    use HasBackNavigation;
+
     public Collection $permissions;
 
     protected static string $resource = RoleResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ...$this->getBackNavigationHeaderActions(),
+        ];
+    }
 
     #[Override]
     protected function mutateFormDataBeforeCreate(array $data): array

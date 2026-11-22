@@ -8,6 +8,7 @@ use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Authorization\Services\PrivilegeEscalationGuard;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Users\UserResource;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Arr;
@@ -16,7 +17,16 @@ use Spatie\Permission\Models\Role;
 
 class CreateUser extends CreateRecord
 {
+    use HasBackNavigation;
+
     protected static string $resource = UserResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ...$this->getBackNavigationHeaderActions(),
+        ];
+    }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {

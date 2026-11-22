@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teachers\Pages;
 
 use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Teachers\TeacherResource;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
@@ -15,6 +16,8 @@ use Illuminate\Support\Str;
 
 class EditTeacher extends EditRecord
 {
+    use HasBackNavigation;
+
     protected static string $resource = TeacherResource::class;
 
     /**
@@ -25,6 +28,7 @@ class EditTeacher extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->getBackNavigationHeaderActions(),
             DeleteAction::make(),
         ];
     }

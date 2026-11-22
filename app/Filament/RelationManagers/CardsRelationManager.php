@@ -21,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CardsRelationManager extends RelationManager
 {
@@ -43,9 +44,24 @@ class CardsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('card_number')
                     ->label('Nomor Kartu')
+                    ->state(fn (Identifier $record): string => ! empty($record->card_number)
+                        ? $record->card_number
+                        : (! empty($record->raw_preview) ? "UID: {$record->raw_preview}" : 'Tanpa Nomor')
+                    )
+                    ->description(fn (Identifier $record): ?string => (! empty($record->card_number) && ! empty($record->raw_preview))
+                        ? "UID: {$record->raw_preview}"
+                        : null
+                    )
                     ->placeholder('Tanpa Nomor')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->where(function (Builder $q) use ($search) {
+                            $q->where('card_number', 'like', "%{$search}%")
+                                ->orWhere('raw_preview', 'like', "%{$search}%");
+                        });
+                    })
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        return $query->orderByRaw("COALESCE(card_number, raw_preview) {$direction}");
+                    }),
 
                 TextColumn::make('status')
                     ->label('Status')
@@ -177,13 +193,13 @@ class CardsRelationManager extends RelationManager
                             $newOldStatus = IdentifierStatus::from($data['new_old_status']);
 
                             $cardService->replace(
-                                $record,
-                                $data['raw_uid'],
-                                $data['reason'],
-                                ! empty($data['card_number']) ? $data['card_number'] : null,
-                                $newOldStatus,
-                                CardChannel::Admin,
-                                auth()->user()
+                                oldIdentifier: $record,
+                                newRawUid: $data['raw_uid'],
+                                reason: $data['reason'],
+                                newCardNumber: ! empty($data['card_number']) ? $data['card_number'] : null,
+                                channel: CardChannel::Admin,
+                                actor: auth()->user(),
+                                newOldStatus: $newOldStatus,
                             );
 
                             Notification::make()

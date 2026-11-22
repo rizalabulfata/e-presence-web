@@ -79,7 +79,6 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                     ->groupBy('credential_hash')
                     ->orderByDesc('last_seen_at')
             )
-            ->recordKey(fn ($record) => $record->credential_hash)
             ->columns([
                 TextColumn::make('credential_hash')
                     ->label('Hash Kredensial')
@@ -211,7 +210,8 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                 'to_status' => IdentifierStatus::Replaced->value,
                 'reason' => 'Diganti dengan kartu dari antrean unassigned',
                 'channel' => CardChannel::Admin->value,
-                'actor_user_id' => Auth::id(),
+                'actor_type' => 'user',
+                'actor_id' => auth()->id(),
             ]);
         }
 
@@ -221,7 +221,7 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                 'status' => IdentifierStatus::Active->value,
                 'card_number' => $cardNumber ?: $existingIdentifier->card_number,
                 'assigned_at' => now(),
-                'assigned_by_user_id' => Auth::id(),
+                'assigned_by' => auth()->id(),
                 'registration_channel' => CardChannel::Admin->value,
             ]);
             $identifierId = $existingIdentifier->id;
@@ -234,7 +234,7 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                 'card_number' => $cardNumber,
                 'status' => IdentifierStatus::Active->value,
                 'assigned_at' => now(),
-                'assigned_by_user_id' => Auth::id(),
+                'assigned_by' => auth()->id(),
                 'registration_channel' => CardChannel::Admin->value,
             ]);
             $identifierId = $newId->id;
@@ -247,7 +247,8 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
             'to_status' => IdentifierStatus::Active->value,
             'reason' => 'Ditugaskan dari antrean kartu unassigned',
             'channel' => CardChannel::Admin->value,
-            'actor_user_id' => Auth::id(),
+            'actor_type' => 'user',
+            'actor_id' => auth()->id(),
         ]);
 
         AttendanceEvent::withoutSchoolScope()
@@ -257,13 +258,13 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                 'raw_payload->ignored' => true,
             ]);
 
-        SyncChange::record(
-            schoolId: $schoolId,
-            changeType: 'identifier_snapshot_invalidated',
-            entityType: 'identifier',
-            entityId: $identifierId,
-            payload: ['reason' => 'assigned_from_queue', 'credential_hash' => $hash]
-        );
+        SyncChange::create([
+            'school_id' => $schoolId,
+            'entity_type' => 'identifier',
+            'entity_id' => (string) $identifierId,
+            'operation' => 'created',
+            'payload' => ['reason' => 'assigned_from_queue', 'credential_hash' => $hash],
+        ]);
 
         Notification::make()
             ->title('Kartu Berhasil Ditugaskan')

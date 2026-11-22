@@ -2,12 +2,22 @@
 
 namespace App\Filament\Resources\Students\Pages;
 
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Students\StudentResource;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateStudent extends CreateRecord
 {
+    use HasBackNavigation;
+
     protected static string $resource = StudentResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ...$this->getBackNavigationHeaderActions(),
+        ];
+    }
 
     /**
      * @param  array<string, mixed>  $data

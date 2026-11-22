@@ -45,7 +45,7 @@ enum IdentifierStatus: string implements HasColor, HasLabel
             self::Active => 'success',
             self::Suspended => 'warning',
             self::Blocked => 'danger',
-            self::Replaced => 'secondary',
+            self::Replaced => 'gray',
             self::Retired => 'info',
         };
     }

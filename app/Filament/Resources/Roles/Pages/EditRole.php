@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Roles\Pages;
 
 use App\Domain\Audit\Services\AuditLogger;
 use App\Domain\Authorization\Services\PrivilegeEscalationGuard;
+use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Roles\RoleResource;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Database\Seeders\RoleCatalogueSeeder;
@@ -20,6 +21,8 @@ use Spatie\Permission\Models\Permission;
 
 class EditRole extends EditRecord
 {
+    use HasBackNavigation;
+
     public Collection $permissions;
 
     protected static string $resource = RoleResource::class;
@@ -36,9 +39,10 @@ class EditRole extends EditRecord
         }
     }
 
-    protected function getActions(): array
+    protected function getHeaderActions(): array
     {
         return [
+            ...$this->getBackNavigationHeaderActions(),
             Action::make('resetToDefault')
                 ->label('Reset ke Standar')
                 ->icon('heroicon-o-arrow-path')
