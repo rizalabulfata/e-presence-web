@@ -78,7 +78,7 @@ class RoleCatalogueSeeder extends Seeder
         $schoolAdmin->save();
         $schoolAdminPermissions = Permission::where('guard_name', 'web')
             ->where('name', '!=', 'role.manage_system')
-            ->where('name', '!=', 'View:LoginAppearance')
+            ->whereNotIn('name', ['View:LoginAppearance', 'View:IndexLoginAppearance'])
             ->where(function ($q) {
                 $q->where('name', 'not like', '%:School')
                     ->orWhere('name', 'View:SchoolSettings');
@@ -207,7 +207,7 @@ class RoleCatalogueSeeder extends Seeder
                 ->toArray(),
             RoleEnum::SchoolAdmin->value => Permission::where('guard_name', 'web')
                 ->where('name', '!=', 'role.manage_system')
-                ->where('name', '!=', 'View:LoginAppearance')
+                ->whereNotIn('name', ['View:LoginAppearance', 'View:IndexLoginAppearance'])
                 ->pluck('name')
                 ->toArray(),
             RoleEnum::Staff->value, 'attendance_admin', 'gate_operator', 'operator_presensi', 'operator' => array_unique(array_merge([

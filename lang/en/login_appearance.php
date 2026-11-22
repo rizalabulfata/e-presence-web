@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'navigation_label' => 'Login Appearance',
-    'title' => 'Login Appearance Settings',
-    'subheading' => 'Choose a visual style, layout, and configuration for the administrative login page.',
+    'navigation_label' => 'Index & Login Appearance',
+    'title' => 'Index & Login Appearance Settings',
+    'subheading' => 'Choose a visual style, layout, and appearance configuration for the index landing and login pages.',
 
     'themes' => [
         'classic' => [

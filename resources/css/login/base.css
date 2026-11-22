@@ -51,6 +51,194 @@ html.dark .lp-capslock { color: var(--lp-warn-dark, #fbbf24); }
     backdrop-filter: blur(6px);
 }
 
+/* Index Landing Menu Buttons --------------------------------------------- */
+.lp-index-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    width: 100%;
+}
+
+.lp-index-btn {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1.25rem;
+    text-decoration: none !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    cursor: pointer;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1.5px solid rgba(229, 231, 235, 0.9);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    color: #111827;
+}
+
+html.dark .lp-index-btn {
+    background: rgba(31, 41, 55, 0.9);
+    border-color: rgba(75, 85, 99, 0.6);
+    color: #f9fafb;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+}
+
+.lp-index-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 20px -3px rgba(0, 0, 0, 0.12), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+    border-color: var(--lp-accent, #6366f1);
+}
+
+html.dark .lp-index-btn:hover {
+    box-shadow: 0 12px 20px -3px rgba(0, 0, 0, 0.4);
+    border-color: var(--lp-accent, #818cf8);
+}
+
+.lp-index-btn:active {
+    transform: translateY(-1px);
+}
+
+.lp-index-btn-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+}
+
+.lp-index-btn:hover .lp-index-btn-icon {
+    transform: scale(1.08);
+}
+
+.lp-index-btn-icon svg {
+    width: 1.85rem;
+    height: 1.85rem;
+}
+
+.lp-index-btn-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.lp-index-btn-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+}
+
+.lp-index-btn-desc {
+    font-size: 0.825rem;
+    line-height: 1.4;
+    color: #6b7280;
+}
+
+html.dark .lp-index-btn-desc {
+    color: #9ca3af;
+}
+
+.lp-index-btn-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: rgba(0, 0, 0, 0.04);
+    color: #9ca3af;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+}
+
+html.dark .lp-index-btn-arrow {
+    background: rgba(255, 255, 255, 0.06);
+    color: #9ca3af;
+}
+
+.lp-index-btn:hover .lp-index-btn-arrow {
+    transform: translateX(4px);
+    color: var(--lp-accent, #4f46e5);
+    background: rgba(79, 70, 229, 0.1);
+}
+
+/* Theme-specific button tweaks */
+html[data-login-theme="retro"] .lp-index-btn {
+    font-family: 'Courier Prime', monospace;
+    background: var(--lp-paper, #e8d594);
+    border: 2px solid var(--lp-ink, #1d2f5a);
+    box-shadow: 4px 4px 0 var(--lp-ink, #1d2f5a);
+    color: var(--lp-ink, #1d2f5a);
+    border-radius: 0.5rem;
+}
+
+html[data-login-theme="retro"].dark .lp-index-btn {
+    background: #2a3d34;
+    border-color: #7bb4e3;
+    box-shadow: 4px 4px 0 #7bb4e3;
+    color: #e8d594;
+}
+
+html[data-login-theme="retro"] .lp-index-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--lp-ink, #1d2f5a);
+}
+
+html[data-login-theme="retro"].dark .lp-index-btn:hover {
+    box-shadow: 6px 6px 0 #7bb4e3;
+}
+
+html[data-login-theme="retro"] .lp-index-btn-desc {
+    color: var(--lp-paper-text, #5a4a22);
+}
+
+html[data-login-theme="retro"].dark .lp-index-btn-desc {
+    color: #cbd5e1;
+}
+
+html[data-login-theme="modern"] .lp-index-btn {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06);
+}
+
+html[data-login-theme="modern"].dark .lp-index-btn {
+    background: rgba(15, 23, 42, 0.8);
+    border-color: rgba(51, 65, 85, 0.8);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+html[data-login-theme="modern"] .lp-index-btn:hover {
+    border-color: var(--lp-accent, #b8924a);
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.15);
+}
+
+html[data-login-theme="animated"] .lp-index-btn {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+html[data-login-theme="animated"].dark .lp-index-btn {
+    background: rgba(17, 24, 39, 0.85);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+html[data-login-theme="animated"] .lp-index-btn:hover {
+    border-color: var(--lp-a, #14b8a6);
+    box-shadow: 0 12px 35px -5px rgba(20, 184, 166, 0.25);
+}
+
 /* Footer line shared by all themes ---------------------------------------- */
 .lp-footer {
     position: absolute;

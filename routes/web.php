@@ -1,8 +1,7 @@
 <?php
 
-use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Controllers\IndexController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(HandleInertiaRequests::class)->group(function () {
-    Route::inertia('/', 'welcome')->name('home');
-});
+Route::get('/', IndexController::class)->name('home');
+Route::redirect('/admin/login-appearance', '/admin/index-login-appearance');

@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'navigation_label' => 'Tampilan Halaman Login',
-    'title' => 'Tampilan Halaman Login',
-    'subheading' => 'Pilih gaya visual, tata letak, dan konfigurasi tampilan antarmuka halaman login admin.',
+    'navigation_label' => 'Tampilan Index & Login',
+    'title' => 'Tampilan Halaman Index & Login',
+    'subheading' => 'Pilih gaya visual, tata letak, dan konfigurasi tampilan antarmuka halaman index landing & login aplikasi.',
 
     'themes' => [
         'classic' => [

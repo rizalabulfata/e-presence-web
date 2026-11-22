@@ -9,7 +9,7 @@
                         {{ __('login_appearance.sections.theme_selection') }}
                     </h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                        Pilih gaya visual untuk halaman masuk admin.
+                        Pilih gaya visual untuk halaman index landing dan masuk aplikasi.
                     </p>
                 </div>
 
@@ -460,6 +460,32 @@
                         <span class="text-sm font-semibold text-gray-900 dark:text-white">
                             {{ __('login_appearance.sections.preview') }}
                         </span>
+
+                        {{-- Page Target Switcher: Index vs Login --}}
+                        <div class="ml-2 flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-0.5 rounded-lg border border-gray-200 dark:border-gray-700">
+                            <button
+                                type="button"
+                                wire:click="$set('previewTarget', 'index')"
+                                @class([
+                                    'px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer',
+                                    'bg-white text-primary-600 shadow-sm dark:bg-gray-700 dark:text-primary-300' => ($previewTarget ?? 'index') === 'index',
+                                    'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => ($previewTarget ?? 'index') !== 'index',
+                                ])
+                            >
+                                Halaman Index
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="$set('previewTarget', 'login')"
+                                @class([
+                                    'px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer',
+                                    'bg-white text-primary-600 shadow-sm dark:bg-gray-700 dark:text-primary-300' => ($previewTarget ?? 'index') === 'login',
+                                    'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => ($previewTarget ?? 'index') !== 'login',
+                                ])
+                            >
+                                Halaman Login
+                            </button>
+                        </div>
                     </div>
 
                     <div class="flex items-center gap-1.5">
@@ -531,7 +557,7 @@
                         ])
                     >
                         <iframe
-                            wire:key="preview-iframe-{{ $theme }}-{{ $previewThemeMode }}-{{ $previewDevice }}-{{ md5(json_encode($options)) }}"
+                            wire:key="preview-iframe-{{ $theme }}-{{ $previewTarget ?? 'index' }}-{{ $previewThemeMode }}-{{ $previewDevice }}-{{ md5(json_encode($options)) }}"
                             src="{{ $this->getPreviewUrl() }}"
                             class="w-full h-full border-0 select-none"
                         ></iframe>
