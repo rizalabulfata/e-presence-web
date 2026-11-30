@@ -55,6 +55,10 @@ class AttendanceDayProjector
             $day->out_time = $event->scanned_at;
             $day->last_out_event_id = $event->id;
             $day->early_departure_minutes = $evaluation->earlyDepartureMinutes;
+
+            if (! empty($event->raw_payload['operator_notes'])) {
+                $day->notes = $event->raw_payload['operator_notes'];
+            }
         }
 
         $day->save();

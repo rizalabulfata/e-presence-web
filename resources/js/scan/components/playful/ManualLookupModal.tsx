@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../db';
+import { SCAN_CONTENT } from '../../scan-content';
 import type { PersonRecord } from '../../types';
 import { ModalShell, Icon, ICON } from './cartoon';
 
@@ -68,8 +69,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
 
     return (
         <ModalShell
-            title="Pencarian Siswa Manual (Offline)"
-            subtitle="Cari berdasarkan Nama, NIS/NIP, atau Kelas"
+            title={SCAN_CONTENT.lookupModal.title}
+            subtitle={SCAN_CONTENT.lookupModal.subtitle}
             icon={<Icon d={ICON.search} />}
             accent="var(--grape)"
             onClose={onClose}
@@ -81,7 +82,7 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Ketik nama atau nomor induk..."
-                    aria-label="Cari siswa"
+                    aria-label={SCAN_CONTENT.lookupModal.searchAriaLabel}
                     className="sc-field pl-11"
                 />
                 <Icon d={ICON.search} className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -103,7 +104,7 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                                         className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full"
                                         style={{ background: 'var(--sky)', border: '2px solid var(--ink)' }}
                                     >
-                                        {person.class_group_name ?? person.type}
+                                        {person.class_group_name ?? (person.type === 'teacher' ? 'Guru' : person.type === 'staff' ? 'Staf' : person.type)}
                                     </span>
                                 </div>
                                 <p className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
@@ -136,8 +137,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                 {results.length === 0 && !isSearching && (
                     <li className="text-center py-10 text-sm font-bold" style={{ color: 'var(--muted)' }}>
                         {searchQuery.trim()
-                            ? `Tidak ditemukan siswa dengan kata kunci "${searchQuery}".`
-                            : 'Belum ada data siswa di perangkat ini.'}
+                            ? SCAN_CONTENT.lookupModal.emptySearch(searchQuery)
+                            : SCAN_CONTENT.lookupModal.emptyData}
                     </li>
                 )}
             </ul>

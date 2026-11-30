@@ -31,6 +31,11 @@ class AttendanceReport extends Page
 
     protected static ?string $title = 'Laporan & Rekapitulasi Presensi';
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public function getSubheading(): ?string
     {
         return 'Pantau rekapitulasi kehadiran siswa dan staf, daftar ketidakhadiran, log presensi harian, dan analisis tingkat kehadiran per kelas.';

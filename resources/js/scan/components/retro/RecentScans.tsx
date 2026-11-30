@@ -1,5 +1,6 @@
 import React from 'react';
 import type { OutboxRecord, PersonRecord } from '../../types';
+import { formatIndonesianTime } from '../../scan-content';
 
 interface RecentItem {
     outbox: OutboxRecord;
@@ -8,6 +9,7 @@ interface RecentItem {
 
 interface RecentScansProps {
     items: RecentItem[];
+    timezone?: string;
 }
 
 const AVATAR_COLORS = ['#E3A82B', '#7FB3CC', '#D6796C', '#86C27E', '#C9B6E4', '#EA9A5E'];
@@ -54,7 +56,7 @@ function Tear() {
     );
 }
 
-export function RecentScans({ items }: RecentScansProps) {
+export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansProps) {
     if (items.length === 0) {
         return (
             <div style={receiptStyle} className="p-8 text-center space-y-2">
@@ -77,8 +79,7 @@ export function RecentScans({ items }: RecentScansProps) {
 
             <ul className="max-h-[360px] overflow-y-auto">
                 {items.map((item, index) => {
-                    const time =
-                        item.outbox.device_timestamp.split('T')[1]?.substring(0, 8) ?? item.outbox.device_timestamp;
+                    const time = formatIndonesianTime(item.outbox.device_timestamp, undefined, false, timezone);
                     const name = item.person?.name;
                     const initials = name
                         ? name

@@ -1,10 +1,12 @@
 import React from 'react';
 import type { EvaluationResult } from '../../types';
 import { Icon } from './retro';
+import { formatIndonesianTime } from '../../scan-content';
 
 interface ResultCardProps {
     result: EvaluationResult | null;
     onRegisterCard?: (rawUid?: string) => void;
+    timezone?: string;
 }
 
 interface StatusUi {
@@ -67,7 +69,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     );
 }
 
-export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
+export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }: ResultCardProps) {
     if (!result) {
         return (
             <div className="rt-card flex flex-col items-center justify-center p-10 text-center min-h-[420px] gap-5">
@@ -192,7 +194,7 @@ export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
                         </Field>
                     )}
                     <Field label="Tercatat">
-                        <span className="rt-mono">{timestamp} WIB</span>
+                        <span className="rt-mono">{formatIndonesianTime(timestamp, undefined, true, timezone)}</span>
                     </Field>
                 </dl>
 

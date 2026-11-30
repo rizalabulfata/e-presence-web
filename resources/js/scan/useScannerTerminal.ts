@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { db, getMeta, requestPersistentStorageInfo } from './db';
+import { db, getMeta, setMeta, requestPersistentStorageInfo } from './db';
 import { computeClientHmac } from './crypto';
-import { evaluateScan, evaluateManualMark } from './rule-engine';
+import { evaluateScan, evaluateManualMark, commitEarlyCheckout } from './rule-engine';
 import { syncService } from './sync-service';
 import { useRfidWedgeScanner } from './scanner-hook';
-import type { EvaluationResult, OutboxRecord, PersonRecord, SchoolInfo } from './types';
+import type { EvaluationResult, OutboxRecord, PendingCheckoutData, PersonRecord, SchoolInfo } from './types';
 
 export interface ScannerTerminalState {
     schoolInfo: SchoolInfo | null;
@@ -23,6 +23,13 @@ export interface ScannerTerminalState {
     isRegisterModalOpen: boolean;
     registerRawUid: string | null;
     pendingManualPerson: PersonRecord | null;
+    isEarlyModalOpen: boolean;
+    earlyPerson: PersonRecord | null;
+    earlyMinutes: number;
+    earlyCheckoutStart: string | null;
+    setIsEarlyModalOpen: (open: boolean) => void;
+    submitEarlyReason: (reason: string, customNotes?: string) => Promise<void>;
+    cancelEarlyCheckout: () => void;
     setIsPairingOpen: (open: boolean) => void;
     setIsPinModalOpen: (open: boolean) => void;
     setIsLookupModalOpen: (open: boolean) => void;
@@ -45,8 +52,21 @@ export interface ScannerTerminalState {
 
 const ACTIVITY_THROTTLE_MS = 2500;
 
-export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): ScannerTerminalState {
-    const [schoolInfo, setSchoolInfo] = useState<SchoolInfo | null>(null);
+export function useScannerTerminal(
+    appName: string = 'SchoolAbsen Scanner',
+    initialTimezone?: string
+): ScannerTerminalState {
+    const [schoolInfo, setSchoolInfo] = useState<SchoolInfo | null>(() => {
+        if (initialTimezone) {
+            return {
+                id: 0,
+                name: appName,
+                code: '',
+                timezone: initialTimezone,
+            };
+        }
+        return null;
+    });
     const [currentResult, setCurrentResult] = useState<EvaluationResult | null>(null);
     const [recentScans, setRecentScans] = useState<{ outbox: OutboxRecord; person?: PersonRecord }[]>([]);
     const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -65,8 +85,17 @@ export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): Sca
     const [registerRawUid, setRegisterRawUid] = useState<string | null>(null);
     const [pendingManualPerson, setPendingManualPerson] = useState<PersonRecord | null>(null);
 
+    // Early Departure Modal (Mandatory reason before committing checkout)
+    const [isEarlyModalOpen, setIsEarlyModalOpen] = useState(false);
+    const [earlyPerson, setEarlyPerson] = useState<PersonRecord | null>(null);
+    const [earlyMinutes, setEarlyMinutes] = useState(0);
+    const [earlyCheckoutStart, setEarlyCheckoutStart] = useState<string | null>(null);
+    const [pendingEarlyCheckout, setPendingEarlyCheckout] = useState<PendingCheckoutData | null>(null);
+
     const lockTimerRef = useRef<NodeJS.Timeout | null>(null);
     const lastActivityRef = useRef<number>(0);
+    const isProcessingScanRef = useRef<boolean>(false);
+    const recentUidTimestampsRef = useRef<Map<string, number>>(new Map());
 
     // Inactivity lock handler (default: 5 minutes)
     const resetInactivityTimer = useCallback(async () => {
@@ -91,7 +120,18 @@ export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): Sca
 
         const info = await getMeta<SchoolInfo>('school_info');
         if (info) {
+            if (initialTimezone && info.timezone !== initialTimezone) {
+                info.timezone = initialTimezone;
+                await setMeta('school_info', info);
+            }
             setSchoolInfo(info);
+        } else if (initialTimezone) {
+            setSchoolInfo({
+                id: 0,
+                name: appName,
+                code: '',
+                timezone: initialTimezone,
+            });
         }
 
         const pending = await db.outbox.where('sync_status').equals('pending').count();
@@ -110,34 +150,68 @@ export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): Sca
             })
         );
         setRecentScans(itemsWithPerson);
-    }, []);
+    }, [initialTimezone, appName]);
 
     // Perform scan evaluation
     const handleScan = useCallback(
         async (rawUid: string) => {
-            if (!rawUid.trim() || isLocked) return;
+            const trimmedUid = rawUid.trim();
+            if (!trimmedUid || isLocked || isProcessingScanRef.current) return;
 
-            resetInactivityTimer();
+            // Guard against rapid physical double-taps (within 2000ms) causing duplicate cards
+            const nowMs = Date.now();
+            const normalizedKey = trimmedUid.toUpperCase();
+            const lastTapMs = recentUidTimestampsRef.current.get(normalizedKey);
+            if (lastTapMs && nowMs - lastTapMs < 2000) {
+                return;
+            }
+            recentUidTimestampsRef.current.set(normalizedKey, nowMs);
 
-            const pepper = (await getMeta<string>('rfid_pepper')) || 'schoolabsen-default-rfid-pepper';
-            const hash = await computeClientHmac(rawUid, pepper);
+            isProcessingScanRef.current = true;
 
-            const result = await evaluateScan(hash, rawUid, scanMode);
-            setCurrentResult(result);
+            try {
+                resetInactivityTimer();
 
-            await reloadState();
+                const pepper = (await getMeta<string>('rfid_pepper')) || 'schoolabsen-default-rfid-pepper';
+                const hash = await computeClientHmac(trimmedUid, pepper);
 
-            // Background trigger sync
-            if (navigator.onLine) {
-                syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+                const result = await evaluateScan(hash, trimmedUid, scanMode);
+
+                if (result.requires_early_reason && result.pending_checkout && result.person) {
+                    setCurrentResult(null);
+                    setEarlyPerson(result.person);
+                    setEarlyMinutes(result.early_minutes ?? 0);
+                    setEarlyCheckoutStart(result.checkout_start ?? '14:00:00');
+                    setPendingEarlyCheckout(result.pending_checkout);
+                    setIsEarlyModalOpen(true);
+                    return;
+                }
+
+                setCurrentResult(result);
+
+                await reloadState();
+
+                // Background trigger sync
+                if (navigator.onLine) {
+                    syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+                }
+            } finally {
+                isProcessingScanRef.current = false;
             }
         },
         [reloadState, scanMode, isLocked, resetInactivityTimer]
     );
 
-    // Attach RFID Wedge Scanner listener
+    // Attach RFID Wedge Scanner listener (disabled when locked or modal active so keyboard input isn't swallowed)
     useRfidWedgeScanner({
         onScan: handleScan,
+        disabled:
+            isLocked ||
+            isPinModalOpen ||
+            isEarlyModalOpen ||
+            isLookupModalOpen ||
+            isRegisterModalOpen ||
+            isPairingOpen,
     });
 
     // Lifecycle: auto sync, storage persistence request, online listener
@@ -202,8 +276,19 @@ export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): Sca
 
     const executeManualMark = async (person: PersonRecord) => {
         const result = await evaluateManualMark(person, scanMode);
-        setCurrentResult(result);
         setPendingManualPerson(null);
+
+        if (result.requires_early_reason && result.pending_checkout && result.person) {
+            setCurrentResult(null);
+            setEarlyPerson(result.person);
+            setEarlyMinutes(result.early_minutes ?? 0);
+            setEarlyCheckoutStart(result.checkout_start ?? '14:00:00');
+            setPendingEarlyCheckout(result.pending_checkout);
+            setIsEarlyModalOpen(true);
+            return;
+        }
+
+        setCurrentResult(result);
         await reloadState();
 
         if (navigator.onLine) {
@@ -232,6 +317,43 @@ export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): Sca
         setIsRegisterModalOpen(true);
     };
 
+    const submitEarlyReason = useCallback(
+        async (reason: string, customNotes?: string) => {
+            const cleanReason = reason.trim();
+            if (!cleanReason || !pendingEarlyCheckout || !earlyPerson) {
+                return;
+            }
+
+            const notes = `Pulang Lebih Awal: ${cleanReason}${customNotes ? ' (' + customNotes + ')' : ''}`;
+            const committedResult = await commitEarlyCheckout(
+                earlyPerson,
+                pendingEarlyCheckout,
+                earlyMinutes,
+                earlyCheckoutStart ?? '14:00:00',
+                notes
+            );
+
+            setCurrentResult(committedResult);
+            setIsEarlyModalOpen(false);
+            setPendingEarlyCheckout(null);
+            setEarlyPerson(null);
+
+            await reloadState();
+
+            if (navigator.onLine) {
+                syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+            }
+        },
+        [pendingEarlyCheckout, earlyPerson, earlyMinutes, earlyCheckoutStart, reloadState]
+    );
+
+    const cancelEarlyCheckout = useCallback(() => {
+        setIsEarlyModalOpen(false);
+        setPendingEarlyCheckout(null);
+        setEarlyPerson(null);
+        setCurrentResult(null);
+    }, []);
+
     return {
         schoolInfo,
         currentResult,
@@ -249,6 +371,13 @@ export function useScannerTerminal(appName: string = 'SchoolAbsen Scanner'): Sca
         isRegisterModalOpen,
         registerRawUid,
         pendingManualPerson,
+        isEarlyModalOpen,
+        earlyPerson,
+        earlyMinutes,
+        earlyCheckoutStart,
+        setIsEarlyModalOpen,
+        submitEarlyReason,
+        cancelEarlyCheckout,
         setIsPairingOpen,
         setIsPinModalOpen,
         setIsLookupModalOpen,

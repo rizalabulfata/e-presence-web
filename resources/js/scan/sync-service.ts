@@ -1,4 +1,5 @@
 import { db, getMeta, setMeta } from './db';
+import { getLocalIsoDate, getLocalTimeString } from './rule-engine';
 import type { OutboxRecord, SchoolInfo } from './types';
 
 export class ScannerSyncService {
@@ -114,17 +115,34 @@ export class ScannerSyncService {
             const data = await res.json();
 
             await db.transaction('rw', [db.persons, db.identifiers, db.schedules, db.calendar, db.attendance_today, db.meta], async () => {
-                // Clear existing snapshot tables
+                // Clear existing snapshot tables (including attendance_today so stale previous-day records are purged)
                 await db.persons.clear();
                 await db.identifiers.clear();
                 await db.schedules.clear();
                 await db.calendar.clear();
+                await db.attendance_today.clear();
 
                 // Bulk insert downloaded records
                 if (data.persons?.length) await db.persons.bulkPut(data.persons);
                 if (data.identifiers?.length) await db.identifiers.bulkPut(data.identifiers);
                 if (data.schedules?.length) await db.schedules.bulkPut(data.schedules);
                 if (data.calendar?.length) await db.calendar.bulkPut(data.calendar);
+
+                const schoolTz = data.school?.timezone || 'Asia/Jakarta';
+                const todayDateStr = data.server_time
+                    ? getLocalIsoDate(new Date(data.server_time), schoolTz)
+                    : getLocalIsoDate(new Date(), schoolTz);
+
+                const parseTimeToSchoolTz = (val?: string | null): string | null => {
+                    if (!val) return null;
+                    if (val.includes('T') || (val.includes('-') && val.includes(':'))) {
+                        const d = new Date(val);
+                        if (!isNaN(d.getTime())) {
+                            return getLocalTimeString(d, schoolTz);
+                        }
+                    }
+                    return val.substring(0, 8);
+                };
 
                 // Update today's attendance state
                 if (data.attendance_today) {
@@ -133,11 +151,12 @@ export class ScannerSyncService {
                         const r = row as any;
                         await db.attendance_today.put({
                             person_id: personId,
-                            in_time: r.in_time ? r.in_time.split('T')[1]?.substring(0, 8) ?? r.in_time : null,
-                            out_time: r.out_time ? r.out_time.split('T')[1]?.substring(0, 8) ?? r.out_time : null,
+                            date: todayDateStr,
+                            in_time: parseTimeToSchoolTz(r.in_time),
+                            out_time: parseTimeToSchoolTz(r.out_time),
                             status: r.status ?? 'present',
                             late_minutes: r.late_minutes ?? 0,
-                            last_scanned_at: r.in_time ?? new Date().toISOString(),
+                            last_scanned_at: r.out_time ?? r.in_time ?? new Date().toISOString(),
                         });
                     }
                 }

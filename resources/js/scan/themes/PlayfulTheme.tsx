@@ -3,6 +3,12 @@ import { StatusBar } from '../components/playful/StatusBar';
 import { ResultCard } from '../components/playful/ResultCard';
 import { RecentScans } from '../components/playful/RecentScans';
 import { OperatorPinModal } from '../components/playful/OperatorPinModal';
+import {
+    SCAN_CONTENT,
+    SCAN_MODE_OPTIONS,
+    getGreetingBubble,
+    type ScanModeOption,
+} from '../scan-content';
 import type { ScannerTerminalState } from '../useScannerTerminal';
 import type { EvaluationResult } from '../types';
 
@@ -16,6 +22,9 @@ const ClassCountersModal = lazy(() =>
 );
 const RegistrationModal = lazy(() =>
     import('../components/playful/RegistrationModal').then((m) => ({ default: m.RegistrationModal }))
+);
+const EarlyDepartureModal = lazy(() =>
+    import('../components/playful/EarlyDepartureModal').then((m) => ({ default: m.EarlyDepartureModal }))
 );
 
 const MemoStatusBar = memo(StatusBar);
@@ -231,7 +240,17 @@ const ICON_CHART = 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 0
 const ICON_CARD = 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z';
 const ICON_LOCK = 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z';
 
-export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { terminal: ScannerTerminalState; appName?: string }) {
+export function PlayfulTheme({
+    terminal,
+    appName = 'SchoolAbsen Scanner',
+    content = SCAN_CONTENT,
+    modeOptions = SCAN_MODE_OPTIONS,
+}: {
+    terminal: ScannerTerminalState;
+    appName?: string;
+    content?: typeof SCAN_CONTENT;
+    modeOptions?: ScanModeOption[];
+}) {
     const {
         schoolInfo,
         currentResult,
@@ -249,6 +268,13 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
         isRegisterModalOpen,
         registerRawUid,
         pendingManualPerson,
+        isEarlyModalOpen,
+        earlyPerson,
+        earlyMinutes,
+        earlyCheckoutStart,
+        setIsEarlyModalOpen,
+        submitEarlyReason,
+        cancelEarlyCheckout,
         setIsPairingOpen,
         setIsPinModalOpen,
         setIsLookupModalOpen,
@@ -306,7 +332,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
 
     const status = currentResult?.status as string | undefined;
     const mood: Mood = (status && MOOD_BY_STATUS[status]) || 'idle';
-    const bubbleText = (status && BUBBLE_BY_STATUS[status]) || 'Tempelkan kartumu ke sensor ya!';
+    const bubbleText = getGreetingBubble(currentResult);
 
     return (
         <div className="sc-root relative min-h-screen flex flex-col select-none">
@@ -328,6 +354,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                     <div className="sc-panel max-w-7xl mx-auto">
                         <MemoStatusBar
                             schoolName={schoolInfo?.name ?? appName}
+                            timezone={schoolInfo?.timezone}
                             isOnline={isOnline}
                             pendingCount={pendingCount}
                             onManualSync={handleManualSync}
@@ -348,7 +375,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                 style={{ background: 'var(--grape)' }}
                             >
                                 <Icon d={ICON_SEARCH} />
-                                <span>Cari Siswa Manual</span>
+                                <span>{content.toolbar.manualLookup}</span>
                             </button>
 
                             <button
@@ -358,7 +385,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                 style={{ background: 'var(--sky)' }}
                             >
                                 <Icon d={ICON_CHART} />
-                                <span>Rekap Per Kelas</span>
+                                <span>{content.toolbar.classCounters}</span>
                             </button>
 
                             <button
@@ -368,7 +395,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                 style={{ background: 'var(--mint)' }}
                             >
                                 <Icon d={ICON_CARD} />
-                                <span>Daftar Kartu</span>
+                                <span>{content.toolbar.registerCard}</span>
                             </button>
                         </div>
 
@@ -390,23 +417,23 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                     <section aria-label="Area presensi" className="lg:col-span-8 flex flex-col gap-6">
                         {/* Terminal Mode Switcher */}
                         <div className="sc-sticker p-2.5 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-black uppercase tracking-wider px-2 text-[#574375]">Mode Presensi:</span>
+                            <span className="text-xs font-black uppercase tracking-wider px-2 text-[#574375]">{content.modeSwitcher.label}</span>
                             <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Pilih mode presensi">
-                                {(
-                                    [
-                                        ['auto', 'Otomatis', 'var(--sun)', '⚡'],
-                                        ['entry', 'Masuk', 'var(--mint)', '☀️'],
-                                        ['exit', 'Pulang', 'var(--tang)', '🌙'],
-                                    ] as const
-                                ).map(([mode, label, col, ico]) => {
-                                    const active = scanMode === mode;
+                                {modeOptions.map((opt) => {
+                                    const col =
+                                        opt.id === 'entry'
+                                            ? 'var(--mint)'
+                                            : opt.id === 'exit'
+                                            ? 'var(--tang)'
+                                            : 'var(--sun)';
+                                    const active = scanMode === opt.id;
                                     return (
                                         <button
-                                            key={mode}
+                                            key={opt.id}
                                             type="button"
                                             role="radio"
                                             aria-checked={active}
-                                            onClick={() => setScanMode(mode)}
+                                            onClick={() => setScanMode(opt.id)}
                                             className="sc-btn px-4 py-1.5 text-xs font-black uppercase flex items-center gap-1.5"
                                             style={{
                                                 background: active ? col : '#fff',
@@ -414,8 +441,8 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                                 transform: active ? 'translateY(2px)' : undefined,
                                             }}
                                         >
-                                            <span aria-hidden="true">{ico}</span>
-                                            <span>{label}</span>
+                                            <span aria-hidden="true">{opt.icon}</span>
+                                            <span>{opt.label}</span>
                                         </button>
                                     );
                                 })}
@@ -435,14 +462,14 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                             {bubbleText}
                                         </div>
                                         <h1 className="text-2xl md:text-4xl font-black tracking-tight" style={{ color: 'var(--ink)' }}>
-                                            Selamat Datang!
+                                            {content.idle.title}
                                         </h1>
                                         <p className="mt-1 text-xs md:text-sm font-bold text-[#574375]">
-                                            Dekatkan kartu RFID siswa ke sensor reader untuk mencatat kehadiran.
+                                            {content.idle.subtitle}
                                         </p>
                                         <div className="mt-4 flex items-center gap-2">
                                             <span className="inline-flex w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
-                                            <span className="text-xs font-black uppercase tracking-wider text-emerald-800">Sensor Siap Membaca</span>
+                                            <span className="text-xs font-black uppercase tracking-wider text-emerald-800">{content.idle.sensorReady}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -458,6 +485,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                         <MemoResultCard
                                             result={currentResult}
                                             onRegisterCard={handleRegisterCard}
+                                            timezone={schoolInfo?.timezone}
                                         />
                                     </div>
                                 </div>
@@ -476,7 +504,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                 type="text"
                                 value={manualCardInput}
                                 onChange={(e) => setManualCardInput(e.target.value)}
-                                placeholder="Simulasi scan: ketik UID kartu (cth. A1B2C3D4) lalu tekan Enter..."
+                                placeholder={content.manualInput.placeholder}
                                 className="sc-input flex-1 bg-transparent border-0 px-2 text-xs md:text-sm font-bold text-[#1F1633] placeholder:text-[#8D7B9F] focus:outline-none"
                             />
                             <button
@@ -484,7 +512,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                                 className="sc-btn px-4 py-2 text-xs font-black text-white"
                                 style={{ background: 'var(--grape)' }}
                             >
-                                Tap Kartu
+                                {content.manualInput.submit}
                             </button>
                         </form>
                     </section>
@@ -492,7 +520,7 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                     {/* Right Column: Recent Scans Stream */}
                     <aside aria-label="Riwayat scan terbaru" className="lg:col-span-4">
                         <div className="sc-panel">
-                            <MemoRecentScans items={recentScans} />
+                            <MemoRecentScans items={recentScans} timezone={schoolInfo?.timezone} />
                         </div>
                     </aside>
                 </main>
@@ -532,6 +560,18 @@ export function PlayfulTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { te
                             setRegisterRawUid(null);
                         }}
                         onSuccess={reloadState}
+                    />
+                )}
+
+                {isEarlyModalOpen && (
+                    <EarlyDepartureModal
+                        isOpen={isEarlyModalOpen}
+                        person={earlyPerson}
+                        earlyMinutes={earlyMinutes}
+                        checkoutStart={earlyCheckoutStart ?? '14:00'}
+                        timezone={schoolInfo?.timezone}
+                        onClose={cancelEarlyCheckout}
+                        onSubmit={submitEarlyReason}
                     />
                 )}
             </Suspense>

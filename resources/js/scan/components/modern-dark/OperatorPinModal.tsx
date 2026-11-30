@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { getMeta, setMeta } from '../../db';
+import { usePinKeyboard } from '../../usePinKeyboard';
+import { SCAN_CONTENT } from '../../scan-content';
 
 interface OperatorPinModalProps {
     isOpen: boolean;
@@ -14,13 +16,11 @@ export function OperatorPinModal({
     isLockScreen = false,
     onClose,
     onSuccess,
-    title = 'Verifikasi PIN Operator',
+    title = SCAN_CONTENT.pinModal.defaultTitle,
 }: OperatorPinModalProps) {
     const [pin, setPin] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [isSettingNewPin, setIsSettingNewPin] = useState(false);
-
-    if (!isOpen) return null;
 
     const handleDigit = (digit: string) => {
         if (pin.length < 6) {
@@ -65,6 +65,19 @@ export function OperatorPinModal({
         }
     };
 
+    usePinKeyboard({
+        isOpen,
+        isLockScreen,
+        pinLength: pin.length,
+        onDigit: handleDigit,
+        onBackspace: handleBackspace,
+        onClear: handleClear,
+        onSubmit: handleSubmit,
+        onClose,
+    });
+
+    if (!isOpen) return null;
+
     return (
         <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${isLockScreen ? 'bg-slate-900/90 backdrop-blur-xl' : 'bg-slate-900/70 backdrop-blur-xs'}`}>
             <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-100 space-y-6 text-center animate-in fade-in zoom-in-95 duration-200">
@@ -72,9 +85,9 @@ export function OperatorPinModal({
                     <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl mx-auto flex items-center justify-center">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     </div>
-                    <h2 className="text-lg font-bold text-slate-800">{isLockScreen ? 'Kiosk Terkunci' : title}</h2>
+                    <h2 className="text-lg font-bold text-slate-800">{isLockScreen ? SCAN_CONTENT.pinModal.lockTitle : title}</h2>
                     <p className="text-xs text-slate-500">
-                        {isLockScreen ? 'Masukkan PIN operator untuk membuka layar' : 'Otorisasi diperlukan untuk tindakan ini'}
+                        {isLockScreen ? SCAN_CONTENT.pinModal.lockSubtitle : SCAN_CONTENT.pinModal.defaultSubtitle}
                     </p>
                 </div>
 

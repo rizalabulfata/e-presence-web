@@ -1,10 +1,12 @@
 import React from 'react';
 import type { EvaluationResult } from '../../types';
 import { Icon } from './cartoon';
+import { formatIndonesianTime } from '../../scan-content';
 
 interface ResultCardProps {
     result: EvaluationResult | null;
     onRegisterCard?: (rawUid?: string) => void;
+    timezone?: string;
 }
 
 interface StatusUi {
@@ -66,7 +68,7 @@ const ICON_CLOCK = 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z';
 const ICON_BULB =
     'M9 21h6m-3-18a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z';
 
-export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
+export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }: ResultCardProps) {
     if (!result) {
         return (
             <div className="sc-card flex flex-col items-center justify-center p-10 text-center min-h-[420px] gap-5">
@@ -209,7 +211,7 @@ export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
 
                 <div className="text-xs font-mono font-bold mt-2 flex items-center justify-center md:justify-start gap-1.5" style={{ color: 'var(--muted)' }}>
                     <Icon d={ICON_CLOCK} className="w-4 h-4" />
-                    <span>Tercatat pada {timestamp} WIB</span>
+                    <span>Tercatat {formatIndonesianTime(timestamp, undefined, true, timezone)}</span>
                 </div>
             </div>
         </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../db';
+import { SCAN_CONTENT } from '../../scan-content';
 import type { PersonRecord, AttendanceTodayRecord } from '../../types';
 
 interface ManualLookupModalProps {
@@ -72,8 +73,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
             <div className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[85vh] space-y-4 animate-in fade-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-base font-bold text-slate-900">Pencarian Siswa Manual (Offline)</h2>
-                        <p className="text-xs text-slate-500">Cari berdasarkan Nama, NIS/NIP, atau Kelas</p>
+                        <h2 className="text-base font-bold text-slate-900">{SCAN_CONTENT.lookupModal.title}</h2>
+                        <p className="text-xs text-slate-500">{SCAN_CONTENT.lookupModal.subtitle}</p>
                     </div>
                     <button
                         onClick={onClose}
@@ -114,7 +115,7 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                                     <div className="flex items-center space-x-2">
                                         <span className="text-sm font-bold text-slate-800">{person.name}</span>
                                         <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border">
-                                            {person.class_group_name ?? person.type}
+                                            {person.class_group_name ?? (person.type === 'teacher' ? 'Guru' : person.type === 'staff' ? 'Staf' : person.type)}
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-400">
@@ -142,7 +143,9 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
 
                     {results.length === 0 && !isSearching && (
                         <div className="text-center py-10 text-xs text-slate-400">
-                            Tidak ditemukan siswa dengan kata kunci "{searchQuery}".
+                            {searchQuery.trim()
+                                ? SCAN_CONTENT.lookupModal.emptySearch(searchQuery)
+                                : SCAN_CONTENT.lookupModal.emptyData}
                         </div>
                     )}
                 </div>

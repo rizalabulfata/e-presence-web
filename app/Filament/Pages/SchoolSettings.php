@@ -344,8 +344,8 @@ class SchoolSettings extends Page implements HasForms
         $settings = $school->settings ?? [];
         $settings['reader_profile'] = $state['reader_profile'] ?? 'standard_hex';
         $settings['debounce_minutes'] = (int) ($state['debounce_minutes'] ?? 5);
-        $settings['checkin_cutoff'] = $state['checkin_cutoff'] ?? '11:00';
-        $settings['checkout_cutoff'] = $state['checkout_cutoff'] ?? '19:00';
+        $settings['checkin_cutoff'] = $this->formatTime($state['checkin_cutoff'] ?? null, '11:00:00');
+        $settings['checkout_cutoff'] = $this->formatTime($state['checkout_cutoff'] ?? null, '19:00:00');
         $settings['late_grace_period_minutes'] = (int) ($state['late_grace_period_minutes'] ?? 0);
         $settings['clock_drift_threshold_seconds'] = (int) ($state['clock_drift_threshold_seconds'] ?? 120);
         $settings['card_retire_grace_days'] = (int) ($state['card_retire_grace_days'] ?? 0);
@@ -375,11 +375,11 @@ class SchoolSettings extends Page implements HasForms
                         [
                             'name' => 'Jadwal Reguler '.$item['day_name'],
                             'is_active' => (bool) ($item['is_active'] ?? true),
-                            'checkin_start' => ($item['checkin_start'] ?? '06:00').':00',
-                            'checkin_cutoff' => ($item['checkin_cutoff'] ?? '07:00').':00',
-                            'checkin_end' => ($item['checkin_end'] ?? '12:00').':00',
-                            'checkout_start' => ($item['checkout_start'] ?? '14:00').':00',
-                            'checkout_end' => ($item['checkout_end'] ?? '18:00').':00',
+                            'checkin_start' => $this->formatTime($item['checkin_start'] ?? null, '06:00:00'),
+                            'checkin_cutoff' => $this->formatTime($item['checkin_cutoff'] ?? null, '07:00:00'),
+                            'checkin_end' => $this->formatTime($item['checkin_end'] ?? null, '12:00:00'),
+                            'checkout_start' => $this->formatTime($item['checkout_start'] ?? null, '14:00:00'),
+                            'checkout_end' => $this->formatTime($item['checkout_end'] ?? null, '18:00:00'),
                         ]
                     );
                 }
@@ -390,5 +390,19 @@ class SchoolSettings extends Page implements HasForms
             ->title('Pengaturan sekolah dan aturan presensi harian berhasil diperbarui.')
             ->success()
             ->send();
+    }
+
+    protected function formatTime(?string $time, string $default = '00:00:00'): string
+    {
+        if (blank($time)) {
+            return $default;
+        }
+
+        $parts = explode(':', trim($time));
+        $h = (int) ($parts[0] ?? 0);
+        $m = (int) ($parts[1] ?? 0);
+        $s = (int) ($parts[2] ?? 0);
+
+        return sprintf('%02d:%02d:%02d', $h, $m, $s);
     }
 }

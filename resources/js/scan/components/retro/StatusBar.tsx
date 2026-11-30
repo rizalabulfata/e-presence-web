@@ -4,6 +4,7 @@ import { Icon } from './retro';
 
 interface StatusBarProps {
     schoolName: string;
+    timezone?: string;
     isOnline: boolean;
     pendingCount: number;
     onManualSync: () => void;
@@ -11,12 +12,9 @@ interface StatusBarProps {
     isSyncing?: boolean;
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const DATE_FMT = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-
 // Split-flap clock. It owns the 1-second tick, so the rest of the bar never re-renders with it.
 // Each digit is keyed by its value: only digits that actually change remount and play the flip.
-const FlipClock = memo(function FlipClock() {
+const FlipClock = memo(function FlipClock({ timezone = 'Asia/Jakarta' }: { timezone?: string }) {
     const [now, setNow] = useState(() => new Date());
 
     useEffect(() => {
@@ -24,7 +22,22 @@ const FlipClock = memo(function FlipClock() {
         return () => clearInterval(interval);
     }, []);
 
-    const text = TIME_FMT.format(now);
+    const timeFmt = new Intl.DateTimeFormat('id-ID', {
+        timeZone: timezone,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+    });
+    const dateFmt = new Intl.DateTimeFormat('id-ID', {
+        timeZone: timezone,
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+
+    const text = timeFmt.format(now);
 
     return (
         <div className="hidden md:flex flex-col items-center gap-1.5">
@@ -39,7 +52,7 @@ const FlipClock = memo(function FlipClock() {
                     )
                 )}
             </div>
-            <span className="rt-caps text-[11px] rt-muted">{DATE_FMT.format(now)}</span>
+            <span className="rt-caps text-[11px] rt-muted">{dateFmt.format(now)}</span>
         </div>
     );
 });

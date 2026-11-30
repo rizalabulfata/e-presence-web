@@ -43,6 +43,7 @@ export interface CalendarRecord {
 
 export interface AttendanceTodayRecord {
     person_id: number;
+    date?: string;
     in_time: string | null;
     out_time: string | null;
     status: string;
@@ -85,6 +86,20 @@ export interface MetaRecord {
     value: any;
 }
 
+export interface PendingCheckoutData {
+    event_uuid: string;
+    iso_timestamp: string;
+    time_str: string;
+    credential_hash: string;
+    raw_uid: string | null;
+    scan_mode: 'auto' | 'entry' | 'exit';
+    is_manual?: boolean;
+    person_id?: number;
+    in_time: string | null;
+    day_status: string;
+    late_minutes: number;
+}
+
 export interface EvaluationResult {
     status:
         | 'present'
@@ -103,6 +118,12 @@ export interface EvaluationResult {
     person?: PersonRecord;
     attendance_type?: 'in' | 'out';
     late_minutes?: number;
+    is_early_checkout?: boolean;
+    requires_early_reason?: boolean;
+    early_minutes?: number;
+    checkout_start?: string;
+    outbox_event_uuid?: string;
+    pending_checkout?: PendingCheckoutData;
     timestamp: string;
 }
 

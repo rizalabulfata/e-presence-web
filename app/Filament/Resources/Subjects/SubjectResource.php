@@ -6,6 +6,7 @@ use App\Domain\Academic\Models\Subject;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Filament\Resources\Subjects\Pages\ManageSubjects;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
@@ -66,6 +67,19 @@ class SubjectResource extends Resource
                     ->validationMessages([
                         'unique' => 'Kode mata pelajaran ini sudah digunakan di sekolah Anda.',
                     ]),
+                TextInput::make('unique_code')
+                    ->label('Kode Unik / ID Scan')
+                    ->placeholder('Contoh: abc-def-ghj')
+                    ->helperText('Kode unik format abc-def-ghj untuk akses presensi /scan/{kode}. Dibuat otomatis jika dikosongkan.')
+                    ->maxLength(30)
+                    ->unique(
+                        table: Subject::class,
+                        column: 'unique_code',
+                        ignoreRecord: true,
+                    )
+                    ->validationMessages([
+                        'unique' => 'Kode unik ini sudah digunakan oleh mata pelajaran lain.',
+                    ]),
                 TextInput::make('name')
                     ->label('Nama Mata Pelajaran')
                     ->placeholder('Contoh: Matematika, Ilmu Pengetahuan Alam')
@@ -86,6 +100,14 @@ class SubjectResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+                TextColumn::make('unique_code')
+                    ->label('Kode Scan Mapel')
+                    ->badge()
+                    ->color('primary')
+                    ->copyable()
+                    ->copyMessage('Kode scan berhasil disalin!')
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('name')
                     ->label('Nama Mapel')
                     ->searchable()
@@ -99,6 +121,12 @@ class SubjectResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
+                Action::make('open_scan')
+                    ->label('Buka Scan Presensi')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->url(fn (Subject $record): string => url("/scan/{$record->unique_code}"))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
                 DeleteAction::make(),
             ]);

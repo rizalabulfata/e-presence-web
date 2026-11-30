@@ -19,11 +19,13 @@ use Illuminate\Support\Carbon;
  * @property string $source
  * @property string|null $remarks
  * @property int|null $marked_by_user_id
+ * @property int|null $substitute_teacher_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TimetableSession $session
  * @property-read Person $person
  * @property-read User|null $markedBy
+ * @property-read Person|null $substituteTeacher
  */
 class SessionAttendance extends TenantModel
 {
@@ -55,5 +57,13 @@ class SessionAttendance extends TenantModel
     public function markedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'marked_by_user_id');
+    }
+
+    /**
+     * @return BelongsTo<Person, $this>
+     */
+    public function substituteTeacher(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'substitute_teacher_id');
     }
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { OutboxRecord, PersonRecord } from '../../types';
 import { Icon } from './cartoon';
+import { formatIndonesianTime } from '../../scan-content';
 
 interface RecentItem {
     outbox: OutboxRecord;
@@ -9,6 +10,7 @@ interface RecentItem {
 
 interface RecentScansProps {
     items: RecentItem[];
+    timezone?: string;
 }
 
 const AVATAR_COLORS = ['#FFD23F', '#4CC9F0', '#FF6B9D', '#3DDC97', '#C9BBFF', '#FF8A3D'];
@@ -27,7 +29,7 @@ function syncBadge(status: string): { label: string; bg: string } {
     return { label: 'Lokal', bg: 'var(--sun)' };
 }
 
-export function RecentScans({ items }: RecentScansProps) {
+export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansProps) {
     if (items.length === 0) {
         return (
             <div className="sc-card p-8 text-center space-y-3">
@@ -57,8 +59,7 @@ export function RecentScans({ items }: RecentScansProps) {
             </div>
             <ul className="max-h-[360px] overflow-y-auto">
                 {items.map((item, index) => {
-                    const time =
-                        item.outbox.device_timestamp.split('T')[1]?.substring(0, 8) ?? item.outbox.device_timestamp;
+                    const time = formatIndonesianTime(item.outbox.device_timestamp, undefined, false, timezone);
                     const name = item.person?.name;
                     const initials = name
                         ? name

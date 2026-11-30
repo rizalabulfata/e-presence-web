@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { getMeta, setMeta } from '../../db';
+import { usePinKeyboard } from '../../usePinKeyboard';
+import { SCAN_CONTENT } from '../../scan-content';
 import { ModalShell, Icon, ICON, RoboAbsen } from './retro';
 
 interface OperatorPinModalProps {
@@ -15,13 +17,11 @@ export function OperatorPinModal({
     isLockScreen = false,
     onClose,
     onSuccess,
-    title = 'Verifikasi PIN Operator',
+    title = SCAN_CONTENT.pinModal.defaultTitle,
 }: OperatorPinModalProps) {
     const [pin, setPin] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [shake, setShake] = useState(0);
-
-    if (!isOpen) return null;
 
     const handleDigit = (digit: string) => {
         if (pin.length < 6) {
@@ -68,12 +68,25 @@ export function OperatorPinModal({
         }
     };
 
+    usePinKeyboard({
+        isOpen,
+        isLockScreen,
+        pinLength: pin.length,
+        onDigit: handleDigit,
+        onBackspace: handleBackspace,
+        onClear: handleClear,
+        onSubmit: handleSubmit,
+        onClose,
+    });
+
+    if (!isOpen) return null;
+
     const keyClass = 'rt-btn rt-b-paper h-14 text-2xl flex items-center justify-center';
 
     return (
         <ModalShell
-            title={isLockScreen ? 'Kiosk Terkunci' : title}
-            subtitle={isLockScreen ? 'Masukkan PIN operator untuk membuka layar' : 'Otorisasi diperlukan untuk tindakan ini'}
+            title={isLockScreen ? SCAN_CONTENT.pinModal.lockTitle : title}
+            subtitle={isLockScreen ? SCAN_CONTENT.pinModal.lockSubtitle : SCAN_CONTENT.pinModal.defaultSubtitle}
             icon={<Icon d={ICON.lock} />}
             accent="var(--mustard)"
             maxWidth="max-w-sm"

@@ -3,6 +3,7 @@ import { sound } from '../../audio';
 
 interface StatusBarProps {
     schoolName: string;
+    timezone?: string;
     isOnline: boolean;
     pendingCount: number;
     onManualSync: () => void;
@@ -12,6 +13,7 @@ interface StatusBarProps {
 
 export function StatusBar({
     schoolName,
+    timezone = 'Asia/Jakarta',
     isOnline,
     pendingCount,
     onManualSync,
@@ -23,16 +25,31 @@ export function StatusBar({
     const [isMuted, setIsMuted] = useState(sound.isSoundMuted());
 
     useEffect(() => {
+        const timeFmt = new Intl.DateTimeFormat('id-ID', {
+            timeZone: timezone,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+        });
+        const dateFmt = new Intl.DateTimeFormat('id-ID', {
+            timeZone: timezone,
+            weekday: 'long',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        });
+
         const updateClock = () => {
             const now = new Date();
-            setCurrentTime(now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-            setCurrentDate(now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }));
+            setCurrentTime(timeFmt.format(now));
+            setCurrentDate(dateFmt.format(now));
         };
 
         updateClock();
         const interval = setInterval(updateClock, 1000);
         return () => clearInterval(interval);
-    }, []);
+    }, [timezone]);
 
     const toggleMute = () => {
         const next = !isMuted;

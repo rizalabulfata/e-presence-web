@@ -2,6 +2,7 @@
 
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Tenancy\Models\School;
+use App\Http\Controllers\SubjectScanController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,6 +14,8 @@ Route::get('/', function () {
         'mode' => 'kiosk',
         'deviceStatus' => 'ready',
         'theme' => $school?->getScannerTheme() ?? 'playful',
+        'timezone' => $school?->timezone ?? 'Asia/Jakarta',
+        'schoolName' => $school?->name ?? 'SchoolAbsen',
     ]);
 })->name('index');
 
@@ -28,3 +31,19 @@ Route::get('/sw.js', function () {
         'Service-Worker-Allowed' => '/scan',
     ]);
 })->name('sw');
+
+// Subject-specific attendance scanning (/scan/{code})
+Route::middleware(['web'])->group(function () {
+    Route::get('/{code}', [SubjectScanController::class, 'show'])
+        ->where('code', '[a-z0-9\-]+')
+        ->name('subject');
+    Route::post('/{code}/toggle', [SubjectScanController::class, 'toggleSession'])
+        ->where('code', '[a-z0-9\-]+')
+        ->name('subject.toggle');
+    Route::post('/{code}/tap', [SubjectScanController::class, 'tap'])
+        ->where('code', '[a-z0-9\-]+')
+        ->name('subject.tap');
+    Route::post('/{code}/mark-manual', [SubjectScanController::class, 'markManual'])
+        ->where('code', '[a-z0-9\-]+')
+        ->name('subject.mark-manual');
+});

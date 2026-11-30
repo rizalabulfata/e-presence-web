@@ -4,6 +4,7 @@ import { Icon } from './cartoon';
 
 interface StatusBarProps {
     schoolName: string;
+    timezone?: string;
     isOnline: boolean;
     pendingCount: number;
     onManualSync: () => void;
@@ -11,11 +12,8 @@ interface StatusBarProps {
     isSyncing?: boolean;
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const DATE_FMT = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-
 // The 1-second tick lives in its own component so the rest of the bar never re-renders with it.
-const Clock = memo(function Clock() {
+const Clock = memo(function Clock({ timezone = 'Asia/Jakarta' }: { timezone?: string }) {
     const [now, setNow] = useState(() => new Date());
 
     useEffect(() => {
@@ -23,16 +21,31 @@ const Clock = memo(function Clock() {
         return () => clearInterval(interval);
     }, []);
 
+    const timeFmt = new Intl.DateTimeFormat('id-ID', {
+        timeZone: timezone,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+    });
+    const dateFmt = new Intl.DateTimeFormat('id-ID', {
+        timeZone: timezone,
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+
     return (
         <div className="hidden md:flex flex-col items-center">
             <span
                 className="font-mono text-2xl font-black tracking-wider px-4 py-1 rounded-xl"
                 style={{ background: 'var(--ink)', color: 'var(--sun)' }}
             >
-                {TIME_FMT.format(now)}
+                {timeFmt.format(now)}
             </span>
             <span className="text-xs font-bold mt-1.5" style={{ color: 'var(--muted)' }}>
-                {DATE_FMT.format(now)}
+                {dateFmt.format(now)}
             </span>
         </div>
     );
@@ -51,6 +64,7 @@ const ICON_CAP =
 
 export function StatusBar({
     schoolName,
+    timezone,
     isOnline,
     pendingCount,
     onManualSync,
@@ -83,7 +97,7 @@ export function StatusBar({
                 </div>
             </div>
 
-            <Clock />
+            <Clock timezone={timezone} />
 
             {/* Actions & Connection Status */}
             <div className="flex items-center gap-3">

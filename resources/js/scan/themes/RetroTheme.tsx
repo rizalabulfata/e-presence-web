@@ -5,6 +5,12 @@ import { RecentScans } from '../components/retro/RecentScans';
 import { OperatorPinModal } from '../components/retro/OperatorPinModal';
 import { Icon, ICON, RoboAbsen, StarBurst } from '../components/retro/retro';
 import type { Mood } from '../components/retro/retro';
+import {
+    SCAN_CONTENT,
+    SCAN_MODE_OPTIONS,
+    getGreetingBubble,
+    type ScanModeOption,
+} from '../scan-content';
 import type { ScannerTerminalState } from '../useScannerTerminal';
 
 // Modals lazy-loaded for performance
@@ -17,6 +23,9 @@ const ClassCountersModal = lazy(() =>
 );
 const RegistrationModal = lazy(() =>
     import('../components/retro/RegistrationModal').then((m) => ({ default: m.RegistrationModal }))
+);
+const EarlyDepartureModal = lazy(() =>
+    import('../components/playful/EarlyDepartureModal').then((m) => ({ default: m.EarlyDepartureModal }))
 );
 
 const MemoStatusBar = memo(StatusBar);
@@ -53,7 +62,17 @@ const MODES = [
     { id: 'exit', label: 'Pulang Saja', press: '#8DBBD3' },
 ] as const;
 
-export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { terminal: ScannerTerminalState; appName?: string }) {
+export function RetroTheme({
+    terminal,
+    appName = 'SchoolAbsen Scanner',
+    content = SCAN_CONTENT,
+    modeOptions = SCAN_MODE_OPTIONS,
+}: {
+    terminal: ScannerTerminalState;
+    appName?: string;
+    content?: typeof SCAN_CONTENT;
+    modeOptions?: ScanModeOption[];
+}) {
     const {
         schoolInfo,
         currentResult,
@@ -71,6 +90,13 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
         isRegisterModalOpen,
         registerRawUid,
         pendingManualPerson,
+        isEarlyModalOpen,
+        earlyPerson,
+        earlyMinutes,
+        earlyCheckoutStart,
+        setIsEarlyModalOpen,
+        submitEarlyReason,
+        cancelEarlyCheckout,
         setIsPairingOpen,
         setIsPinModalOpen,
         setIsLookupModalOpen,
@@ -121,7 +147,7 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
 
     const status = currentResult?.status as string | undefined;
     const mood: Mood = (status && MOOD_BY_STATUS[status]) || 'idle';
-    const telegram = (status && TELEGRAM_BY_STATUS[status]) || 'Tempelkan kartu Anda pada sensor.';
+    const telegram = getGreetingBubble(currentResult);
 
     return (
         <div className="rt-root relative min-h-screen flex flex-col select-none">
@@ -136,6 +162,7 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                     <div className="max-w-7xl mx-auto">
                         <MemoStatusBar
                             schoolName={schoolInfo?.name ?? appName}
+                            timezone={schoolInfo?.timezone}
                             isOnline={isOnline}
                             pendingCount={pendingCount}
                             onManualSync={handleManualSync}
@@ -155,7 +182,7 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                                 className="rt-btn rt-b-teal flex items-center gap-2 px-4 py-2 text-xs"
                             >
                                 <Icon d={ICON.search} />
-                                <span>Cari Siswa Manual</span>
+                                <span>{content.toolbar.manualLookup}</span>
                             </button>
 
                             <button
@@ -164,7 +191,7 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                                 className="rt-btn rt-b-blue flex items-center gap-2 px-4 py-2 text-xs"
                             >
                                 <Icon d={ICON.chart} />
-                                <span>Rekap Per Kelas</span>
+                                <span>{content.toolbar.classCounters}</span>
                             </button>
 
                             <button
@@ -173,7 +200,7 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                                 className="rt-btn rt-b-mustard flex items-center gap-2 px-4 py-2 text-xs"
                             >
                                 <Icon d={ICON.card} />
-                                <span>Daftar Kartu</span>
+                                <span>{content.toolbar.registerCard}</span>
                             </button>
                         </div>
 
@@ -210,7 +237,13 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                                 aria-label="Mode terminal"
                                 className="rt-plate flex items-center gap-2 p-2 self-start sm:self-center"
                             >
-                                {MODES.map((m) => {
+                                {modeOptions.map((m) => {
+                                    const pressColor =
+                                        m.id === 'entry'
+                                            ? '#8FC48A'
+                                            : m.id === 'exit'
+                                            ? '#8DBBD3'
+                                            : '#E3A82B';
                                     const active = scanMode === m.id;
                                     return (
                                         <button
@@ -219,7 +252,7 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                                             aria-pressed={active}
                                             onClick={() => setScanMode(m.id)}
                                             className="rt-btn rt-b-paper rt-key flex items-center gap-2 px-3 py-1.5 text-[11px]"
-                                            style={{ '--press': m.press } as React.CSSProperties}
+                                            style={{ '--press': pressColor } as React.CSSProperties}
                                         >
                                             <span
                                                 className="rt-lamp rt-lamp-sm"
@@ -235,7 +268,11 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                         {/* Result ticket: re-keyed so the drop + stamp animations play on every tap */}
                         <div className="relative">
                             <div key={resultTick} className={resultTick > 0 ? 'rt-drop' : ''}>
-                                <MemoResultCard result={currentResult} onRegisterCard={handleRegisterCard} />
+                                <MemoResultCard
+                                    result={currentResult}
+                                    onRegisterCard={handleRegisterCard}
+                                    timezone={schoolInfo?.timezone}
+                                />
                             </div>
                             {status && SUCCESS_STATUSES.has(status) && <StarBurst key={resultTick} />}
                         </div>
@@ -264,21 +301,21 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                                 type="text"
                                 value={manualCardInput}
                                 onChange={(e) => setManualCardInput(e.target.value)}
-                                placeholder="Simulasi UID kartu (misal: A1B2C3D4)"
+                                placeholder={content.manualInput.placeholder}
                                 aria-label="Simulasi UID kartu"
                                 autoComplete="off"
                                 spellCheck={false}
                                 className="rt-input flex-1 min-w-0 rt-mono"
                             />
                             <button type="submit" className="rt-btn rt-b-mustard px-4 py-2 text-xs">
-                                Tap Kartu
+                                {content.manualInput.submit}
                             </button>
                         </form>
                     </div>
 
                     {/* Right Column: Recent Scans receipt */}
                     <aside className="lg:sticky lg:top-6 min-w-0">
-                        <MemoRecentScans items={recentScans} />
+                        <MemoRecentScans items={recentScans} timezone={schoolInfo?.timezone} />
                     </aside>
                 </main>
 
@@ -316,6 +353,18 @@ export function RetroTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { term
                             setRegisterRawUid(null);
                         }}
                         onSuccess={reloadState}
+                    />
+                )}
+
+                {isEarlyModalOpen && (
+                    <EarlyDepartureModal
+                        isOpen={isEarlyModalOpen}
+                        person={earlyPerson}
+                        earlyMinutes={earlyMinutes}
+                        checkoutStart={earlyCheckoutStart ?? '14:00'}
+                        timezone={schoolInfo?.timezone}
+                        onClose={cancelEarlyCheckout}
+                        onSubmit={submitEarlyReason}
                     />
                 )}
             </Suspense>

@@ -1,12 +1,14 @@
 import React from 'react';
 import type { EvaluationResult } from '../../types';
+import { formatIndonesianTime } from '../../scan-content';
 
 interface ResultCardProps {
     result: EvaluationResult | null;
     onRegisterCard?: (rawUid?: string) => void;
+    timezone?: string;
 }
 
-export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
+export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }: ResultCardProps) {
     if (!result) {
         return (
             <div className="flex flex-col items-center justify-center p-12 rounded-3xl border-2 border-dashed border-slate-800 bg-slate-900/30 text-center text-slate-500 min-h-[420px]">
@@ -186,7 +188,7 @@ export function ResultCard({ result, onRegisterCard }: ResultCardProps) {
                     <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Tercatat pada {timestamp} WIB</span>
+                    <span>Tercatat {formatIndonesianTime(timestamp, undefined, true, timezone)}</span>
                 </div>
             </div>
         </div>

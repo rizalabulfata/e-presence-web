@@ -1,5 +1,5 @@
 /* SchoolAbsen Scanner Service Worker - Scope: /scan/ */
-const CACHE_NAME = 'school-absen-scan-v1';
+const CACHE_NAME = 'school-absen-scan-v2';
 const PRECACHE_ASSETS = [
     '/scan/',
     '/scan/manifest.json',
@@ -34,6 +34,24 @@ self.addEventListener('fetch', (event) => {
 
     // Skip non-GET requests (API ingests handled by IndexedDB sync queue)
     if (event.request.method !== 'GET') {
+        return;
+    }
+
+    // Network-first for HTML navigation so updated Vite asset hashes load immediately when online
+    if (event.request.mode === 'navigate') {
+        event.respondWith(
+            fetch(event.request)
+                .then((networkResponse) => {
+                    if (networkResponse && networkResponse.status === 200) {
+                        const responseClone = networkResponse.clone();
+                        caches.open(CACHE_NAME).then((cache) => {
+                            cache.put(event.request, responseClone);
+                        });
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match(event.request).then((res) => res || caches.match('/scan/')))
+        );
         return;
     }
 

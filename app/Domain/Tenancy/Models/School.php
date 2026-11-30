@@ -97,4 +97,22 @@ class School extends Model
         $settings['scanner_theme'] = $theme;
         $this->settings = $settings;
     }
+
+    /**
+     * Get the configured classroom/subject scanner theme ('playful', 'modern_dark', or 'retro').
+     */
+    public function getClassroomScannerTheme(): string
+    {
+        return $this->settings['classroom_scanner_theme'] ?? 'playful';
+    }
+
+    /**
+     * Set the classroom/subject scanner theme for this school.
+     */
+    public function setClassroomScannerTheme(string $theme): void
+    {
+        $settings = $this->settings ?? [];
+        $settings['classroom_scanner_theme'] = $theme;
+        $this->settings = $settings;
+    }
 }

@@ -1,8 +1,9 @@
-import React, { memo, lazy, Suspense } from 'react';
+import React, { memo, lazy, Suspense, useEffect, useRef } from 'react';
 import { StatusBar } from '../components/modern-dark/StatusBar';
 import { ResultCard } from '../components/modern-dark/ResultCard';
 import { RecentScans } from '../components/modern-dark/RecentScans';
 import { OperatorPinModal } from '../components/modern-dark/OperatorPinModal';
+import { SCAN_CONTENT, SCAN_MODE_OPTIONS, type ScanModeOption } from '../scan-content';
 import type { ScannerTerminalState } from '../useScannerTerminal';
 
 // Modals lazy-loaded for performance
@@ -16,12 +17,25 @@ const ClassCountersModal = lazy(() =>
 const RegistrationModal = lazy(() =>
     import('../components/modern-dark/RegistrationModal').then((m) => ({ default: m.RegistrationModal }))
 );
+const EarlyDepartureModal = lazy(() =>
+    import('../components/playful/EarlyDepartureModal').then((m) => ({ default: m.EarlyDepartureModal }))
+);
 
 const MemoStatusBar = memo(StatusBar);
 const MemoResultCard = memo(ResultCard);
 const MemoRecentScans = memo(RecentScans);
 
-export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: { terminal: ScannerTerminalState; appName?: string }) {
+export function ModernDarkTheme({
+    terminal,
+    appName = 'SchoolAbsen Scanner',
+    content = SCAN_CONTENT,
+    modeOptions = SCAN_MODE_OPTIONS,
+}: {
+    terminal: ScannerTerminalState;
+    appName?: string;
+    content?: typeof SCAN_CONTENT;
+    modeOptions?: ScanModeOption[];
+}) {
     const {
         schoolInfo,
         currentResult,
@@ -39,6 +53,13 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
         isRegisterModalOpen,
         registerRawUid,
         pendingManualPerson,
+        isEarlyModalOpen,
+        earlyPerson,
+        earlyMinutes,
+        earlyCheckoutStart,
+        setIsEarlyModalOpen,
+        submitEarlyReason,
+        cancelEarlyCheckout,
         setIsPairingOpen,
         setIsPinModalOpen,
         setIsLookupModalOpen,
@@ -56,13 +77,40 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
         handleRegisterCard,
         reloadState,
         resetInactivityTimer,
+        setCurrentResult,
     } = terminal;
+
+    const dismissTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+    useEffect(() => {
+        if (!currentResult) return;
+
+        if (dismissTimerRef.current) {
+            clearTimeout(dismissTimerRef.current);
+        }
+
+        const dismissAfterMs =
+            currentResult.status === 'present' || currentResult.status === 'checkout'
+                ? 6000
+                : currentResult.status === 'duplicate_ignored'
+                ? 4000
+                : 9000;
+
+        dismissTimerRef.current = setTimeout(() => {
+            setCurrentResult(null);
+        }, dismissAfterMs);
+
+        return () => {
+            if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+        };
+    }, [currentResult, setCurrentResult]);
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans select-none">
             {/* Top Kiosk Status Bar */}
             <MemoStatusBar
                 schoolName={schoolInfo?.name ?? appName}
+                timezone={schoolInfo?.timezone}
                 isOnline={isOnline}
                 pendingCount={pendingCount}
                 onManualSync={handleManualSync}
@@ -82,7 +130,7 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
-                            <span>Cari Siswa Manual</span>
+                            <span>{content.toolbar.manualLookup}</span>
                         </button>
 
                         <button
@@ -93,7 +141,7 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                             </svg>
-                            <span>Rekap Per Kelas</span>
+                            <span>{content.toolbar.classCounters}</span>
                         </button>
 
                         <button
@@ -102,7 +150,7 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 text-xs font-semibold transition"
                         >
                             <span>💳</span>
-                            <span>Daftar Kartu</span>
+                            <span>{content.toolbar.registerCard}</span>
                         </button>
                     </div>
 
@@ -128,20 +176,20 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                 <div className="lg:col-span-2 space-y-6">
                     {/* Scan Mode Switcher */}
                     <div className="flex items-center justify-between p-2 rounded-2xl bg-slate-900/60 border border-slate-800">
-                        <span className="text-xs font-semibold text-slate-400 px-3">Mode Terminal:</span>
+                        <span className="text-xs font-semibold text-slate-400 px-3">{content.modeSwitcher.label}</span>
                         <div className="flex items-center gap-1">
-                            {(['auto', 'entry', 'exit'] as const).map((mode) => (
+                            {modeOptions.map((m) => (
                                 <button
-                                    key={mode}
+                                    key={m.id}
                                     type="button"
-                                    onClick={() => setScanMode(mode)}
+                                    onClick={() => setScanMode(m.id)}
                                     className={`px-4 py-1.5 rounded-xl text-xs font-bold uppercase transition ${
-                                        scanMode === mode
+                                        scanMode === m.id
                                             ? 'bg-indigo-600 text-white shadow-md'
                                             : 'text-slate-400 hover:text-white hover:bg-slate-800'
                                     }`}
                                 >
-                                    {mode === 'auto' ? 'Otomatis' : mode === 'entry' ? 'Masuk Saja' : 'Pulang Saja'}
+                                    {m.label}
                                 </button>
                             ))}
                         </div>
@@ -151,6 +199,7 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                     <MemoResultCard
                         result={currentResult}
                         onRegisterCard={handleRegisterCard}
+                        timezone={schoolInfo?.timezone}
                     />
 
                     {/* Manual RFID Wedge Simulator for Testing / On-screen Keyboard */}
@@ -167,21 +216,21 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                             type="text"
                             value={manualCardInput}
                             onChange={(e) => setManualCardInput(e.target.value)}
-                            placeholder="Simulasi UID Kartu (misal: A1B2C3D4)..."
+                            placeholder={content.manualInput.placeholder}
                             className="flex-1 bg-transparent border-none text-sm text-slate-200 placeholder-slate-500 focus:outline-none"
                         />
                         <button
                             type="submit"
                             className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition"
                         >
-                            Tap Kartu
+                            {content.manualInput.submit}
                         </button>
                     </form>
                 </div>
 
                 {/* Right Column: Recent Scans Stream */}
                 <div className="space-y-6">
-                    <MemoRecentScans items={recentScans} />
+                    <MemoRecentScans items={recentScans} timezone={schoolInfo?.timezone} />
                 </div>
             </main>
 
@@ -219,6 +268,18 @@ export function ModernDarkTheme({ terminal, appName = 'SchoolAbsen Scanner' }: {
                             setRegisterRawUid(null);
                         }}
                         onSuccess={reloadState}
+                    />
+                )}
+
+                {isEarlyModalOpen && (
+                    <EarlyDepartureModal
+                        isOpen={isEarlyModalOpen}
+                        person={earlyPerson}
+                        earlyMinutes={earlyMinutes}
+                        checkoutStart={earlyCheckoutStart ?? '14:00'}
+                        timezone={schoolInfo?.timezone}
+                        onClose={cancelEarlyCheckout}
+                        onSubmit={submitEarlyReason}
                     />
                 )}
             </Suspense>

@@ -192,6 +192,12 @@ class TimetableSessionResource extends Resource
                     ->options(fn () => ClassGroup::query()->orderBy('name')->pluck('name', 'id')),
             ])
             ->recordActions([
+                Action::make('open_scan')
+                    ->label('Scan Mapel')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->url(fn (TimetableSession $record): string => url("/scan/{$record->subject?->unique_code}"))
+                    ->openUrlInNewTab(),
                 Action::make('mark_student')
                     ->label('Presensi Siswa')
                     ->icon('heroicon-o-check-circle')

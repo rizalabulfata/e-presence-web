@@ -374,11 +374,11 @@ class EventIngestService
                     'drift_anomaly' => $isDriftAnomaly,
                     'late_minutes' => $evaluation->lateMinutes,
                     'early_departure_minutes' => $evaluation->earlyDepartureMinutes,
+                    'operator_notes' => $payload['operator_notes'] ?? null,
                 ], $isUsedAfterBlockSync ? [
                     'used_after_block_sync' => true,
                 ] : [], ! empty($payload['is_manual']) ? [
                     'manual_by_operator' => true,
-                    'operator_notes' => $payload['operator_notes'] ?? null,
                 ] : []),
             ]);
 
