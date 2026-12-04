@@ -86,10 +86,7 @@ class AppServiceProvider extends ServiceProvider
                     'id' => 'Bahasa Indonesia',
                     'en' => 'English',
                 ])
-                ->visible(insidePanels: true, outsidePanels: true)
-                ->outsidePanelRoutes([
-                    'filament.admin.auth.login',
-                ])
+                ->visible(insidePanels: true, outsidePanels: false)
                 ->userPreferredLocale(fn () => auth()->user()?->locale);
         });
 

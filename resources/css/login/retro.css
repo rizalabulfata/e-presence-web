@@ -9,25 +9,6 @@
      --lp-stamp-text / --lp-stamp-date   (CSS string values)
    ========================================================================== */
 
-/* Fonts: self-host in /public/fonts/login/. Missing files fall back gracefully. */
-@font-face {
-    font-family: "Special Elite";
-    src: local("Special Elite"), url("/fonts/login/special-elite.woff2") format("woff2");
-    font-display: swap;
-}
-@font-face {
-    font-family: "Courier Prime";
-    font-weight: 400;
-    src: local("Courier Prime"), url("/fonts/login/courier-prime-regular.woff2") format("woff2");
-    font-display: swap;
-}
-@font-face {
-    font-family: "Courier Prime";
-    font-weight: 700;
-    src: local("Courier Prime Bold"), url("/fonts/login/courier-prime-bold.woff2") format("woff2");
-    font-display: swap;
-}
-
 /* Tokens -------------------------------------------------------------------- */
 html[data-login-theme="retro"] {
     --lp-desk: #22362d;
@@ -48,7 +29,9 @@ html[data-login-theme="retro"][data-lp-paper="gray"]  { --lp-paper: #d0cdc4; --l
 html.dark[data-login-theme="retro"] {
     --lp-desk: #121f19;
     --lp-desk-2: #1b2e25;
+    --lp-ink: #17264a;
     --lp-paper: #c7b068;
+    --lp-paper-text: #3d3113;
 }
 html.dark[data-login-theme="retro"][data-lp-paper="sepia"] { --lp-paper: #b08856; --lp-paper-text: #2f200e; }
 html.dark[data-login-theme="retro"][data-lp-paper="gray"]  { --lp-paper: #aba89e; --lp-paper-text: #282622; }
@@ -82,7 +65,7 @@ html[data-login-theme="retro"] .lp-footer { color: rgba(241, 237, 224, 0.55); fo
 html[data-login-theme="retro"] .lp-retro-caption + .lp-footer { inset-inline-start: auto; text-align: right; padding-inline-end: 1.5rem; }
 
 /* Punch card ---------------------------------------------------------------- */
-html[data-login-theme="retro"] .fi-simple-main-ctn { padding: 2.5rem 1rem 3.5rem; }
+html[data-login-theme="retro"] .fi-simple-main-ctn { padding: 4rem 1rem 3.5rem; }
 
 html[data-login-theme="retro"] .fi-simple-main {
     position: relative;
@@ -98,6 +81,16 @@ html[data-login-theme="retro"] .fi-simple-main {
     /* drop-shadow follows the clipped paper shape (box-shadow would not) */
     filter: drop-shadow(0 22px 20px rgba(0, 0, 0, 0.4)) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.28));
     animation: lp-card-bump 0.5s ease-out 0.7s both;
+}
+
+html[data-lp-page="index"][data-login-theme="retro"] .fi-simple-main {
+    max-width: 34rem;
+    padding: 3.4rem 2.25rem 2.25rem;
+}
+
+html[data-lp-page="index"][data-login-theme="retro"] .fi-simple-main::after {
+    top: 1.55rem;
+    right: -0.95rem;
 }
 
 /* The paper itself: notch, punched slots, fibres, bottom shading */
@@ -240,8 +233,13 @@ html[data-login-theme="retro"] .fi-simple-main a { color: var(--lp-ink); text-de
 
 /* Small screens -------------------------------------------------------------- */
 @media (max-width: 30rem) {
-    html[data-login-theme="retro"] .fi-simple-main-ctn { padding-inline: 0.75rem; }
-    html[data-login-theme="retro"] .fi-simple-main { padding: 3rem 1.25rem 1.5rem; }
-    html[data-login-theme="retro"] .fi-simple-main::after { top: 1.9rem; right: 0.4rem; font-size: 1rem; }
+    html[data-login-theme="retro"] { --lp-notch: 1.35rem; }
+    html[data-login-theme="retro"] .fi-simple-main-ctn { padding-inline: 0.25rem; padding-bottom: 3rem; }
+    html[data-login-theme="retro"] .fi-simple-main { padding: 2.6rem 1.1rem 1.35rem; }
+    html[data-lp-page="index"][data-login-theme="retro"] .fi-simple-main { padding: 2.6rem 1rem 1.25rem; }
+    html[data-login-theme="retro"] .fi-simple-header { margin-bottom: 1.1rem; }
+    html[data-login-theme="retro"] .fi-simple-header-heading { font-size: 1.45rem; }
+    html[data-login-theme="retro"] .fi-simple-main::after { top: 1.5rem; right: 0.35rem; font-size: 0.9rem; padding: 0.25rem 0.6rem; }
+    html[data-lp-page="index"][data-login-theme="retro"] .fi-simple-main::after { top: 1.15rem; right: 0.3rem; font-size: 0.82rem; }
     html[data-login-theme="retro"] .lp-retro-caption { display: none; }
 }

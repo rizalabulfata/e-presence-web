@@ -10,19 +10,6 @@
      --lp-accent (brass by default)    --lp-overlay 0..1   --lp-hero-image url(...)
    ========================================================================== */
 
-@font-face {
-    font-family: "Fraunces";
-    src: local("Fraunces"), url("/fonts/login/fraunces-variable.woff2") format("woff2");
-    font-weight: 300 700;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Figtree";
-    src: local("Figtree"), url("/fonts/login/figtree-variable.woff2") format("woff2");
-    font-weight: 300 800;
-    font-display: swap;
-}
-
 html[data-login-theme="modern"] {
     --lp-navy: #0e1b2f;
     --lp-navy-2: #16304d;
@@ -120,7 +107,7 @@ html[data-login-theme="modern"] .lp-footer { color: var(--lp-muted); font-family
 
 /* Form side (Filament's own layout) ---------------------------------------------- */
 html[data-login-theme="modern"] .fi-simple-layout { width: calc(100% - var(--lp-hero-w)); margin-inline-start: var(--lp-hero-w); }
-html[data-login-theme="modern"] .fi-simple-main-ctn { padding: 2.5rem 1.5rem 4rem; }
+html[data-login-theme="modern"] .fi-simple-main-ctn { padding: 4rem 1.5rem 4rem; }
 html[data-login-theme="modern"] .fi-simple-main {
     width: 100%;
     max-width: 25rem;
@@ -131,7 +118,21 @@ html[data-login-theme="modern"] .fi-simple-main {
     font-family: var(--lp-sans);
     color: var(--lp-text);
 }
+html[data-lp-page="index"][data-login-theme="modern"] .fi-simple-main {
+    max-width: 31rem;
+}
+html[data-lp-page="index"][data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-main {
+    max-width: 34rem;
+}
+@media (min-width: 64rem) {
+    html[data-lp-page="index"][data-login-theme="modern"]:not([data-lp-layout="centered"]) .fi-simple-header-logo {
+        display: none;
+    }
+}
 html[data-login-theme="modern"] .fi-simple-header { align-items: flex-start; text-align: left; margin-bottom: 1.75rem; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-header { align-items: center; text-align: center; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-header-heading,
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-header-subheading { text-align: center; }
 html[data-login-theme="modern"] .fi-logo { color: var(--lp-text); font-family: var(--lp-sans); }
 html[data-login-theme="modern"] .fi-simple-header-heading {
     text-align: left;
@@ -202,20 +203,23 @@ html[data-login-theme="modern"][data-lp-layout="centered"][data-lp-glass="on"] .
 /* Tablet / phone: hero shrinks to a banner above the form -------------------------- */
 @media (max-width: 63.99rem) {
     html[data-login-theme="modern"] { --lp-hero-w: 100%; }
-    html[data-login-theme="modern"] .lp-scene { position: absolute; inset: 0 0 auto 0; height: 9.5rem; }
-    html[data-login-theme="modern"] .lp-modern-hero { inset: 0; flex-direction: row; align-items: flex-end; justify-content: space-between; padding: 1.25rem 1.5rem; gap: 1rem; }
+    html[data-login-theme="modern"] .lp-scene { position: absolute; inset: 0 0 auto 0; height: 8.75rem; }
+    html[data-login-theme="modern"] .lp-modern-hero { inset: 0; flex-direction: row; align-items: flex-end; justify-content: space-between; padding: 3rem 1.25rem 1rem; gap: 0.75rem; }
     html[data-login-theme="modern"] .lp-modern-points,
     html[data-login-theme="modern"] .lp-modern-tagline,
     html[data-login-theme="modern"] .lp-modern-date { display: none; }
-    html[data-login-theme="modern"] .lp-modern-brand { align-self: flex-start; }
-    html[data-login-theme="modern"] .lp-modern-greeting { font-size: 2rem; max-width: none; text-align: right; }
+    html[data-login-theme="modern"] .lp-modern-brand { align-self: flex-end; font-size: 0.95rem; }
+    html[data-login-theme="modern"] .lp-modern-greeting { font-size: 1.55rem; max-width: none; text-align: right; }
     html[data-login-theme="modern"] .fi-simple-layout { width: 100%; margin-inline-start: 0; padding-top: 9.5rem; }
+    html[data-lp-page="index"][data-login-theme="modern"]:not([data-lp-layout="centered"]) .fi-simple-header-logo { display: none; }
     html[data-login-theme="modern"] .lp-footer { display: none; }
     html[data-login-theme="modern"][data-lp-layout="centered"] .lp-footer { display: block; inset-inline-start: 0; }
     html[data-login-theme="modern"][data-lp-layout="centered"] .lp-scene { position: fixed; height: auto; inset: 0; }
-    html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-layout { padding-top: 0; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-layout { padding-top: 4.25rem; }
     html[data-login-theme="modern"][data-lp-layout="centered"] .lp-modern-greeting { display: none; }
 }
 @media (max-width: 30rem) {
-    html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-main { padding: 2rem 1.4rem 1.75rem; }
+    html[data-login-theme="modern"] .fi-simple-main-ctn { padding: 1.25rem 0.25rem 2.5rem; }
+    html[data-login-theme="modern"] .fi-simple-header-heading { font-size: 1.65rem; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-main { padding: 1.5rem 1.05rem 1.35rem; }
 }

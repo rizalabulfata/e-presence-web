@@ -51,7 +51,7 @@
                                 </div>
                                 @if ($isSelected)
                                     <span class="inline-flex items-center rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800 dark:bg-primary-900/60 dark:text-primary-300">
-                                        Aktif
+                                        {{ __('login_appearance.active_badge') }}
                                     </span>
                                 @endif
                             </div>
@@ -125,7 +125,7 @@
                         <input
                             type="text"
                             wire:model.live.debounce.400ms="options.footer_text"
-                            placeholder="© 2026 School E-Presence..."
+                            placeholder="{{ __('login_appearance.fields.footer_placeholder') }}"
                             class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                         />
                     @endif
@@ -144,7 +144,7 @@
                             {{ __('login_appearance.fields.show_remember_me') }}
                         </span>
                         <span class="text-xs text-gray-500 dark:text-gray-400">
-                            Izinkan pengguna menyimpan sesi login mereka di perangkat.
+                            {{ __('login_appearance.fields.show_remember_me_desc') }}
                         </span>
                     </div>
                     <input
@@ -160,7 +160,7 @@
                             {{ __('login_appearance.fields.show_password_toggle') }}
                         </span>
                         <span class="text-xs text-gray-500 dark:text-gray-400">
-                            Tombol mata untuk menampilkan / menyembunyikan karakter kata sandi.
+                            {{ __('login_appearance.fields.show_password_toggle_desc') }}
                         </span>
                     </div>
                     <input
@@ -176,7 +176,7 @@
                             {{ __('login_appearance.fields.show_forgot_password') }}
                         </span>
                         <span class="text-xs text-gray-500 dark:text-gray-400">
-                            Tampilkan tautan bantuan pemulihan kata sandi.
+                            {{ __('login_appearance.fields.show_forgot_password_desc') }}
                         </span>
                     </div>
                     <input
@@ -192,7 +192,7 @@
                             {{ __('login_appearance.fields.caps_hint') }}
                         </span>
                         <span class="text-xs text-gray-500 dark:text-gray-400">
-                            Tampilkan indikator peringatan saat tombol Caps Lock pada keyboard aktif.
+                            {{ __('login_appearance.fields.caps_hint_desc') }}
                         </span>
                     </div>
                     <input

@@ -10,13 +10,6 @@
      --lp-a / --lp-b  (two brand colours)
    ========================================================================== */
 
-@font-face {
-    font-family: "Outfit";
-    src: local("Outfit"), url("/fonts/login/outfit-variable.woff2") format("woff2");
-    font-weight: 300 700;
-    font-display: swap;
-}
-
 html[data-login-theme="animated"] {
     --lp-a: #14b8a6;
     --lp-b: #7c6cf6;
@@ -102,7 +95,7 @@ html[data-login-theme="animated"][data-lp-motion="off"] .lp-canvas { display: no
 html[data-login-theme="animated"] .lp-footer { color: var(--lp-muted); font-family: var(--lp-font); }
 
 /* Frosted card ----------------------------------------------------------------- */
-html[data-login-theme="animated"] .fi-simple-main-ctn { padding: 2rem 1rem 3.5rem; }
+html[data-login-theme="animated"] .fi-simple-main-ctn { padding: 4rem 1rem 3.5rem; }
 html[data-login-theme="animated"] .fi-simple-main {
     width: 100%;
     max-width: 26rem;
@@ -118,6 +111,10 @@ html[data-login-theme="animated"] .fi-simple-main {
     font-family: var(--lp-font);
     color: var(--lp-text);
     animation: lp-card-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+html[data-lp-page="index"][data-login-theme="animated"] .fi-simple-main {
+    max-width: 34rem;
+    padding: 2.25rem;
 }
 @keyframes lp-card-in {
     from { opacity: 0; transform: translateY(14px) scale(0.985); filter: blur(6px); }
@@ -188,7 +185,10 @@ html[data-login-theme="animated"] .fi-simple-main .fi-btn:focus-visible { outlin
 html[data-login-theme="animated"] .fi-simple-main a { color: color-mix(in srgb, var(--lp-b) 85%, var(--lp-text)); }
 
 @media (max-width: 30rem) {
-    html[data-login-theme="animated"] .fi-simple-main { padding: 2rem 1.35rem 1.75rem; border-radius: 1.25rem; }
+    html[data-login-theme="animated"] .fi-simple-main-ctn { padding: 0.5rem 0 2.5rem; }
+    html[data-login-theme="animated"] .fi-simple-main { padding: 1.5rem 1rem 1.25rem; border-radius: 1.25rem; }
+    html[data-lp-page="index"][data-login-theme="animated"] .fi-simple-main { padding: 1.35rem 1rem; }
+    html[data-login-theme="animated"] .fi-simple-header-heading { font-size: 1.45rem; }
     html[data-login-theme="animated"] .lp-ring { width: 12rem; height: 12rem; }
 }
 /* No backdrop-filter support: use a more opaque card so text stays legible. */

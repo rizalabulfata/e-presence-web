@@ -86,6 +86,19 @@
         })(@js($payload));
     </script>
 
+    @php
+        $bunnyQuery = match ($theme) {
+            'retro' => 'special-elite:400|courier-prime:400,700',
+            'animated' => 'outfit:400,500,600,700',
+            'modern' => 'fraunces:400,600|figtree:400,500,600,700',
+            default => null,
+        };
+    @endphp
+    @if ($bunnyQuery)
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family={{ $bunnyQuery }}" rel="stylesheet" />
+    @endif
+
     @vite($entries)
 @elseif (request()->has('lp_dark'))
     @php

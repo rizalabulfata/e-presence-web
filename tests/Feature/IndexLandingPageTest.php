@@ -120,6 +120,33 @@ test('school admin and staff are forbidden from accessing index-login-appearance
         ->assertForbidden();
 });
 
+test('index and login render unified language switcher and single themed footer without classic css conflicts', function () {
+    LoginAppearanceSetting::current()->update([
+        'theme' => LoginTheme::Retro,
+        'options' => [
+            'title' => 'SMAN 1 Nusantara',
+            'show_footer' => true,
+            'footer_text' => '© 2026 SMAN 1 Nusantara.',
+        ],
+    ]);
+    app(LoginAppearanceResolver::class)->clearCache();
+
+    $indexResponse = $this->get(route('home'));
+    $indexResponse->assertSuccessful()
+        ->assertSee('data-lp-page="index"', false)
+        ->assertSee('data-login-theme="retro"', false)
+        ->assertSee('SMAN 1 Nusantara');
+
+    // Non-classic index renders a single .lp-footer inside .lp-scene (no duplicate inline <footer>)
+    expect(substr_count($indexResponse->getContent(), '© 2026 SMAN 1 Nusantara.'))->toBe(1);
+
+    $loginResponse = $this->get('/admin/login');
+    $loginResponse->assertSuccessful()
+        ->assertSee(route('home'))
+        ->assertSee(route('locale.switch'))
+        ->assertSee('SMAN 1 Nusantara');
+});
+
 test('route /admin/login-appearance redirects to /admin/index-login-appearance', function () {
     $this->actingAs($this->superAdmin);
 

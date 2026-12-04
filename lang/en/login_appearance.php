@@ -42,11 +42,16 @@ return [
         'tagline' => 'Tagline / Subheading',
         'accent_color' => 'Primary Accent Color',
         'show_remember_me' => 'Show "Remember Me" Checkbox',
+        'show_remember_me_desc' => 'Allow users to keep their sign-in session active on this device.',
         'show_forgot_password' => 'Show "Forgot Password" Link',
+        'show_forgot_password_desc' => 'Show password recovery link when password reset is enabled.',
         'show_password_toggle' => 'Show Password Visibility Toggle (Eye)',
+        'show_password_toggle_desc' => 'Button to toggle password character visibility.',
         'caps_hint' => 'Caps Lock Warning Indicator',
+        'caps_hint_desc' => 'Display an inline hint when keyboard Caps Lock is active.',
         'show_footer' => 'Show Footer Note',
         'footer_text' => 'Footer Text',
+        'footer_placeholder' => '© 2026 School E-Presence...',
 
         // Retro
         'paper_tone' => 'Vintage Paper Tone',
@@ -107,7 +112,10 @@ return [
         'mode_light' => 'Switch to Light Mode',
         'mode_dark' => 'Switch to Dark Mode',
         'toggle_dark_mode' => 'Toggle Dark / Light Mode',
+        'back_home' => 'Home',
     ],
+
+    'active_badge' => 'Active',
 
     'preview' => [
         'banner' => 'PREVIEW MODE — Credentials and authentication actions are disabled.',

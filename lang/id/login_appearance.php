@@ -42,11 +42,16 @@ return [
         'tagline' => 'Slogan / Keterangan',
         'accent_color' => 'Warna Aksen Utama',
         'show_remember_me' => 'Tampilkan Opsi "Ingat Saya"',
+        'show_remember_me_desc' => 'Izinkan pengguna menyimpan sesi login mereka di perangkat.',
         'show_forgot_password' => 'Tampilkan Tombol "Lupa Kata Sandi"',
+        'show_forgot_password_desc' => 'Tampilkan tautan bantuan pemulihan kata sandi.',
         'show_password_toggle' => 'Tampilkan Tombol Lihat Sandi (Mata)',
+        'show_password_toggle_desc' => 'Tombol untuk menampilkan atau menyembunyikan karakter kata sandi.',
         'caps_hint' => 'Peringatan Tombol Caps Lock',
+        'caps_hint_desc' => 'Tampilkan indikator peringatan saat tombol Caps Lock pada keyboard aktif.',
         'show_footer' => 'Tampilkan Catatan Kaki (Footer)',
         'footer_text' => 'Teks Catatan Kaki',
+        'footer_placeholder' => '© 2026 School E-Presence...',
 
         // Retro
         'paper_tone' => 'Warna Dasar Kertas Antik',
@@ -107,7 +112,10 @@ return [
         'mode_light' => 'Beralih ke Mode Terang',
         'mode_dark' => 'Beralih ke Mode Gelap',
         'toggle_dark_mode' => 'Beralih Mode Gelap / Terang',
+        'back_home' => 'Beranda',
     ],
+
+    'active_badge' => 'Aktif',
 
     'preview' => [
         'banner' => 'MODE PRATINJAU — Tombol autentikasi dinonaktifkan selama pratinjau.',
