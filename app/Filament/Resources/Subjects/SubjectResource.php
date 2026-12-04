@@ -3,12 +3,14 @@
 namespace App\Filament\Resources\Subjects;
 
 use App\Domain\Academic\Models\Subject;
+use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Filament\Resources\Subjects\Pages\ManageSubjects;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -85,6 +87,18 @@ class SubjectResource extends Resource
                     ->placeholder(__('academic.subjects.name_placeholder'))
                     ->required()
                     ->maxLength(150),
+                Select::make('default_teacher_id')
+                    ->label(__('academic.subjects.default_teacher'))
+                    ->placeholder(__('academic.subjects.default_teacher_placeholder'))
+                    ->helperText(__('academic.subjects.default_teacher_help'))
+                    ->options(fn () => Person::query()
+                        ->whereIn('type', ['teacher', 'staff'])
+                        ->where('status', 'active')
+                        ->orderBy('name')
+                        ->pluck('name', 'id'))
+                    ->nullable()
+                    ->searchable()
+                    ->preload(),
                 Toggle::make('is_active')
                     ->label(__('academic.subjects.is_active'))
                     ->default(true),
@@ -112,6 +126,12 @@ class SubjectResource extends Resource
                     ->label(__('academic.subjects.col_name'))
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('defaultTeacher.name')
+                    ->label(__('academic.subjects.col_default_teacher'))
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
                 IconColumn::make('is_active')
                     ->label(__('academic.subjects.col_status'))
                     ->boolean(),

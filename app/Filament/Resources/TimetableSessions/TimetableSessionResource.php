@@ -6,13 +6,18 @@ use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\Subject;
 use App\Domain\Academic\Models\TimetableSession;
+use App\Domain\Academic\Services\TimetableCopyService;
 use App\Domain\Attendance\Services\SessionAttendanceService;
 use App\Domain\Authorization\Services\DataScope;
 use App\Domain\Roster\Models\Person;
+use App\Filament\Resources\TimetableSessions\Pages\ManageAcademicYearTimetable;
 use App\Filament\Resources\TimetableSessions\Pages\ManageTimetableSessions;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -28,6 +33,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class TimetableSessionResource extends Resource
 {
@@ -89,7 +95,18 @@ class TimetableSessionResource extends Resource
                     ->label(__('academic.timetable.subject'))
                     ->options(fn () => Subject::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id'))
                     ->required()
-                    ->searchable(),
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(function ($state, callable $set): void {
+                        if (! $state) {
+                            return;
+                        }
+
+                        $defaultTeacherId = Subject::query()->whereKey($state)->value('default_teacher_id');
+                        if ($defaultTeacherId) {
+                            $set('teacher_id', $defaultTeacherId);
+                        }
+                    }),
                 Select::make('teacher_id')
                     ->label(__('academic.timetable.teacher'))
                     ->options(fn () => Person::query()
@@ -143,6 +160,13 @@ class TimetableSessionResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+                TextColumn::make('academicYear.name')
+                    ->label(__('academic.timetable.academic_year'))
+                    ->badge()
+                    ->color('gray')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('subject.name')
                     ->label(__('academic.timetable.subject'))
                     ->searchable()
@@ -159,12 +183,27 @@ class TimetableSessionResource extends Resource
                     ->boolean(),
             ])
             ->filters([
+                SelectFilter::make('academic_year_id')
+                    ->label(__('academic.timetable.filter_year'))
+                    ->options(fn () => AcademicYear::query()->orderByDesc('start_date')->pluck('name', 'id'))
+                    ->searchable()
+                    ->preload(),
                 SelectFilter::make('day_of_week')
                     ->label(__('academic.timetable.filter_day'))
                     ->options(fn (): array => __('academic.days')),
                 SelectFilter::make('class_group_id')
                     ->label(__('academic.timetable.filter_class'))
-                    ->options(fn () => ClassGroup::query()->orderBy('name')->pluck('name', 'id')),
+                    ->options(fn () => ClassGroup::query()
+                        ->with('academicYear')
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(fn (ClassGroup $classGroup): array => [
+                            $classGroup->id => $classGroup->academicYear
+                                ? "{$classGroup->name} ({$classGroup->academicYear->name})"
+                                : $classGroup->name,
+                        ])
+                        ->all())
+                    ->searchable(),
             ])
             ->recordActions([
                 Action::make('open_scan')
@@ -251,6 +290,55 @@ class TimetableSessionResource extends Resource
                     }),
                 EditAction::make(),
                 DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('copy_to_academic_year')
+                        ->label(__('academic.timetable.copy.bulk_action'))
+                        ->icon('heroicon-o-document-duplicate')
+                        ->color('primary')
+                        ->visible(fn (): bool => app(DataScope::class)->isWholeSchool())
+                        ->modalHeading(__('academic.timetable.copy.bulk_modal_heading'))
+                        ->modalDescription(__('academic.timetable.copy.bulk_modal_desc'))
+                        ->schema([
+                            Select::make('target_academic_year_id')
+                                ->label(__('academic.timetable.copy.target_year'))
+                                ->options(fn () => AcademicYear::query()->orderByDesc('start_date')->pluck('name', 'id'))
+                                ->required()
+                                ->searchable(),
+                            Toggle::make('create_missing_classes')
+                                ->label(__('academic.timetable.copy.create_missing_classes'))
+                                ->helperText(__('academic.timetable.copy.create_missing_classes_help'))
+                                ->default(true),
+                            Toggle::make('skip_existing')
+                                ->label(__('academic.timetable.copy.skip_existing'))
+                                ->helperText(__('academic.timetable.copy.skip_existing_help'))
+                                ->default(true),
+                        ])
+                        ->action(function (Collection $records, array $data, TimetableCopyService $copyService): void {
+                            $targetYear = AcademicYear::query()->find((int) $data['target_academic_year_id']);
+                            if (! $targetYear) {
+                                return;
+                            }
+
+                            $result = $copyService->copySessionsToAcademicYear($records, $targetYear, [
+                                'create_missing_classes' => (bool) ($data['create_missing_classes'] ?? true),
+                                'skip_existing' => (bool) ($data['skip_existing'] ?? true),
+                            ]);
+
+                            Notification::make()
+                                ->title(__('academic.timetable.copy.success_title'))
+                                ->body(__('academic.timetable.copy.success_body', [
+                                    'copied' => $result['copied'],
+                                    'skipped' => $result['skipped_duplicate'] + $result['skipped_missing_class'],
+                                    'classes' => $result['classes_created'],
+                                ]))
+                                ->success()
+                                ->send();
+                        }),
+                    DeleteBulkAction::make()
+                        ->visible(fn (): bool => app(DataScope::class)->isWholeSchool()),
+                ]),
             ]);
     }
 
@@ -264,6 +352,7 @@ class TimetableSessionResource extends Resource
     {
         return [
             'index' => ManageTimetableSessions::route('/'),
+            'year-schedule' => ManageAcademicYearTimetable::route('/years/{record}'),
         ];
     }
 }

@@ -52,10 +52,10 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->plugin(FilamentShieldPlugin::make())
             ->databaseNotifications()
-            ->renderHook(
-                PanelsRenderHook::USER_MENU_BEFORE,
-                fn (): View => view('filament.components.school-header-badge'),
-            )
+            // ->renderHook(
+            //     PanelsRenderHook::USER_MENU_BEFORE,
+            //     fn (): View => view('filament.components.school-header-badge'),
+            // )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 function (): View {

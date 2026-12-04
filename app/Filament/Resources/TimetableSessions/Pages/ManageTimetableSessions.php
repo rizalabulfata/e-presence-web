@@ -6,32 +6,172 @@ use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\Subject;
 use App\Domain\Academic\Models\TimetableSession;
+use App\Domain\Academic\Services\TimetableCopyService;
 use App\Domain\Attendance\Services\SessionAttendanceService;
+use App\Domain\Authorization\Services\DataScope;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Resources\TimetableSessions\Components\AcademicYearScheduleGroupsTable;
 use App\Filament\Resources\TimetableSessions\TimetableSessionResource;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Livewire as LivewireComponent;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Override;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ManageTimetableSessions extends ManageRecords
 {
     protected static string $resource = TimetableSessionResource::class;
 
+    protected string $view = 'filament.resources.timetable-sessions.pages.manage-timetable-sessions';
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Tabs::make('timetable_sections')
+                    ->contained(false)
+                    ->persistTabInQueryString('view')
+                    ->tabs([
+                        Tab::make(__('academic.timetable.tabs.academic_years'))
+                            ->key('years')
+                            ->icon(Heroicon::OutlinedCalendarDays)
+                            ->schema([
+                                LivewireComponent::make(AcademicYearScheduleGroupsTable::class),
+                            ]),
+                        Tab::make(__('academic.timetable.tabs.sessions'))
+                            ->key('sessions')
+                            ->icon(Heroicon::OutlinedListBullet)
+                            ->schema([
+                                EmbeddedTable::make(),
+                            ]),
+                    ]),
+            ]);
+    }
+
+    #[Override]
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     protected function getHeaderActions(): array
     {
         $schoolId = app(CurrentSchool::class)->get();
+        $canManage = app(DataScope::class)->isWholeSchool();
 
         return [
             CreateAction::make()
-                ->label(__('academic.timetable.add_session')),
+                ->label(__('academic.timetable.add_session'))
+                ->visible(fn (): bool => $canManage)
+                ->after(fn () => $this->dispatch('refresh-academic-year-groups')),
+
+            Action::make('open_year_spreadsheet')
+                ->label(__('academic.timetable.groups.header_open_excel'))
+                ->icon('heroicon-o-table-cells')
+                ->color('primary')
+                ->outlined()
+                ->visible(fn (): bool => $canManage)
+                ->modalHeading(__('academic.timetable.groups.open_excel_modal_heading'))
+                ->modalDescription(__('academic.timetable.groups.open_excel_modal_desc'))
+                ->schema([
+                    Select::make('academic_year_id')
+                        ->label(__('academic.timetable.academic_year'))
+                        ->options(fn () => AcademicYear::query()->orderByDesc('is_active')->orderByDesc('start_date')->pluck('name', 'id'))
+                        ->default(fn () => AcademicYear::query()->where('is_active', true)->value('id')
+                            ?? AcademicYear::query()->orderByDesc('start_date')->value('id'))
+                        ->required()
+                        ->searchable(),
+                ])
+                ->action(function (array $data): void {
+                    $year = AcademicYear::query()->find((int) $data['academic_year_id']);
+                    if (! $year) {
+                        return;
+                    }
+
+                    $this->redirect(TimetableSessionResource::getUrl('year-schedule', [
+                        'record' => $year,
+                        'mode' => 'edit',
+                    ]));
+                }),
+
+            Action::make('copy_year_schedule')
+                ->label(__('academic.timetable.copy.header_action'))
+                ->icon('heroicon-o-document-duplicate')
+                ->color('info')
+                ->visible(fn (): bool => $canManage)
+                ->modalHeading(__('academic.timetable.copy.header_modal_heading'))
+                ->modalDescription(__('academic.timetable.copy.year_modal_desc'))
+                ->schema([
+                    Select::make('source_academic_year_id')
+                        ->label(__('academic.timetable.copy.source_year'))
+                        ->options(fn () => AcademicYear::query()->orderByDesc('start_date')->pluck('name', 'id'))
+                        ->default(fn () => AcademicYear::query()->where('is_active', true)->value('id'))
+                        ->required()
+                        ->searchable(),
+                    Select::make('target_academic_year_id')
+                        ->label(__('academic.timetable.copy.target_year'))
+                        ->options(fn () => AcademicYear::query()->orderByDesc('start_date')->pluck('name', 'id'))
+                        ->different('source_academic_year_id')
+                        ->required()
+                        ->searchable(),
+                    Toggle::make('only_active')
+                        ->label(__('academic.timetable.copy.only_active'))
+                        ->default(true),
+                    Toggle::make('create_missing_classes')
+                        ->label(__('academic.timetable.copy.create_missing_classes'))
+                        ->helperText(__('academic.timetable.copy.create_missing_classes_help'))
+                        ->default(true),
+                    Toggle::make('skip_existing')
+                        ->label(__('academic.timetable.copy.skip_existing'))
+                        ->helperText(__('academic.timetable.copy.skip_existing_help'))
+                        ->default(true),
+                ])
+                ->action(function (array $data, TimetableCopyService $copyService): void {
+                    $sourceYear = AcademicYear::query()->find((int) $data['source_academic_year_id']);
+                    $targetYear = AcademicYear::query()->find((int) $data['target_academic_year_id']);
+
+                    if (! $sourceYear || ! $targetYear || $sourceYear->id === $targetYear->id) {
+                        Notification::make()
+                            ->title(__('academic.timetable.copy.same_year_error'))
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    $result = $copyService->copyAcademicYearSchedule($sourceYear, $targetYear, [
+                        'only_active' => (bool) ($data['only_active'] ?? true),
+                        'create_missing_classes' => (bool) ($data['create_missing_classes'] ?? true),
+                        'skip_existing' => (bool) ($data['skip_existing'] ?? true),
+                    ]);
+
+                    Notification::make()
+                        ->title(__('academic.timetable.copy.success_title'))
+                        ->body(__('academic.timetable.copy.success_body', [
+                            'copied' => $result['copied'],
+                            'skipped' => $result['skipped_duplicate'] + $result['skipped_missing_class'],
+                            'classes' => $result['classes_created'],
+                        ]))
+                        ->success()
+                        ->send();
+
+                    $this->dispatch('refresh-academic-year-groups');
+                }),
 
             Action::make('import_timetable')
                 ->label(__('academic.timetable.import_csv'))
@@ -243,6 +383,8 @@ class ManageTimetableSessions extends ManageRecords
                     $teacherId = $teacher?->id;
                 }
 
+                $teacherId ??= $subject->default_teacher_id;
+
                 $dayOfWeek = $daysMap[$dayRaw] ?? (int) $dayRaw;
                 if ($dayOfWeek < 1 || $dayOfWeek > 7) {
                     $errors[] = __('academic.timetable.err_row_invalid_day', [
@@ -303,5 +445,7 @@ class ManageTimetableSessions extends ManageRecords
                 ->success()
                 ->send();
         }
+
+        $this->dispatch('refresh-academic-year-groups');
     }
 }

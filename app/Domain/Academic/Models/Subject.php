@@ -2,8 +2,10 @@
 
 namespace App\Domain\Academic\Models;
 
+use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -14,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $code
  * @property string $unique_code
  * @property string $name
+ * @property int|null $default_teacher_id
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -56,6 +59,14 @@ class Subject extends TenantModel
         } while (static::where('unique_code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * @return BelongsTo<Person, $this>
+     */
+    public function defaultTeacher(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'default_teacher_id');
     }
 
     /**

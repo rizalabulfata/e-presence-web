@@ -13,6 +13,7 @@ use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Shared\Contracts\OtpProvider;
 use App\Domain\Shared\Services\CurrentSchoolManager;
 use App\Domain\Shared\Services\LogOtpProvider;
+use App\Filament\Resources\TimetableSessions\Components\AcademicYearScheduleGroupsTable;
 use App\Http\Middleware\SetLocale;
 use BezhanSalleh\LanguageSwitch\Events\LocaleChanged;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
@@ -34,6 +35,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -77,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureRateLimiters();
         $this->configureSafeDeleteActions();
+
+        Livewire::component('academic-year-schedule-groups-table', AcademicYearScheduleGroupsTable::class);
 
         // Language Switch Configuration (LNG-1, F3-01)
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch): void {
