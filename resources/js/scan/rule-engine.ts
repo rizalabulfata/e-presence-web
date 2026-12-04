@@ -1,6 +1,6 @@
 import { db, getMeta } from './db';
 import { sound } from './audio';
-import { formatIndonesianTime, getTimezoneLabel } from './scan-content';
+import { formatScanTime, getScanContent, getTimezoneLabel, type ScanLocale } from './scan-content';
 import type {
     EvaluationResult,
     PendingCheckoutData,
@@ -75,11 +75,13 @@ export function timeStringToSeconds(t: string): number {
 export async function evaluateScan(
     credentialHash: string,
     rawUid?: string,
-    scanMode: 'auto' | 'entry' | 'exit' = 'auto'
+    scanMode: 'auto' | 'entry' | 'exit' = 'auto',
+    locale: ScanLocale = 'id'
 ): Promise<EvaluationResult> {
     const schoolInfo = await getMeta<SchoolInfo>('school_info');
     const schoolTz = schoolInfo?.timezone || 'Asia/Jakarta';
-    const tzLabel = getTimezoneLabel(schoolTz);
+    const tzLabel = getTimezoneLabel(schoolTz, locale);
+    const msg = getScanContent(locale).ruleEngine;
 
     const now = new Date();
     const dateStr = getLocalIsoDate(now, schoolTz);
@@ -113,10 +115,8 @@ export async function evaluateScan(
             status: 'unknown_identifier',
             raw_uid: rawUid,
             credential_hash: credentialHash,
-            message: isOnline
-                ? 'Kartu Belum Terdaftar'
-                : 'Kartu belum terdaftar (disimpan offline). Pendaftaran kartu baru memerlukan koneksi internet.',
-            hint: 'Gunakan tombol Pencarian Manual untuk presensi tanpa kartu.',
+            message: isOnline ? msg.unregisteredOnline : msg.unregisteredOffline,
+            hint: msg.unregisteredHint,
             timestamp: timeStr,
         };
     }
@@ -126,8 +126,8 @@ export async function evaluateScan(
         sound.playError();
         return {
             status: 'card_suspended',
-            message: 'Kartu Ditangguhkan (Hilang/Tertinggal)',
-            hint: 'Silakan gunakan tombol Pencarian Manual operator untuk mencatat kehadiran.',
+            message: msg.cardSuspended,
+            hint: msg.cardSuspendedHint,
             timestamp: timeStr,
         };
     }
@@ -136,8 +136,8 @@ export async function evaluateScan(
         sound.playError();
         return {
             status: 'card_blocked',
-            message: 'Kartu Diblokir Permanen',
-            hint: 'Kartu dilaporkan hilang atau dicuri. Hubungi staf tata usaha untuk penggantian.',
+            message: msg.cardBlocked,
+            hint: msg.cardBlockedHint,
             timestamp: timeStr,
         };
     }
@@ -146,8 +146,8 @@ export async function evaluateScan(
         sound.playError();
         return {
             status: 'unknown_identifier',
-            message: 'Kartu Tidak Aktif',
-            hint: 'Silakan hubungi staf tata usaha.',
+            message: msg.cardInactive,
+            hint: msg.cardInactiveHint,
             timestamp: timeStr,
         };
     }
@@ -159,8 +159,8 @@ export async function evaluateScan(
         sound.playError();
         return {
             status: 'unknown_identifier',
-            message: 'Data Siswa / Pegawai Tidak Ditemukan',
-            hint: 'Silakan gunakan tombol Pencarian Manual operator.',
+            message: msg.personNotFound,
+            hint: msg.personNotFoundHint,
             timestamp: timeStr,
         };
     }
@@ -182,7 +182,7 @@ export async function evaluateScan(
             sound.playDuplicate();
             return {
                 status: 'duplicate_ignored',
-                message: `Tap Terlalu Cepat (Tunggu ${Math.ceil(debounceMinutes - diffMinutes)} menit)`,
+                message: msg.duplicateTooFast(Math.ceil(debounceMinutes - diffMinutes)),
                 person,
                 timestamp: timeStr,
             };
@@ -195,7 +195,7 @@ export async function evaluateScan(
         sound.playDuplicate();
         return {
             status: 'holiday_ignored',
-            message: `Hari Libur (${calendar.description ?? 'Libur Sekolah'})`,
+            message: msg.holidayMessage(calendar.description ?? msg.holidayDefaultName),
             person,
             timestamp: timeStr,
         };
@@ -230,7 +230,7 @@ export async function evaluateScan(
     let lateMinutes = 0;
     let isEarlyCheckout = false;
     let earlyMinutes = 0;
-    let message = 'Presensi Masuk Berhasil';
+    let message = msg.entrySuccess;
 
     const isExitExplicit = scanMode === 'exit';
     const isEntryExplicit = scanMode === 'entry';
@@ -242,7 +242,7 @@ export async function evaluateScan(
             sound.playDuplicate();
             return {
                 status: 'duplicate_ignored',
-                message: `Presensi Pulang Hari Ini Sudah Tercatat (${formatIndonesianTime(attendanceToday.out_time, tzLabel)})`,
+                message: msg.duplicateCheckout(formatScanTime(attendanceToday.out_time, tzLabel, true, schoolTz, locale)),
                 person,
                 timestamp: timeStr,
             };
@@ -263,7 +263,10 @@ export async function evaluateScan(
 
             return {
                 status: 'checkout',
-                message: `Pulang Lebih Awal (${earlyMinutes} menit sebelum jadwal ${formatIndonesianTime(checkoutStart, tzLabel)}) — Wajib isi alasan`,
+                message: msg.earlyCheckoutRequireReason(
+                    earlyMinutes,
+                    formatScanTime(checkoutStart, tzLabel, true, schoolTz, locale)
+                ),
                 person,
                 attendance_type: 'out',
                 late_minutes: 0,
@@ -287,7 +290,7 @@ export async function evaluateScan(
             };
         }
 
-        message = 'Presensi Pulang Berhasil';
+        message = msg.checkoutSuccess;
         sound.playCheckout();
 
         await db.attendance_today.put({
@@ -305,7 +308,7 @@ export async function evaluateScan(
             sound.playDuplicate();
             return {
                 status: 'duplicate_ignored',
-                message: `Presensi Masuk Hari Ini Sudah Tercatat (${formatIndonesianTime(attendanceToday?.in_time, tzLabel)})`,
+                message: msg.duplicateCheckin(formatScanTime(attendanceToday?.in_time, tzLabel, true, schoolTz, locale)),
                 person,
                 timestamp: timeStr,
             };
@@ -323,7 +326,7 @@ export async function evaluateScan(
             if (totalLateMinutes > graceMinutes) {
                 lateMinutes = totalLateMinutes;
                 resultStatus = 'late';
-                message = `Presensi Masuk Terlambat (${lateMinutes} m)`;
+                message = msg.entryLate(lateMinutes);
                 sound.playLate();
             } else {
                 resultStatus = 'present';
@@ -379,13 +382,15 @@ export async function commitEarlyCheckout(
     pending: PendingCheckoutData,
     earlyMinutes: number,
     checkoutStart: string,
-    operatorNotes: string
+    operatorNotes: string,
+    locale: ScanLocale = 'id'
 ): Promise<EvaluationResult> {
     sound.playCheckout();
 
     const schoolInfo = await getMeta<SchoolInfo>('school_info');
     const schoolTz = schoolInfo?.timezone || 'Asia/Jakarta';
-    const tzLabel = getTimezoneLabel(schoolTz);
+    const tzLabel = getTimezoneLabel(schoolTz, locale);
+    const msg = getScanContent(locale).ruleEngine;
 
     await db.attendance_today.put({
         person_id: person.id,
@@ -397,23 +402,29 @@ export async function commitEarlyCheckout(
         last_scanned_at: pending.iso_timestamp,
     });
 
-    await db.outbox.add({
-        event_uuid: pending.event_uuid,
-        device_timestamp: pending.iso_timestamp,
-        credential_hash: pending.credential_hash,
-        identifier_raw: pending.raw_uid,
-        scan_mode: pending.scan_mode,
-        is_manual: pending.is_manual,
-        person_id: pending.person_id,
-        operator_notes: operatorNotes,
-        sync_status: 'pending',
-        retry_count: 0,
-        created_at: pending.iso_timestamp,
-    });
+    const existingOutbox = await db.outbox.where('event_uuid').equals(pending.event_uuid).first();
+    if (!existingOutbox) {
+        await db.outbox.add({
+            event_uuid: pending.event_uuid,
+            device_timestamp: pending.iso_timestamp,
+            credential_hash: pending.credential_hash,
+            identifier_raw: pending.raw_uid,
+            scan_mode: pending.scan_mode,
+            is_manual: pending.is_manual,
+            person_id: pending.person_id,
+            operator_notes: operatorNotes,
+            sync_status: 'pending',
+            retry_count: 0,
+            created_at: pending.iso_timestamp,
+        });
+    }
 
     return {
         status: 'checkout',
-        message: `Presensi Pulang Lebih Awal (${earlyMinutes} menit sebelum jadwal ${formatIndonesianTime(checkoutStart, tzLabel, true, schoolTz)})`,
+        message: msg.earlyCheckoutCommitted(
+            earlyMinutes,
+            formatScanTime(checkoutStart, tzLabel, true, schoolTz, locale)
+        ),
         hint: operatorNotes,
         person,
         attendance_type: 'out',
@@ -432,12 +443,14 @@ export async function commitEarlyCheckout(
 export async function evaluateManualMark(
     person: PersonRecord,
     scanMode: 'auto' | 'entry' | 'exit' = 'entry',
-    operatorNotes?: string
+    operatorNotes?: string,
+    locale: ScanLocale = 'id'
 ): Promise<EvaluationResult> {
     const schoolInfo = await getMeta<SchoolInfo>('school_info');
     const schoolTz = schoolInfo?.timezone || 'Asia/Jakarta';
-    const tzLabel = getTimezoneLabel(schoolTz);
-    const graceMinutes = schoolInfo?.settings?.late_grace_period_minutes ?? schoolInfo?.late_grace_period_minutes ?? 0;
+    const tzLabel = getTimezoneLabel(schoolTz, locale);
+    const graceMinutes = schoolInfo?.settings?.late_grace_period_minutes ?? 0;
+    const msg = getScanContent(locale).ruleEngine;
 
     const now = new Date();
     const dateStr = getLocalIsoDate(now, schoolTz);
@@ -470,28 +483,33 @@ export async function evaluateManualMark(
         attendanceType = attendanceToday?.in_time ? 'out' : 'in';
     }
 
+    const checkoutStart = schedule?.checkout_start ?? '14:00:00';
     let resultStatus: 'present' | 'late' | 'checkout' = 'present';
-    let message = 'Presensi Masuk Tercatat (Manual)';
+    let message = msg.manualEntrySuccess;
     let lateMinutes = 0;
+    const isEarlyCheckout = false;
+    const earlyMinutes = 0;
 
     if (attendanceType === 'out') {
-        const checkoutStart = schedule?.checkout_start ?? '14:00:00';
         if (timeStr < checkoutStart && !operatorNotes) {
             const curSec = timeStringToSeconds(timeStr);
             const outSec = timeStringToSeconds(checkoutStart);
-            const earlyMinutes = Math.max(0, Math.floor((outSec - curSec) / 60));
+            const earlyMins = Math.max(0, Math.floor((outSec - curSec) / 60));
 
             sound.playDuplicate();
 
             return {
                 status: 'checkout',
-                message: `Pulang Lebih Awal (${earlyMinutes} menit sebelum jadwal ${formatIndonesianTime(checkoutStart, tzLabel)}) — Wajib isi alasan`,
+                message: msg.earlyCheckoutRequireReason(
+                    earlyMins,
+                    formatScanTime(checkoutStart, tzLabel, true, schoolTz, locale)
+                ),
                 person,
                 attendance_type: 'out',
                 late_minutes: 0,
                 is_early_checkout: true,
                 requires_early_reason: true,
-                early_minutes: earlyMinutes,
+                early_minutes: earlyMins,
                 checkout_start: checkoutStart,
                 pending_checkout: {
                     event_uuid: eventUuid,
@@ -511,7 +529,7 @@ export async function evaluateManualMark(
         }
 
         resultStatus = 'checkout';
-        message = 'Presensi Pulang Tercatat (Manual)';
+        message = msg.manualCheckoutSuccess;
         sound.playSuccess();
 
         await db.attendance_today.put({
@@ -532,7 +550,7 @@ export async function evaluateManualMark(
             if (totalLateMinutes > graceMinutes) {
                 lateMinutes = totalLateMinutes;
                 resultStatus = 'late';
-                message = `Presensi Masuk Terlambat Manual (${lateMinutes} m)`;
+                message = msg.manualLateSuccess(lateMinutes);
                 sound.playLate();
             } else {
                 resultStatus = 'present';
@@ -563,7 +581,7 @@ export async function evaluateManualMark(
         scan_mode: scanMode,
         is_manual: true,
         person_id: person.id,
-        operator_notes: operatorNotes ?? 'Tandai manual oleh operator',
+        operator_notes: operatorNotes ?? msg.manualOperatorNote,
         sync_status: 'pending',
         retry_count: 0,
         created_at: isoTimestamp,

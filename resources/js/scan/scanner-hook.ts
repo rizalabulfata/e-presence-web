@@ -15,6 +15,7 @@ export function useRfidWedgeScanner({
 }: ScannerHookOptions) {
     const bufferRef = useRef<string>('');
     const lastKeyTimeRef = useRef<number>(0);
+    const lastDispatchRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
 
     useEffect(() => {
         if (disabled) return;
@@ -41,7 +42,17 @@ export function useRfidWedgeScanner({
                     e.preventDefault();
                     // Normalize: uppercase, remove non-alphanumeric separators if standard UID
                     const normalized = scanned.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                    onScan(normalized.length > 0 ? normalized : scanned);
+                    const finalCode = normalized.length > 0 ? normalized : scanned;
+
+                    if (
+                        lastDispatchRef.current.code === finalCode &&
+                        now - lastDispatchRef.current.time < 300
+                    ) {
+                        return;
+                    }
+                    lastDispatchRef.current = { code: finalCode, time: now };
+
+                    onScan(finalCode);
                 }
                 return;
             }

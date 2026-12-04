@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 
 class CardOwnerLookup extends Page implements HasForms
@@ -31,22 +32,25 @@ class CardOwnerLookup extends Page implements HasForms
 
     protected static ?int $navigationSort = 7;
 
-    protected static ?string $title = 'Pencarian Pemilik Kartu';
-
     protected string $view = 'filament.pages.card-owner-lookup';
 
     public ?array $data = [];
 
     public ?array $lookupResult = null;
 
+    public function getTitle(): string
+    {
+        return __('card.lookup.title');
+    }
+
     public function getSubheading(): ?string
     {
-        return 'Tempelkan kartu RFID pada alat pembaca untuk mengetahui pemilik dan status kartu secara cepat.';
+        return __('card.lookup.subheading');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'Pencarian Pemilik Kartu';
+        return __('card.lookup.title');
     }
 
     public static function getNavigationGroup(): ?string
@@ -64,15 +68,15 @@ class CardOwnerLookup extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Cari Pemilik Kartu')
-                    ->description('Tempelkan kartu fisik pada pembaca USB atau ketikkan UID untuk memeriksa data kepemilikan.')
+                Section::make(__('card.lookup.section_title'))
+                    ->description(__('card.lookup.section_desc'))
                     ->icon('heroicon-o-credit-card')
                     ->schema([
                         Grid::make(3)
                             ->schema([
                                 TextInput::make('scan_input')
-                                    ->label('Scan Kartu RFID / UID')
-                                    ->placeholder('Tempelkan kartu atau ketik UID di sini...')
+                                    ->label(__('card.lookup.input_label'))
+                                    ->placeholder(__('card.lookup.input_placeholder'))
                                     ->prefixIcon('heroicon-o-credit-card')
                                     ->autofocus()
                                     ->required()
@@ -80,7 +84,7 @@ class CardOwnerLookup extends Page implements HasForms
                                         'default' => 3,
                                         'sm' => 2,
                                     ])
-                                    ->helperText('Arahkan kursor ke kolom ini saat menempelkan kartu pada alat RFID reader USB.'),
+                                    ->helperText(__('card.lookup.input_help')),
                             ]),
                     ]),
             ]);
@@ -93,7 +97,7 @@ class CardOwnerLookup extends Page implements HasForms
         $this->lookupResult = null;
 
         if (empty($rawUid)) {
-            Notification::make()->title('Silakan tempelkan kartu pada scanner')->warning()->send();
+            Notification::make()->title(__('card.lookup.warn_empty'))->warning()->send();
 
             return;
         }
@@ -105,8 +109,8 @@ class CardOwnerLookup extends Page implements HasForms
         if (RateLimiter::tooManyAttempts($rateLimitKey, 20)) {
             $seconds = RateLimiter::availableIn($rateLimitKey);
             Notification::make()
-                ->title('Terlalu Banyak Pencarian')
-                ->body("Batas pencarian tercapai. Silakan coba lagi dalam {$seconds} detik.")
+                ->title(__('card.lookup.rate_limit_title'))
+                ->body(__('card.lookup.rate_limit_body', ['seconds' => $seconds]))
                 ->danger()
                 ->send();
 
@@ -136,7 +140,7 @@ class CardOwnerLookup extends Page implements HasForms
             $this->lookupResult = [
                 'found' => false,
                 'preview' => $hashData['preview'],
-                'message' => 'Kartu belum terdaftar dalam sistem sekolah ini.',
+                'message' => __('card.lookup.not_registered'),
             ];
 
             return;
@@ -148,18 +152,18 @@ class CardOwnerLookup extends Page implements HasForms
         $this->lookupResult = [
             'found' => true,
             'person_id' => $person?->id,
-            'card_number' => $identifier->card_number ?? 'Tanpa Nomor Fisik',
+            'card_number' => $identifier->card_number ?? __('card.lookup.no_physical_number'),
             'status' => $identifier->status,
             'status_label' => $statusEnum?->label() ?? ucfirst($identifier->status),
             'status_color' => $statusEnum?->color() ?? 'gray',
             'preview' => $hashData['preview'],
             'assigned_at' => $identifier->assigned_at?->format('d M Y H:i') ?? '-',
-            'owner_name' => $person ? $this->maskName($person->name) : 'Belum Ditugaskan',
+            'owner_name' => $person ? $this->maskName($person->name) : __('card.lookup.unassigned_owner'),
             'full_name' => $person?->name,
             'identifier_number' => $person?->identifier_number ?? '-',
-            'type' => $person ? ($person->type === 'student' ? 'Siswa' : 'Guru / Staf') : '-',
+            'type' => $person ? ($person->type === 'student' ? __('card.lookup.type_student') : __('card.lookup.type_staff')) : '-',
             'type_key' => $person?->type,
-            'group' => $person?->classGroup?->name ?? ($person?->type === 'teacher' ? 'Tenaga Pendidik' : '-'),
+            'group' => $person?->classGroup?->name ?? ($person?->type === 'teacher' ? __('card.lookup.group_teacher') : '-'),
             'registration_channel' => $identifier->registration_channel ? ucfirst($identifier->registration_channel) : 'Admin',
         ];
 

@@ -43,24 +43,7 @@ const MOOD_BY_STATUS: Record<string, Mood> = {
     unknown_identifier: 'sad',
 };
 
-const TELEGRAM_BY_STATUS: Record<string, string> = {
-    present: 'Selamat datang! Presensi tercatat.',
-    checkout: 'Selamat jalan, sampai jumpa besok!',
-    late: 'Agak terlambat. Besok lebih pagi, ya!',
-    duplicate_ignored: 'Sudah tercatat. Tidak perlu tap lagi.',
-    card_suspended: 'Perhatian: kartu sedang ditangguhkan.',
-    card_blocked: 'Berhenti! Kartu ini diblokir.',
-    unknown_identifier: 'Kartu belum dikenal. Hubungi operator.',
-    holiday_ignored: 'Hari ini libur. Selamat beristirahat!',
-};
-
 const SUCCESS_STATUSES = new Set(['present', 'checkout']);
-
-const MODES = [
-    { id: 'auto', label: 'Otomatis', press: '#E3A82B' },
-    { id: 'entry', label: 'Masuk Saja', press: '#8FC48A' },
-    { id: 'exit', label: 'Pulang Saja', press: '#8DBBD3' },
-] as const;
 
 export function RetroTheme({
     terminal,
@@ -147,7 +130,7 @@ export function RetroTheme({
 
     const status = currentResult?.status as string | undefined;
     const mood: Mood = (status && MOOD_BY_STATUS[status]) || 'idle';
-    const telegram = getGreetingBubble(currentResult);
+    const telegram = getGreetingBubble(currentResult, terminal.locale);
 
     return (
         <div className="rt-root relative min-h-screen flex flex-col select-none">
@@ -173,7 +156,7 @@ export function RetroTheme({
                 </div>
 
                 {/* Operator Quick Action Toolbar */}
-                <nav aria-label="Aksi operator" className="px-4 md:px-8 pt-6">
+                <nav aria-label={content.toolbar.navAria} className="px-4 md:px-8 pt-6">
                     <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-3">
                             <button
@@ -207,12 +190,12 @@ export function RetroTheme({
                         <button
                             type="button"
                             onClick={() => setIsLocked(true)}
-                            aria-label="Kunci Terminal"
-                            title="Kunci Terminal"
+                            aria-label={content.toolbar.lockAria}
+                            title={content.toolbar.lockTitle}
                             className="rt-btn rt-b-brick flex items-center gap-2 px-4 py-2 text-xs"
                         >
                             <Icon d={ICON.lock} />
-                            <span>Kunci</span>
+                            <span>{content.toolbar.lock}</span>
                         </button>
                     </div>
                 </nav>
@@ -226,7 +209,7 @@ export function RetroTheme({
                             <div className="flex items-center gap-4 min-w-0">
                                 <RoboAbsen mood={mood} />
                                 <p className="rt-telegram px-5 py-3 text-xs md:text-sm" role="status" aria-live="polite">
-                                    <span className="rt-caps block text-[9px] rt-muted mb-1">★ Telegram Kiosk ★</span>
+                                    <span className="rt-caps block text-[9px] rt-muted mb-1">{content.retro.telegramLabel}</span>
                                     <span key={telegram} className="rt-type">{telegram}</span>
                                 </p>
                             </div>
@@ -234,7 +217,7 @@ export function RetroTheme({
                             {/* Scan Mode: radio-preset push keys */}
                             <div
                                 role="group"
-                                aria-label="Mode terminal"
+                                aria-label={content.modeSwitcher.ariaLabel}
                                 className="rt-plate flex items-center gap-2 p-2 self-start sm:self-center"
                             >
                                 {modeOptions.map((m) => {
@@ -302,7 +285,7 @@ export function RetroTheme({
                                 value={manualCardInput}
                                 onChange={(e) => setManualCardInput(e.target.value)}
                                 placeholder={content.manualInput.placeholder}
-                                aria-label="Simulasi UID kartu"
+                                aria-label={content.manualInput.ariaLabel}
                                 autoComplete="off"
                                 spellCheck={false}
                                 className="rt-input flex-1 min-w-0 rt-mono"
@@ -323,7 +306,7 @@ export function RetroTheme({
                 <footer className="mt-4">
                     <div className="rt-stripes" />
                     <p className="rt-caps text-center text-[10px] py-2.5 rt-muted" style={{ background: 'var(--paper2)' }}>
-                        ★ {schoolInfo?.name ?? appName} ★ Sistem Presensi Kartu RFID ★
+                        {content.brand.footerTagline(schoolInfo?.name ?? appName)}
                     </p>
                 </footer>
             </div>

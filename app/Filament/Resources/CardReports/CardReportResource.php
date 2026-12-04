@@ -28,17 +28,17 @@ class CardReportResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return 'Laporan Kartu Hilang';
+        return __('card.loss_report.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'Laporan Kartu Hilang';
+        return __('card.loss_report.label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'Laporan Kartu Hilang';
+        return __('card.loss_report.label');
     }
 
     public static function getNavigationGroup(): ?string
@@ -56,33 +56,33 @@ class CardReportResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Tanggal Lapor')
+                    ->label(__('card.loss_report.col_date'))
                     ->dateTime('d M Y H:i')
                     ->sortable(),
 
                 TextColumn::make('identifier.person.name')
-                    ->label('Nama Siswa')
+                    ->label(__('card.loss_report.col_student'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
 
                 TextColumn::make('identifier.card_number')
-                    ->label('Nomor Kartu')
+                    ->label(__('card.loss_report.col_card_number'))
                     ->badge()
                     ->color('gray')
-                    ->placeholder('Tanpa Label'),
+                    ->placeholder(__('card.loss_report.no_label')),
 
                 TextColumn::make('guardian.name')
-                    ->label('Pelapor (Wali)')
+                    ->label(__('card.loss_report.col_reporter'))
                     ->searchable(),
 
                 TextColumn::make('reason')
-                    ->label('Alasan / Keterangan')
+                    ->label(__('card.loss_report.col_reason'))
                     ->limit(45)
                     ->tooltip(fn (CardReport $record): ?string => $record->reason),
 
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('card.loss_report.col_status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'open' => 'danger',
@@ -90,37 +90,37 @@ class CardReportResource extends Resource
                         default => 'gray',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'open' => 'Perlu Tindakan (Open)',
-                        'resolved' => 'Selesai (Resolved)',
+                        'open' => __('card.loss_report.status_open'),
+                        'resolved' => __('card.loss_report.status_resolved'),
                         default => $state,
                     }),
 
                 TextColumn::make('resolver.name')
-                    ->label('Petugas Penyelesai')
+                    ->label(__('card.loss_report.col_resolver'))
                     ->placeholder('-'),
 
                 TextColumn::make('resolved_at')
-                    ->label('Waktu Selesai')
+                    ->label(__('card.loss_report.col_resolved_at'))
                     ->dateTime('d M Y H:i')
                     ->placeholder('-'),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Filter Status')
+                    ->label(__('card.loss_report.filter_status'))
                     ->options([
-                        'open' => 'Perlu Tindakan (Open)',
-                        'resolved' => 'Selesai (Resolved)',
+                        'open' => __('card.loss_report.status_open'),
+                        'resolved' => __('card.loss_report.status_resolved'),
                     ]),
             ])
             ->recordActions([
                 Action::make('reinstate')
-                    ->label('Aktifkan Kembali & Selesaikan')
+                    ->label(__('card.loss_report.action_reinstate'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('Aktifkan Kembali Kartu Siswa')
-                    ->modalDescription('Kartu akan diubah kembali menjadi berstatus aktif dan laporan akan ditandai selesai.')
+                    ->modalHeading(__('card.loss_report.modal_reinstate_heading'))
+                    ->modalDescription(__('card.loss_report.modal_reinstate_desc'))
                     ->visible(fn (CardReport $record): bool => $record->status === 'open' && ($record->identifier?->isSuspended() ?? false) && (auth()->user()?->can('identifier.reinstate') ?? true))
                     ->action(function (CardReport $record, CardService $cardService): void {
                         if ($record->identifier) {
@@ -134,18 +134,18 @@ class CardReportResource extends Resource
                         ]);
 
                         Notification::make()
-                            ->title('Kartu Berhasil Diaktifkan Kembali & Laporan Diselesaikan')
+                            ->title(__('card.loss_report.notif_reinstated_title'))
                             ->success()
                             ->send();
                     }),
 
                 Action::make('resolve')
-                    ->label('Tandai Selesai')
+                    ->label(__('card.loss_report.action_resolve'))
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('gray')
                     ->requiresConfirmation()
-                    ->modalHeading('Tandai Laporan Selesai')
-                    ->modalDescription('Laporan ini akan ditandai selesai tanpa mengubah status kartu (misal: telah diganti dengan kartu baru).')
+                    ->modalHeading(__('card.loss_report.modal_resolve_heading'))
+                    ->modalDescription(__('card.loss_report.modal_resolve_desc'))
                     ->visible(fn (CardReport $record): bool => $record->status === 'open')
                     ->action(function (CardReport $record): void {
                         $record->update([
@@ -155,7 +155,7 @@ class CardReportResource extends Resource
                         ]);
 
                         Notification::make()
-                            ->title('Laporan Ditandai Selesai')
+                            ->title(__('card.loss_report.notif_resolved_title'))
                             ->success()
                             ->send();
                     }),

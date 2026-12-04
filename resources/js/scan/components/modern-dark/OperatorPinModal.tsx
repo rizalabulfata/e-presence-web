@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { getMeta, setMeta } from '../../db';
 import { usePinKeyboard } from '../../usePinKeyboard';
-import { SCAN_CONTENT } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 
 interface OperatorPinModalProps {
     isOpen: boolean;
@@ -16,8 +16,9 @@ export function OperatorPinModal({
     isLockScreen = false,
     onClose,
     onSuccess,
-    title = SCAN_CONTENT.pinModal.defaultTitle,
+    title,
 }: OperatorPinModalProps) {
+    const { content } = useScanI18n();
     const [pin, setPin] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [isSettingNewPin, setIsSettingNewPin] = useState(false);
@@ -41,7 +42,7 @@ export function OperatorPinModal({
 
     const handleSubmit = async () => {
         if (pin.length < 4) {
-            setError('PIN minimal 4 digit.');
+            setError(content.pinModal.minDigitsError);
             return;
         }
 
@@ -60,7 +61,7 @@ export function OperatorPinModal({
             setError(null);
             onSuccess();
         } else {
-            setError('PIN salah. Silakan coba lagi.');
+            setError(content.pinModal.wrongPinError);
             setPin('');
         }
     };
@@ -85,9 +86,9 @@ export function OperatorPinModal({
                     <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl mx-auto flex items-center justify-center">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     </div>
-                    <h2 className="text-lg font-bold text-slate-800">{isLockScreen ? SCAN_CONTENT.pinModal.lockTitle : title}</h2>
+                    <h2 className="text-lg font-bold text-slate-800">{isLockScreen ? content.pinModal.lockTitle : title ?? content.pinModal.defaultTitle}</h2>
                     <p className="text-xs text-slate-500">
-                        {isLockScreen ? SCAN_CONTENT.pinModal.lockSubtitle : SCAN_CONTENT.pinModal.defaultSubtitle}
+                        {isLockScreen ? content.pinModal.lockSubtitle : content.pinModal.defaultSubtitle}
                     </p>
                 </div>
 
@@ -120,7 +121,7 @@ export function OperatorPinModal({
                         onClick={handleClear}
                         className="h-14 rounded-2xl bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-400"
                     >
-                        Hapus
+                        {content.pinModal.clear}
                     </button>
                     <button
                         type="button"
@@ -132,9 +133,10 @@ export function OperatorPinModal({
                     <button
                         type="button"
                         onClick={handleBackspace}
+                        aria-label={content.pinModal.backspaceAria}
                         className="h-14 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/></svg>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/></svg>
                     </button>
                 </div>
 
@@ -145,7 +147,7 @@ export function OperatorPinModal({
                         disabled={pin.length < 4}
                         className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-2xl text-sm shadow-md shadow-indigo-200 transition-all"
                     >
-                        Konfirmasi PIN
+                        {content.pinModal.confirm}
                     </button>
 
                     {!isLockScreen && onClose && (
@@ -154,7 +156,7 @@ export function OperatorPinModal({
                             onClick={onClose}
                             className="w-full py-2.5 text-xs font-medium text-slate-400 hover:text-slate-600"
                         >
-                            Batalkan
+                            {content.pinModal.cancel}
                         </button>
                     )}
                 </div>

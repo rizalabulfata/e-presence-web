@@ -55,14 +55,14 @@
                     </p>
                 @else
                     <p class="fi-simple-header-subheading mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400 max-w-md">
-                        Sistem Presensi RFID & Manajemen Kehadiran Sekolah
+                        {{ __('login_appearance.index.default_tagline') }}
                     </p>
                 @endif
             </header>
 
             {{-- Centered Menu Card with 3 Big Buttons --}}
             <main class="fi-simple-main w-full p-6 sm:p-8 rounded-2xl bg-white/95 dark:bg-gray-900/95 shadow-xl ring-1 ring-gray-950/5 dark:ring-white/10 backdrop-blur-sm">
-                <nav class="lp-index-menu" aria-label="Menu Utama Presensi">
+                <nav class="lp-index-menu" aria-label="{{ __('login_appearance.index.menu_aria_label') }}">
 
                     {{-- 1. Login Aplikasi --}}
                     <a href="{{ url('/admin/login') }}" class="lp-index-btn group">
@@ -72,8 +72,8 @@
                             </svg>
                         </div>
                         <div class="lp-index-btn-content">
-                            <span class="lp-index-btn-title">Login Aplikasi</span>
-                            <span class="lp-index-btn-desc">Portal Masuk Guru, Staf TU & Administrator</span>
+                            <span class="lp-index-btn-title">{{ __('login_appearance.index.login_title') }}</span>
+                            <span class="lp-index-btn-desc">{{ __('login_appearance.index.login_desc') }}</span>
                         </div>
                         <div class="lp-index-btn-arrow">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -90,8 +90,8 @@
                             </svg>
                         </div>
                         <div class="lp-index-btn-content">
-                            <span class="lp-index-btn-title">Presensi Kehadiran</span>
-                            <span class="lp-index-btn-desc">Kiosk Scanner RFID Mandiri (Siswa & Pegawai)</span>
+                            <span class="lp-index-btn-title">{{ __('login_appearance.index.gate_scan_title') }}</span>
+                            <span class="lp-index-btn-desc">{{ __('login_appearance.index.gate_scan_desc') }}</span>
                         </div>
                         <div class="lp-index-btn-arrow">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -108,8 +108,8 @@
                             </svg>
                         </div>
                         <div class="lp-index-btn-content">
-                            <span class="lp-index-btn-title">Presensi Kelas</span>
-                            <span class="lp-index-btn-desc">Rekam Presensi Sesi Pelajaran & Tatap Muka</span>
+                            <span class="lp-index-btn-title">{{ __('login_appearance.index.class_scan_title') }}</span>
+                            <span class="lp-index-btn-desc">{{ __('login_appearance.index.class_scan_desc') }}</span>
                         </div>
                         <div class="lp-index-btn-arrow">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -124,15 +124,16 @@
             {{-- Optional Footer --}}
             @if (!empty($options['show_footer']))
                 <footer class="mt-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                    <p>{{ $options['footer_text'] ?? ('© ' . date('Y') . ' ' . ($options['title'] ?? 'School E-Presence') . '. All rights reserved.') }}</p>
+                    <p>{{ $options['footer_text'] ?? ('© ' . date('Y') . ' ' . ($options['title'] ?? 'School E-Presence') . '. ' . __('login_appearance.index.footer_rights')) }}</p>
                 </footer>
             @endif
 
         </div>
     </div>
 
-    {{-- Dark Mode Switcher (Independent Alpine Component) --}}
-    <div class="fixed top-4 right-4 z-50">
+    {{-- Top-Right Controls: Language Switcher & Dark Mode Toggle --}}
+    <div class="fixed top-4 right-4 z-50 flex items-center gap-2">
+        <x-language-switcher />
         <button
             type="button"
             onclick="(function(){
@@ -141,8 +142,8 @@
                 try { localStorage.setItem('filament:theme:mode', isDark ? 'dark' : 'light'); } catch(e){}
             })()"
             class="p-2.5 rounded-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur border border-gray-200/80 dark:border-gray-800 text-gray-700 dark:text-gray-300 shadow-sm hover:bg-white dark:hover:bg-gray-900 transition flex items-center justify-center cursor-pointer"
-            title="Beralih Mode Gelap / Terang"
-            aria-label="Beralih Mode Gelap / Terang"
+            title="{{ __('login_appearance.actions.toggle_dark_mode') }}"
+            aria-label="{{ __('login_appearance.actions.toggle_dark_mode') }}"
         >
             <span class="dark:hidden">
                 <svg class="h-5 w-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>

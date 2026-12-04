@@ -29,7 +29,7 @@ class UsersTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Nama Lengkap')
+                    ->label(__('admin.users.name'))
                     ->weight(FontWeight::Bold)
                     ->searchable()
                     ->sortable(),
@@ -40,43 +40,43 @@ class UsersTable
                     ->searchable(),
 
                 TextColumn::make('phone')
-                    ->label('Telepon')
+                    ->label(__('admin.users.col_phone'))
                     ->placeholder('-')
                     ->searchable(),
 
                 TextColumn::make('roles.name')
-                    ->label('Peran')
+                    ->label(__('admin.users.col_role'))
                     ->badge()
                     ->default(fn (User $record): ?string => $record->role)
                     ->formatStateUsing(fn (string $state): string => RoleEnum::tryFrom($state)?->label() ?? (Lang::has('role.roles.'.$state) ? __('role.roles.'.$state) : Str::headline($state)))
                     ->color('primary'),
 
                 TextColumn::make('person.name')
-                    ->label('Tautan Guru/Staf')
+                    ->label(__('admin.users.col_person'))
                     ->placeholder('-')
                     ->searchable(),
 
                 TextColumn::make('locale')
-                    ->label('Bahasa')
+                    ->label(__('admin.users.col_locale'))
                     ->badge()
                     ->color('gray')
                     ->formatStateUsing(fn (string $state): string => strtoupper($state)),
 
                 TextColumn::make('is_active')
-                    ->label('Status')
+                    ->label(__('admin.common.status'))
                     ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Aktif' : 'Ditangguhkan')
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('admin.users.status_active') : __('admin.users.status_suspended'))
                     ->color(fn (bool $state): string => $state ? 'success' : 'danger'),
 
                 TextColumn::make('last_login_at')
-                    ->label('Login Terakhir')
+                    ->label(__('admin.users.col_last_login'))
                     ->dateTime('d M Y H:i')
-                    ->placeholder('Belum pernah')
+                    ->placeholder(__('admin.users.never_logged_in'))
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('role')
-                    ->label('Filter Peran')
+                    ->label(__('admin.users.filter_role'))
                     ->options(fn (): array => Role::query()
                         ->orderBy('order', 'asc')
                         ->get()
@@ -89,10 +89,10 @@ class UsersTable
                     ),
 
                 SelectFilter::make('is_active')
-                    ->label('Status Akun')
+                    ->label(__('admin.users.filter_status'))
                     ->options([
-                        '1' => 'Aktif',
-                        '0' => 'Ditangguhkan',
+                        '1' => __('admin.users.status_active'),
+                        '0' => __('admin.users.status_suspended'),
                     ]),
             ])
             ->recordActions([
@@ -100,12 +100,12 @@ class UsersTable
                     ->hidden(fn (User $record): bool => ! auth()->user()?->isSuperAdmin() && $record->getHighestRoleOrder() < auth()->user()?->getHighestRoleOrder()),
 
                 Action::make('suspend')
-                    ->label('Tangguhkan')
+                    ->label(__('admin.users.action_suspend'))
                     ->icon('heroicon-o-no-symbol')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading('Tangguhkan Akun Pengguna')
-                    ->modalDescription('Akun ini akan dinonaktifkan. Seluruh sesi login dan token API Sanctum akan langsung dicabut.')
+                    ->modalHeading(__('admin.users.modal_suspend_heading'))
+                    ->modalDescription(__('admin.users.modal_suspend_desc'))
                     ->visible(fn (User $record): bool => (bool) $record->is_active && (auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder()))
                     ->action(function (User $record, PrivilegeEscalationGuard $guard): void {
                         $schoolId = $record->school_id ?? app(CurrentSchool::class)->get() ?? 0;
@@ -114,14 +114,14 @@ class UsersTable
                         $record->suspend();
 
                         Notification::make()
-                            ->title('Akun Ditangguhkan')
-                            ->body("Pengguna {$record->name} telah ditangguhkan dan seluruh token Sanctum dicabut.")
+                            ->title(__('admin.users.notif_suspended_title'))
+                            ->body(__('admin.users.notif_suspended_body', ['name' => $record->name]))
                             ->warning()
                             ->send();
                     }),
 
                 Action::make('reactivate')
-                    ->label('Aktifkan Kembali')
+                    ->label(__('admin.users.action_reactivate'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
@@ -130,20 +130,20 @@ class UsersTable
                         $record->reactivate();
 
                         Notification::make()
-                            ->title('Akun Diaktifkan')
-                            ->body("Pengguna {$record->name} telah aktif kembali.")
+                            ->title(__('admin.users.notif_reactivated_title'))
+                            ->body(__('admin.users.notif_reactivated_body', ['name' => $record->name]))
                             ->success()
                             ->send();
                     }),
 
                 Action::make('resetPassword')
-                    ->label('Atur Ulang Sandi')
+                    ->label(__('admin.users.action_reset_password'))
                     ->icon('heroicon-o-key')
                     ->color('warning')
                     ->visible(fn (User $record): bool => auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder())
                     ->schema([
                         TextInput::make('new_password')
-                            ->label('Kata Sandi Baru')
+                            ->label(__('admin.users.new_password'))
                             ->password()
                             ->required()
                             ->minLength(8),
@@ -154,24 +154,24 @@ class UsersTable
                         ]);
 
                         Notification::make()
-                            ->title('Kata Sandi Diperbarui')
-                            ->body("Kata sandi untuk {$record->name} berhasil diperbarui.")
+                            ->title(__('admin.users.notif_password_title'))
+                            ->body(__('admin.users.notif_password_body', ['name' => $record->name]))
                             ->success()
                             ->send();
                     }),
 
                 Action::make('invite')
-                    ->label('Undang / Reset')
+                    ->label(__('admin.users.action_invite'))
                     ->icon('heroicon-o-envelope')
                     ->color('info')
                     ->requiresConfirmation()
-                    ->modalHeading('Kirim Undangan / Tautan Sandi')
-                    ->modalDescription('Kirim tautan aktivasi / pengaturan kata sandi ke email pengguna.')
+                    ->modalHeading(__('admin.users.modal_invite_heading'))
+                    ->modalDescription(__('admin.users.modal_invite_desc'))
                     ->visible(fn (User $record): bool => auth()->user()?->isSuperAdmin() || $record->getHighestRoleOrder() >= auth()->user()?->getHighestRoleOrder())
                     ->action(function (User $record): void {
                         Notification::make()
-                            ->title('Undangan Terkirim')
-                            ->body("Tautan telah dikirimkan ke {$record->email}.")
+                            ->title(__('admin.users.notif_invite_title'))
+                            ->body(__('admin.users.notif_invite_body', ['email' => $record->email]))
                             ->info()
                             ->send();
                     }),

@@ -4,9 +4,12 @@ import { computeClientHmac } from './crypto';
 import { evaluateScan, evaluateManualMark, commitEarlyCheckout } from './rule-engine';
 import { syncService } from './sync-service';
 import { useRfidWedgeScanner } from './scanner-hook';
+import { getScanContent, normalizeScanLocale, type ScanLocale } from './scan-content';
 import type { EvaluationResult, OutboxRecord, PendingCheckoutData, PersonRecord, SchoolInfo } from './types';
 
 export interface ScannerTerminalState {
+    locale: ScanLocale;
+    switchLocale: (next: ScanLocale) => Promise<void>;
     schoolInfo: SchoolInfo | null;
     currentResult: EvaluationResult | null;
     recentScans: { outbox: OutboxRecord; person?: PersonRecord }[];
@@ -54,8 +57,44 @@ const ACTIVITY_THROTTLE_MS = 2500;
 
 export function useScannerTerminal(
     appName: string = 'SchoolAbsen Scanner',
-    initialTimezone?: string
+    initialTimezone?: string,
+    initialLocale?: string
 ): ScannerTerminalState {
+    const [locale, setLocale] = useState<ScanLocale>(() => {
+        if (initialLocale === 'en' || initialLocale === 'id') {
+            return initialLocale;
+        }
+        try {
+            const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('scanner_locale') : null;
+            return normalizeScanLocale(saved);
+        } catch {
+            return 'id';
+        }
+    });
+
+    const switchLocale = useCallback(async (next: ScanLocale) => {
+        setLocale(next);
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('scanner_locale', next);
+            }
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (navigator.onLine) {
+                await fetch('/locale', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                    },
+                    body: JSON.stringify({ locale: next }),
+                });
+            }
+        } catch {
+            // Keep UI responsive offline even if server session sync fails
+        }
+    }, []);
+
     const [schoolInfo, setSchoolInfo] = useState<SchoolInfo | null>(() => {
         if (initialTimezone) {
             return {
@@ -63,6 +102,9 @@ export function useScannerTerminal(
                 name: appName,
                 code: '',
                 timezone: initialTimezone,
+                locale: normalizeScanLocale(initialLocale),
+                rfid_pepper: '',
+                settings: {},
             };
         }
         return null;
@@ -96,6 +138,9 @@ export function useScannerTerminal(
     const lastActivityRef = useRef<number>(0);
     const isProcessingScanRef = useRef<boolean>(false);
     const recentUidTimestampsRef = useRef<Map<string, number>>(new Map());
+    const isModalActiveRef = useRef<boolean>(false);
+    isModalActiveRef.current =
+        isLocked || isPinModalOpen || isEarlyModalOpen || isLookupModalOpen || isRegisterModalOpen || isPairingOpen;
 
     // Inactivity lock handler (default: 5 minutes)
     const resetInactivityTimer = useCallback(async () => {
@@ -131,13 +176,25 @@ export function useScannerTerminal(
                 name: appName,
                 code: '',
                 timezone: initialTimezone,
+                locale: normalizeScanLocale(initialLocale),
+                rfid_pepper: '',
+                settings: {},
             });
         }
 
         const pending = await db.outbox.where('sync_status').equals('pending').count();
         setPendingCount(pending);
 
-        const outboxList = await db.outbox.orderBy('id').reverse().limit(10).toArray();
+        const rawOutboxList = await db.outbox.orderBy('id').reverse().limit(20).toArray();
+        const seenUuids = new Set<string>();
+        const outboxList: OutboxRecord[] = [];
+        for (const item of rawOutboxList) {
+            if (!seenUuids.has(item.event_uuid)) {
+                seenUuids.add(item.event_uuid);
+                outboxList.push(item);
+                if (outboxList.length >= 10) break;
+            }
+        }
         const itemsWithPerson = await Promise.all(
             outboxList.map(async (outbox) => {
                 if (outbox.person_id) {
@@ -156,11 +213,17 @@ export function useScannerTerminal(
     const handleScan = useCallback(
         async (rawUid: string) => {
             const trimmedUid = rawUid.trim();
-            if (!trimmedUid || isLocked || isProcessingScanRef.current) return;
+            if (!trimmedUid || isLocked || isModalActiveRef.current || isProcessingScanRef.current) return;
 
             // Guard against rapid physical double-taps (within 2000ms) causing duplicate cards
             const nowMs = Date.now();
-            const normalizedKey = trimmedUid.toUpperCase();
+            for (const [k, ts] of recentUidTimestampsRef.current.entries()) {
+                if (nowMs - ts > 10000) {
+                    recentUidTimestampsRef.current.delete(k);
+                }
+            }
+            const cleanedKey = trimmedUid.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const normalizedKey = cleanedKey.length > 0 ? cleanedKey : trimmedUid.toUpperCase();
             const lastTapMs = recentUidTimestampsRef.current.get(normalizedKey);
             if (lastTapMs && nowMs - lastTapMs < 2000) {
                 return;
@@ -175,7 +238,7 @@ export function useScannerTerminal(
                 const pepper = (await getMeta<string>('rfid_pepper')) || 'schoolabsen-default-rfid-pepper';
                 const hash = await computeClientHmac(trimmedUid, pepper);
 
-                const result = await evaluateScan(hash, trimmedUid, scanMode);
+                const result = await evaluateScan(hash, trimmedUid, scanMode, locale);
 
                 if (result.requires_early_reason && result.pending_checkout && result.person) {
                     setCurrentResult(null);
@@ -199,7 +262,7 @@ export function useScannerTerminal(
                 isProcessingScanRef.current = false;
             }
         },
-        [reloadState, scanMode, isLocked, resetInactivityTimer]
+        [reloadState, scanMode, isLocked, resetInactivityTimer, locale]
     );
 
     // Attach RFID Wedge Scanner listener (disabled when locked or modal active so keyboard input isn't swallowed)
@@ -259,7 +322,8 @@ export function useScannerTerminal(
     const handleManualSync = async () => {
         setIsSyncing(true);
         try {
-            await syncService.triggerFullSync();
+            await syncService.flushOutbox();
+            await syncService.syncDeltas();
             await reloadState();
         } finally {
             setIsSyncing(false);
@@ -268,31 +332,37 @@ export function useScannerTerminal(
 
     const handleManualSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (manualCardInput.trim()) {
-            await handleScan(manualCardInput.trim());
-            setManualCardInput('');
-        }
+        const val = manualCardInput.trim();
+        if (!val || isProcessingScanRef.current) return;
+        setManualCardInput('');
+        await handleScan(val);
     };
 
     const executeManualMark = async (person: PersonRecord) => {
-        const result = await evaluateManualMark(person, scanMode);
-        setPendingManualPerson(null);
+        if (isProcessingScanRef.current) return;
+        isProcessingScanRef.current = true;
+        try {
+            const result = await evaluateManualMark(person, scanMode, undefined, locale);
+            setPendingManualPerson(null);
 
-        if (result.requires_early_reason && result.pending_checkout && result.person) {
-            setCurrentResult(null);
-            setEarlyPerson(result.person);
-            setEarlyMinutes(result.early_minutes ?? 0);
-            setEarlyCheckoutStart(result.checkout_start ?? '14:00:00');
-            setPendingEarlyCheckout(result.pending_checkout);
-            setIsEarlyModalOpen(true);
-            return;
-        }
+            if (result.requires_early_reason && result.pending_checkout && result.person) {
+                setCurrentResult(null);
+                setEarlyPerson(result.person);
+                setEarlyMinutes(result.early_minutes ?? 0);
+                setEarlyCheckoutStart(result.checkout_start ?? '14:00:00');
+                setPendingEarlyCheckout(result.pending_checkout);
+                setIsEarlyModalOpen(true);
+                return;
+            }
 
-        setCurrentResult(result);
-        await reloadState();
+            setCurrentResult(result);
+            await reloadState();
 
-        if (navigator.onLine) {
-            syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+            if (navigator.onLine) {
+                syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+            }
+        } finally {
+            isProcessingScanRef.current = false;
         }
     };
 
@@ -320,31 +390,38 @@ export function useScannerTerminal(
     const submitEarlyReason = useCallback(
         async (reason: string, customNotes?: string) => {
             const cleanReason = reason.trim();
-            if (!cleanReason || !pendingEarlyCheckout || !earlyPerson) {
+            if (!cleanReason || !pendingEarlyCheckout || !earlyPerson || isProcessingScanRef.current) {
                 return;
             }
 
-            const notes = `Pulang Lebih Awal: ${cleanReason}${customNotes ? ' (' + customNotes + ')' : ''}`;
-            const committedResult = await commitEarlyCheckout(
-                earlyPerson,
-                pendingEarlyCheckout,
-                earlyMinutes,
-                earlyCheckoutStart ?? '14:00:00',
-                notes
-            );
+            isProcessingScanRef.current = true;
+            try {
+                const prefix = getScanContent(locale).ruleEngine.earlyNotePrefix;
+                const notes = `${prefix}: ${cleanReason}${customNotes ? ' (' + customNotes + ')' : ''}`;
+                const committedResult = await commitEarlyCheckout(
+                    earlyPerson,
+                    pendingEarlyCheckout,
+                    earlyMinutes,
+                    earlyCheckoutStart ?? '14:00:00',
+                    notes,
+                    locale
+                );
 
-            setCurrentResult(committedResult);
-            setIsEarlyModalOpen(false);
-            setPendingEarlyCheckout(null);
-            setEarlyPerson(null);
+                setCurrentResult(committedResult);
+                setIsEarlyModalOpen(false);
+                setPendingEarlyCheckout(null);
+                setEarlyPerson(null);
 
-            await reloadState();
+                await reloadState();
 
-            if (navigator.onLine) {
-                syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+                if (navigator.onLine) {
+                    syncService.flushOutbox().then(() => reloadState()).catch(() => {});
+                }
+            } finally {
+                isProcessingScanRef.current = false;
             }
         },
-        [pendingEarlyCheckout, earlyPerson, earlyMinutes, earlyCheckoutStart, reloadState]
+        [pendingEarlyCheckout, earlyPerson, earlyMinutes, earlyCheckoutStart, reloadState, locale]
     );
 
     const cancelEarlyCheckout = useCallback(() => {
@@ -355,6 +432,8 @@ export function useScannerTerminal(
     }, []);
 
     return {
+        locale,
+        switchLocale,
         schoolInfo,
         currentResult,
         recentScans,

@@ -25,16 +25,16 @@ class UserForm
 
         return $schema
             ->components([
-                Section::make('Informasi Pengguna')
+                Section::make(__('admin.users.section_info'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('name')
-                                ->label('Nama Lengkap')
+                                ->label(__('admin.users.name'))
                                 ->required()
                                 ->maxLength(255),
 
                             TextInput::make('email')
-                                ->label('Alamat Email')
+                                ->label(__('admin.users.email'))
                                 ->email()
                                 ->required()
                                 ->unique(
@@ -46,38 +46,38 @@ class UserForm
                                 ->maxLength(255),
 
                             TextInput::make('phone')
-                                ->label('Nomor Telepon')
+                                ->label(__('admin.users.phone'))
                                 ->tel()
                                 ->maxLength(20),
 
                             Select::make('locale')
-                                ->label('Bahasa / Bahasa Antarmuka')
+                                ->label(__('admin.users.locale'))
                                 ->options([
-                                    'id' => 'Bahasa Indonesia',
-                                    'en' => 'English',
+                                    'id' => __('admin.users.locale_id'),
+                                    'en' => __('admin.users.locale_en'),
                                 ])
                                 ->default('id')
                                 ->required(),
 
                             TextInput::make('password')
-                                ->label('Kata Sandi')
+                                ->label(__('admin.users.password'))
                                 ->password()
                                 ->dehydrated(fn (?string $state): bool => filled($state))
                                 ->required(fn (string $operation): bool => $operation === 'create')
                                 ->minLength(8),
 
                             Toggle::make('is_active')
-                                ->label('Status Aktif')
+                                ->label(__('admin.users.is_active'))
                                 ->default(true)
-                                ->helperText('Pengguna yang ditangguhkan tidak dapat masuk ke sistem.'),
+                                ->helperText(__('admin.users.suspended_help')),
                         ]),
                     ]),
 
-                Section::make('Peran & Akses')
+                Section::make(__('admin.users.section_roles'))
                     ->schema([
                         Grid::make(2)->schema([
                             Select::make('roles')
-                                ->label('Peran (Roles)')
+                                ->label(__('admin.users.roles'))
                                 ->relationship(
                                     'roles',
                                     'name',
@@ -106,10 +106,10 @@ class UserForm
                                 ->multiple()
                                 ->preload()
                                 ->searchable()
-                                ->helperText('Hanya peran dengan tingkat wewenang setara atau di bawah peran Anda yang dapat ditetapkan.'),
+                                ->helperText(__('admin.users.roles_help')),
 
                             Select::make('person_id')
-                                ->label('Tautkan ke Guru / Staf (Person)')
+                                ->label(__('admin.users.person_link'))
                                 ->options(function () use ($schoolId): array {
                                     $query = Person::query()->whereIn('type', ['teacher', 'staff']);
                                     if ($schoolId !== null) {
@@ -120,7 +120,7 @@ class UserForm
                                 })
                                 ->searchable()
                                 ->nullable()
-                                ->helperText('Hubungkan akun login ini dengan catatan guru atau staf di sekolah.'),
+                                ->helperText(__('admin.users.person_link_help')),
                         ]),
                     ]),
             ]);

@@ -14,7 +14,7 @@ class ManageSubjects extends ManageRecords
     {
         return [
             CreateAction::make()
-                ->label('Tambah Mata Pelajaran'),
+                ->label(__('academic.subjects.add_subject')),
         ];
     }
 }

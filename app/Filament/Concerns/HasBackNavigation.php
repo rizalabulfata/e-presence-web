@@ -22,7 +22,7 @@ trait HasBackNavigation
             : null;
 
         $backAction = Action::make('back')
-            ->label('Kembali')
+            ->label(__('admin.actions.back'))
             ->icon(Heroicon::OutlinedArrowLeft)
             ->color('gray')
             ->alpineClickHandler($indexUrl
@@ -35,7 +35,7 @@ trait HasBackNavigation
         }
 
         $backToListAction = Action::make('back_to_list')
-            ->label('Kembali ke Daftar')
+            ->label(__('admin.actions.back_to_list'))
             ->icon(Heroicon::OutlinedListBullet)
             ->color('gray')
             ->url($indexUrl);

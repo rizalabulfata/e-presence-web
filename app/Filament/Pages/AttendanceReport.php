@@ -27,9 +27,15 @@ class AttendanceReport extends Page
         return __('admin.navigation_groups.attendance');
     }
 
-    protected static ?string $navigationLabel = 'Laporan Presensi';
+    public static function getNavigationLabel(): string
+    {
+        return __('attendance.reports.hub_nav');
+    }
 
-    protected static ?string $title = 'Laporan & Rekapitulasi Presensi';
+    public function getTitle(): string
+    {
+        return __('attendance.reports.hub_title');
+    }
 
     public static function shouldRegisterNavigation(): bool
     {
@@ -38,7 +44,7 @@ class AttendanceReport extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Pantau rekapitulasi kehadiran siswa dan staf, daftar ketidakhadiran, log presensi harian, dan analisis tingkat kehadiran per kelas.';
+        return __('attendance.reports.hub_subheading');
     }
 
     protected string $view = 'filament.pages.attendance-report';

@@ -56,25 +56,25 @@ class AnnouncementResource extends Resource
         return $schema
             ->components([
                 TextInput::make('title')
-                    ->label('Judul Pengumuman')
+                    ->label(__('announcement.fields.title'))
                     ->required()
                     ->maxLength(255),
                 Textarea::make('content')
-                    ->label('Isi Pesan / Pengumuman')
+                    ->label(__('announcement.fields.content'))
                     ->required()
                     ->rows(5),
                 Select::make('target_type')
-                    ->label('Target Penerima')
+                    ->label(__('announcement.fields.target_type'))
                     ->options([
-                        'all' => 'Semua Wali Murid',
-                        'grade' => 'Per Tingkat / Jenjang',
-                        'class' => 'Per Rombel / Kelas',
+                        'all' => __('announcement.fields.target_all'),
+                        'grade' => __('announcement.fields.target_grade'),
+                        'class' => __('announcement.fields.target_class'),
                     ])
                     ->default('all')
                     ->required()
                     ->live(),
                 Select::make('target_id')
-                    ->label('Pilih Jenjang / Kelas')
+                    ->label(__('announcement.fields.target_id'))
                     ->visible(fn (Get $get): bool => in_array($get('target_type'), ['grade', 'class']))
                     ->options(function (Get $get): array {
                         if ($get('target_type') === 'grade') {
@@ -87,8 +87,8 @@ class AnnouncementResource extends Resource
                         return [];
                     }),
                 DateTimePicker::make('scheduled_at')
-                    ->label('Jadwalkan Pengiriman (Opsional)')
-                    ->helperText('Kosongkan untuk menyimpan sebagai draft atau mengirim langsung'),
+                    ->label(__('announcement.fields.scheduled_at'))
+                    ->helperText(__('announcement.fields.scheduled_help')),
             ]);
     }
 
@@ -97,21 +97,22 @@ class AnnouncementResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('title')
-                    ->label('Judul')
+                    ->label(__('announcement.columns.title'))
                     ->searchable()
                     ->limit(40),
                 TextColumn::make('target_type')
-                    ->label('Target')
+                    ->label(__('announcement.columns.target'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'all' => 'Semua Siswa',
-                        'grade' => 'Tingkat',
-                        'class' => 'Kelas',
+                        'all' => __('announcement.columns.col_all'),
+                        'grade' => __('announcement.columns.col_grade'),
+                        'class' => __('announcement.columns.col_class'),
                         default => $state,
                     }),
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('announcement.columns.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('announcement.status.'.$state) !== 'announcement.status.'.$state ? __('announcement.status.'.$state) : ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'sent' => 'success',
                         'sending' => 'warning',
@@ -119,26 +120,26 @@ class AnnouncementResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('sent_count')
-                    ->label('Terkirim')
+                    ->label(__('announcement.columns.sent_count'))
                     ->formatStateUsing(fn (Announcement $record): string => "{$record->sent_count} / {$record->total_recipients}"),
                 TextColumn::make('published_at')
-                    ->label('Waktu Terbit')
+                    ->label(__('announcement.columns.published_at'))
                     ->dateTime('d M Y H:i')
-                    ->placeholder('Belum terbit'),
+                    ->placeholder(__('announcement.columns.not_published')),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'draft' => 'Draft',
-                        'sending' => 'Sending',
-                        'sent' => 'Sent',
-                        'cancelled' => 'Cancelled',
+                    ->options(fn (): array => [
+                        'draft' => __('announcement.status.draft'),
+                        'sending' => __('announcement.status.sending'),
+                        'sent' => __('announcement.status.sent'),
+                        'cancelled' => __('announcement.status.cancelled'),
                     ]),
             ])
             ->recordActions([
                 Action::make('sendNow')
-                    ->label('Kirim Sekarang')
+                    ->label(__('announcement.actions.send_now'))
                     ->icon('heroicon-o-paper-airplane')
                     ->color('success')
                     ->visible(fn (Announcement $record): bool => in_array($record->status, ['draft', 'scheduled']))

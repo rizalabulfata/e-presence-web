@@ -59,7 +59,9 @@ class SubjectScanController extends Controller
             abort(403, 'Akses terbatas untuk guru dan staf pengajar.');
         }
 
-        $now = Carbon::now();
+        $school = $subject->school;
+        $timezone = $school?->timezone ?? config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($timezone);
         $dayOfWeek = $now->dayOfWeekIso; // 1 = Monday .. 7 = Sunday
 
         // All active timetable sessions for this subject
@@ -145,7 +147,7 @@ class SubjectScanController extends Controller
                     'name' => $student->name,
                     'identifier_number' => $student->identifier_number,
                     'status' => $status,
-                    'time' => $attendance?->created_at ? $attendance->created_at->format('H:i') : null,
+                    'time' => $attendance?->created_at ? $attendance->created_at->copy()->setTimezone($timezone)->format('H:i') : null,
                     'is_substitute' => (bool) $attendance?->substitute_teacher_id,
                     'substitute_teacher' => $attendance?->substituteTeacher?->name,
                     'remarks' => $attendance?->remarks,
@@ -155,10 +157,12 @@ class SubjectScanController extends Controller
             $stats['total'] = $students->count();
         }
 
-        $theme = $subject->school?->getClassroomScannerTheme() ?? 'playful';
+        $theme = $school?->getClassroomScannerTheme() ?? 'playful';
 
         return view('scan.subject', [
             'theme' => $theme,
+            'school' => $school,
+            'timezone' => $timezone,
             'subject' => $subject,
             'activeSession' => $activeSession,
             'allSessions' => $allSessions,
@@ -201,13 +205,13 @@ class SubjectScanController extends Controller
         if ($action === 'open') {
             // Requirement 3: Can only be opened directly by assigned primary teacher or admin
             if ($session->teacher_id && $person?->id !== $session->teacher_id && ! $isAdmin) {
-                return back()->with('error', 'Hanya guru pengampu resmi yang dapat membuka presensi kelas langsung.');
+                return back()->with('error', __('scanner.subject.messages.only_primary_can_open'));
             }
 
             $request->session()->put("session_opened_{$session->id}", true);
             $request->session()->put("session_substitute_{$session->id}", false);
 
-            return back()->with('success', 'Sesi presensi berhasil dibuka oleh guru pengampu.');
+            return back()->with('success', __('scanner.subject.messages.opened_by_primary'));
         }
 
         if ($action === 'open_substitute') {
@@ -217,20 +221,20 @@ class SubjectScanController extends Controller
                 $request->session()->put("session_opened_{$session->id}", true);
                 $request->session()->put("session_substitute_{$session->id}", false);
 
-                return back()->with('success', 'Sesi presensi dibuka sebagai guru pengampu.');
+                return back()->with('success', __('scanner.subject.messages.opened_as_primary'));
             }
 
             $request->session()->put("session_opened_{$session->id}", true);
             $request->session()->put("session_substitute_{$session->id}", true);
 
-            return back()->with('success', 'Sesi presensi berhasil dibuka sebagai Guru Pengganti ('.($person?->name ?? $user->name).').');
+            return back()->with('success', __('scanner.subject.messages.opened_as_substitute', ['name' => $person?->name ?? $user->name]));
         }
 
         if ($action === 'close') {
             $request->session()->forget("session_opened_{$session->id}");
             $request->session()->forget("session_substitute_{$session->id}");
 
-            return back()->with('success', 'Sesi presensi kelas telah ditutup.');
+            return back()->with('success', __('scanner.subject.messages.session_closed'));
         }
 
         return back();
@@ -242,7 +246,7 @@ class SubjectScanController extends Controller
     public function tap(Request $request, string $code): JsonResponse
     {
         if (! Auth::check()) {
-            return response()->json(['success' => false, 'message' => 'Sesi login telah berakhir.'], 401);
+            return response()->json(['success' => false, 'message' => __('scanner.subject.messages.session_expired')], 401);
         }
 
         $request->validate([
@@ -258,7 +262,8 @@ class SubjectScanController extends Controller
 
         $rawUid = trim($request->input('card_uid'));
         $schoolId = $subject->school_id;
-        $now = Carbon::now();
+        $timezone = $subject->school?->timezone ?? config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($timezone);
         $dateStr = $now->toDateString();
 
         // 1. Resolve normalized UID and credential hash
@@ -287,18 +292,22 @@ class SubjectScanController extends Controller
             return response()->json([
                 'success' => false,
                 'status' => 'unknown_card',
-                'message' => 'Kartu atau NIS ('.$rawUid.') tidak terdaftar di sistem.',
+                'message' => __('scanner.subject.messages.uid_not_found', ['uid' => $rawUid]),
             ], 404);
         }
 
         // 3. Check student membership in this session's class group
         if ($person->class_group_id !== $session->class_group_id) {
-            $studentClass = $person->classGroup?->name ?? 'Lain';
+            $studentClass = $person->classGroup?->name ?? __('scanner.subject.messages.other_class');
 
             return response()->json([
                 'success' => false,
                 'status' => 'wrong_class',
-                'message' => "Siswa {$person->name} terdaftar di kelas {$studentClass}, bukan kelas {$session->classGroup?->name}.",
+                'message' => __('scanner.subject.messages.student_wrong_class', [
+                    'name' => $person->name,
+                    'actual' => $studentClass,
+                    'expected' => $session->classGroup?->name,
+                ]),
                 'person' => [
                     'id' => $person->id,
                     'name' => $person->name,
@@ -326,7 +335,7 @@ class SubjectScanController extends Controller
 
         if ($isSubstitute && $currentUserPerson) {
             $substituteTeacherId = $currentUserPerson->id;
-            $remarks = 'Guru Pengganti: '.$currentUserPerson->name;
+            $remarks = __('scanner.subject.messages.substitute_remark', ['name' => $currentUserPerson->name]);
         }
 
         // 5. Save or update Session Attendance
@@ -346,10 +355,17 @@ class SubjectScanController extends Controller
             ]
         );
 
+        $statusLabel = $status === 'late'
+            ? __('scanner.subject.statuses.late')
+            : __('scanner.subject.statuses.present');
+
         return response()->json([
             'success' => true,
             'status' => $status,
-            'message' => "Presensi tercatat: {$person->name} (".($status === 'late' ? 'Terlambat' : 'Hadir').')',
+            'message' => __('scanner.subject.messages.attendance_recorded', [
+                'name' => $person->name,
+                'status' => $statusLabel,
+            ]),
             'person' => [
                 'id' => $person->id,
                 'name' => $person->name,
@@ -368,7 +384,7 @@ class SubjectScanController extends Controller
     public function markManual(Request $request, string $code): JsonResponse
     {
         if (! Auth::check()) {
-            return response()->json(['success' => false, 'message' => 'Sesi login telah berakhir.'], 401);
+            return response()->json(['success' => false, 'message' => __('scanner.subject.messages.session_expired')], 401);
         }
 
         $request->validate([
@@ -390,10 +406,11 @@ class SubjectScanController extends Controller
         $customRemarks = $request->input('remarks');
 
         if ($isSubstitute && $currentUserPerson) {
-            $customRemarks = ($customRemarks ? "{$customRemarks} | " : '').'Guru Pengganti: '.$currentUserPerson->name;
+            $customRemarks = ($customRemarks ? "{$customRemarks} | " : '').__('scanner.subject.messages.substitute_remark', ['name' => $currentUserPerson->name]);
         }
 
-        $dateStr = now()->toDateString();
+        $timezone = $subject->school?->timezone ?? config('app.timezone', 'Asia/Jakarta');
+        $dateStr = Carbon::now($timezone)->toDateString();
 
         $attendance = SessionAttendance::withoutSchoolScope()->updateOrCreate(
             [
@@ -413,7 +430,7 @@ class SubjectScanController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Status presensi siswa berhasil diperbarui.',
+            'message' => __('scanner.subject.messages.manual_status_updated'),
             'status' => $attendance->status,
         ]);
     }

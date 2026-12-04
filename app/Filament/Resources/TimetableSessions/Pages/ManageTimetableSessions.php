@@ -31,47 +31,47 @@ class ManageTimetableSessions extends ManageRecords
 
         return [
             CreateAction::make()
-                ->label('Tambah Sesi Jadwal'),
+                ->label(__('academic.timetable.add_session')),
 
             Action::make('import_timetable')
-                ->label('Impor Jadwal CSV')
+                ->label(__('academic.timetable.import_csv'))
                 ->icon('heroicon-o-arrow-up-tray')
                 ->color('gray')
-                ->modalHeading('Impor Jadwal Pelajaran dari CSV')
-                ->modalDescription('Unggah file CSV untuk mengimpor jadwal pelajaran secara massal. Pastikan nama kelas dan kode mata pelajaran sudah terdaftar pada tahun ajaran yang dipilih.')
+                ->modalHeading(__('academic.timetable.import_modal_heading'))
+                ->modalDescription(__('academic.timetable.import_modal_desc'))
                 ->schema([
                     Select::make('academic_year_id')
-                        ->label('Tahun Ajaran')
+                        ->label(__('academic.timetable.academic_year'))
                         ->options(fn () => AcademicYear::query()->orderBy('start_date', 'desc')->pluck('name', 'id'))
                         ->default(fn () => AcademicYear::query()->where('is_active', true)->value('id'))
                         ->required()
                         ->searchable(),
 
                     FileUpload::make('file')
-                        ->label('File CSV Jadwal')
+                        ->label(__('academic.timetable.import_file_label'))
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
                         ->required()
                         ->disk('local')
                         ->directory('temp-timetable-imports')
-                        ->helperText('Kolom CSV yang dibutuhkan: class_name, subject_code, teacher_nip_or_name (opsional), day_of_week (1-7 atau Senin-Minggu), start_time (HH:MM), end_time (HH:MM), room (opsional).'),
+                        ->helperText(__('academic.timetable.import_file_help')),
                 ])
                 ->action(function (array $data) use ($schoolId): void {
                     $this->processTimetableImport($data, (int) $schoolId);
                 }),
 
             Action::make('download_template')
-                ->label('Unduh Template CSV')
+                ->label(__('academic.timetable.download_template'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->action(fn (): StreamedResponse => $this->downloadTemplate()),
 
             Action::make('derive_all_gate')
-                ->label('Tarik Presensi Gerbang Hari Ini')
+                ->label(__('academic.timetable.derive_all_gate'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('success')
                 ->schema([
                     DatePicker::make('date')
-                        ->label('Pilih Tanggal Presensi')
+                        ->label(__('academic.timetable.select_date'))
                         ->default(now()->toDateString())
                         ->required(),
                 ])
@@ -79,8 +79,8 @@ class ManageTimetableSessions extends ManageRecords
                     $school = auth()->user()?->school;
                     if (! $school) {
                         Notification::make()
-                            ->title('Gagal')
-                            ->body('Sekolah pengguna tidak ditemukan.')
+                            ->title(__('academic.timetable.derive_failed_title'))
+                            ->body(__('academic.timetable.derive_failed_body'))
                             ->danger()
                             ->send();
 
@@ -90,8 +90,8 @@ class ManageTimetableSessions extends ManageRecords
                     $results = $service->deriveForDate($school, $data['date']);
 
                     Notification::make()
-                        ->title('Presensi Gerbang Berhasil Ditarik')
-                        ->body("Total {$results->count()} data presensi sesi berhasil disinkronkan dari gerbang.")
+                        ->title(__('academic.timetable.derive_success_title'))
+                        ->body(__('academic.timetable.derive_success_body', ['count' => $results->count()]))
                         ->success()
                         ->send();
                 }),
@@ -118,7 +118,7 @@ class ManageTimetableSessions extends ManageRecords
         $academicYearId = (int) $data['academic_year_id'];
 
         if (! $filePath || ! Storage::disk('local')->exists($filePath)) {
-            Notification::make()->title('File CSV tidak ditemukan')->danger()->send();
+            Notification::make()->title(__('academic.timetable.err_csv_missing'))->danger()->send();
 
             return;
         }
@@ -128,7 +128,7 @@ class ManageTimetableSessions extends ManageRecords
 
         if (! $handle) {
             Storage::disk('local')->delete($filePath);
-            Notification::make()->title('Gagal membaca file CSV')->danger()->send();
+            Notification::make()->title(__('academic.timetable.err_csv_unreadable'))->danger()->send();
 
             return;
         }
@@ -137,7 +137,7 @@ class ManageTimetableSessions extends ManageRecords
         if (! $header) {
             fclose($handle);
             Storage::disk('local')->delete($filePath);
-            Notification::make()->title('File CSV kosong')->warning()->send();
+            Notification::make()->title(__('academic.timetable.err_csv_empty'))->warning()->send();
 
             return;
         }
@@ -194,7 +194,7 @@ class ManageTimetableSessions extends ManageRecords
                 $room = trim((string) ($row[$headerMap['room'] ?? 6] ?? ''));
 
                 if (empty($className) || empty($subjectCode) || empty($dayRaw) || empty($startTime) || empty($endTime)) {
-                    $errors[] = "Baris {$rowNum}: Kolom kelas, mapel, hari, jam mulai, dan jam selesai wajib diisi.";
+                    $errors[] = __('academic.timetable.err_row_required', ['row' => $rowNum]);
 
                     continue;
                 }
@@ -206,7 +206,10 @@ class ManageTimetableSessions extends ManageRecords
                     ->first();
 
                 if (! $classGroup) {
-                    $errors[] = "Baris {$rowNum}: Kelas '{$className}' tidak ditemukan pada tahun ajaran ini.";
+                    $errors[] = __('academic.timetable.err_row_class_missing', [
+                        'row' => $rowNum,
+                        'class' => $className,
+                    ]);
 
                     continue;
                 }
@@ -220,7 +223,10 @@ class ManageTimetableSessions extends ManageRecords
                     ->first();
 
                 if (! $subject) {
-                    $errors[] = "Baris {$rowNum}: Mata pelajaran dengan kode/nama '{$subjectCode}' tidak ditemukan.";
+                    $errors[] = __('academic.timetable.err_row_subject_missing', [
+                        'row' => $rowNum,
+                        'subject' => $subjectCode,
+                    ]);
 
                     continue;
                 }
@@ -239,7 +245,10 @@ class ManageTimetableSessions extends ManageRecords
 
                 $dayOfWeek = $daysMap[$dayRaw] ?? (int) $dayRaw;
                 if ($dayOfWeek < 1 || $dayOfWeek > 7) {
-                    $errors[] = "Baris {$rowNum}: Hari '{$dayRaw}' tidak valid.";
+                    $errors[] = __('academic.timetable.err_row_invalid_day', [
+                        'row' => $rowNum,
+                        'day' => $dayRaw,
+                    ]);
 
                     continue;
                 }
@@ -267,7 +276,7 @@ class ManageTimetableSessions extends ManageRecords
             Storage::disk('local')->delete($filePath);
 
             Notification::make()
-                ->title('Gagal Memproses Impor')
+                ->title(__('academic.timetable.err_import_failed'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
@@ -280,14 +289,17 @@ class ManageTimetableSessions extends ManageRecords
 
         if (count($errors) > 0) {
             Notification::make()
-                ->title("Impor Selesai dengan Catatan: {$successCount} Berhasil, ".count($errors).' Gagal')
+                ->title(__('academic.timetable.import_partial_title', [
+                    'success' => $successCount,
+                    'failed' => count($errors),
+                ]))
                 ->body(implode("\n", array_slice($errors, 0, 5)))
                 ->warning()
                 ->persistent()
                 ->send();
         } else {
             Notification::make()
-                ->title("Impor Berhasil: {$successCount} Sesi Jadwal Ditambahkan")
+                ->title(__('academic.timetable.import_success_title', ['success' => $successCount]))
                 ->success()
                 ->send();
         }

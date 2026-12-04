@@ -21,8 +21,18 @@ return [
     ],
     'fields' => [
         'order' => 'Tingkat / Urutan Hirarki',
+        'order_help' => 'Semakin kecil nilainya, semakin tinggi tingkat wewenang (1 = Super Admin, 2 = Admin Sekolah).',
     ],
     'actions' => [
         'view_matrix' => 'Lihat Matriks Hak Akses',
+        'reset_default' => 'Reset ke Standar',
+        'reset_modal_heading' => 'Reset Peran Sistem ke Nilai Standar',
+        'reset_desc_intro' => "Peran ':name' akan dikembalikan ke matriks izin standar sistem.\n\n",
+        'reset_desc_added' => 'Izin kustom yang akan dihapus: :perms',
+        'reset_desc_missing' => 'Izin standar yang akan dipulihkan: :perms',
+        'reset_desc_match' => 'Peran ini saat ini sudah sesuai dengan standar sistem.',
+        'reset_success_title' => 'Peran Berhasil Direset',
+        'reset_success_body' => 'Peran :name telah dikembalikan ke izin standar.',
+        'forbidden_higher_role' => 'Anda tidak memiliki hak untuk mengedit peran dengan tingkat wewenang lebih tinggi.',
     ],
 ];

@@ -16,23 +16,23 @@ class AcademicYearsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Tahun Ajaran')
+                    ->label(__('academic.years.name'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('start_date')
-                    ->label('Mulai')
+                    ->label(__('academic.years.col_start'))
                     ->date('d M Y')
                     ->sortable(),
                 TextColumn::make('end_date')
-                    ->label('Selesai')
+                    ->label(__('academic.years.col_end'))
                     ->date('d M Y')
                     ->sortable(),
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label(__('academic.years.col_active'))
                     ->boolean(),
                 TextColumn::make('semesters_count')
-                    ->label('Semester')
+                    ->label(__('academic.years.col_semesters'))
                     ->counts('semesters'),
             ])
             ->defaultSort('start_date', 'desc')

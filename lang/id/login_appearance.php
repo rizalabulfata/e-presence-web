@@ -22,12 +22,13 @@ return [
         ],
         'modern' => [
             'label' => 'Modern Classy',
-            'description' => 'Tata letak modern mewah, kartu kaca elegan, dan visual branding sekolah.',
+            'description' => 'Tata letak bersih dengan kartu transparan dan identitas visual sekolah.',
         ],
     ],
 
     'sections' => [
         'theme_selection' => 'Pilih Gaya Desain Login',
+        'theme_selection_subtitle' => 'Pilih gaya visual untuk halaman utama dan halaman masuk aplikasi.',
         'general' => 'Identitas & Informasi Umum',
         'behavior' => 'Perilaku & Komponen Formulir',
         'retro_options' => 'Kustomisasi Retro Vintage',
@@ -111,6 +112,23 @@ return [
     'preview' => [
         'banner' => 'MODE PRATINJAU — Tombol autentikasi dinonaktifkan selama pratinjau.',
         'loading' => 'Memuat pratinjau tema...',
+        'last_updated' => 'Terakhir diubah: :time',
+        'target_index' => 'Halaman Index',
+        'target_login' => 'Halaman Login',
+        'mode_dark_short' => 'Gelap',
+        'mode_light_short' => 'Terang',
+    ],
+
+    'index' => [
+        'default_tagline' => 'Sistem Presensi RFID & Manajemen Kehadiran Sekolah',
+        'menu_aria_label' => 'Menu Utama Presensi',
+        'login_title' => 'Login Aplikasi',
+        'login_desc' => 'Portal Masuk Guru, Staf TU & Administrator',
+        'gate_scan_title' => 'Presensi Kehadiran',
+        'gate_scan_desc' => 'Kiosk Scanner RFID Mandiri (Siswa & Pegawai)',
+        'class_scan_title' => 'Presensi Kelas',
+        'class_scan_desc' => 'Rekam Presensi Sesi Pelajaran & Tatap Muka',
+        'footer_rights' => 'Hak cipta dilindungi.',
     ],
 
     'caps_lock' => 'Caps Lock sedang aktif',

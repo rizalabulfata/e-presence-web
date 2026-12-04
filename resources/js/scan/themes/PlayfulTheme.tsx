@@ -107,18 +107,6 @@ const MOOD_BY_STATUS: Record<string, Mood> = {
     holiday_ignored: 'idle',
 };
 
-const BUBBLE_BY_STATUS: Record<string, string> = {
-    present: 'Semangat belajar hari ini! 🌟',
-    late: 'Yuk cepat masuk kelas ya! 🏃',
-    checkout: 'Hati-hati di jalan, sampai jumpa! 👋',
-    duplicate_ignored: 'Presensi kamu sudah tercatat kok! 👍',
-    unknown_identifier: 'Kartu belum terdaftar, yuk daftarkan! 🏷️',
-    card_suspended: 'Kartu ditangguhkan, lapor ke TU ya! ⚠️',
-    card_blocked: 'Kartu diblokir, segera hubungi TU! 🛑',
-    card_unassigned: 'Kartu kosong, daftarkan dulu yuk! ✨',
-    holiday_ignored: 'Hari ini libur, selamat beristirahat! 🏖️',
-};
-
 function Mascot({ mood, jumping }: { mood: Mood; jumping: boolean }) {
     const isAlert = mood === 'alert';
     const isHappy = mood === 'happy';
@@ -296,11 +284,14 @@ export function PlayfulTheme({
 
     const [confettiBurst, setConfettiBurst] = useState(0);
     const [mascotJump, setMascotJump] = useState(false);
+    const [resultTick, setResultTick] = useState(0);
     const dismissTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     // Trigger animation & confetti when scan result changes
     useEffect(() => {
         if (!currentResult) return;
+
+        setResultTick((t) => t + 1);
 
         if (dismissTimerRef.current) {
             clearTimeout(dismissTimerRef.current);
@@ -332,7 +323,7 @@ export function PlayfulTheme({
 
     const status = currentResult?.status as string | undefined;
     const mood: Mood = (status && MOOD_BY_STATUS[status]) || 'idle';
-    const bubbleText = getGreetingBubble(currentResult);
+    const bubbleText = getGreetingBubble(currentResult, terminal.locale);
 
     return (
         <div className="sc-root relative min-h-screen flex flex-col select-none">
@@ -365,7 +356,7 @@ export function PlayfulTheme({
                 </div>
 
                 {/* Operator Quick Action Toolbar */}
-                <nav aria-label="Aksi operator" className="px-4 md:px-8 pt-5">
+                <nav aria-label={content.toolbar.navAria} className="px-4 md:px-8 pt-5">
                     <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-3">
                             <button
@@ -402,8 +393,8 @@ export function PlayfulTheme({
                         <button
                             type="button"
                             onClick={() => setIsLocked(true)}
-                            title="Kunci Terminal"
-                            aria-label="Kunci Terminal Operator"
+                            title={content.toolbar.lockTitle}
+                            aria-label={content.toolbar.lockAria}
                             className="sc-btn p-2.5"
                             style={{ background: '#fff' }}
                         >
@@ -414,11 +405,11 @@ export function PlayfulTheme({
 
                 {/* Main Kiosk Stage */}
                 <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <section aria-label="Area presensi" className="lg:col-span-8 flex flex-col gap-6">
+                    <section aria-label={content.idle.scanAreaAria} className="lg:col-span-8 flex flex-col gap-6">
                         {/* Terminal Mode Switcher */}
                         <div className="sc-sticker p-2.5 flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs font-black uppercase tracking-wider px-2 text-[#574375]">{content.modeSwitcher.label}</span>
-                            <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Pilih mode presensi">
+                            <div className="flex items-center gap-1.5" role="radiogroup" aria-label={content.modeSwitcher.ariaLabel}>
                                 {modeOptions.map((opt) => {
                                     const col =
                                         opt.id === 'entry'
@@ -441,7 +432,6 @@ export function PlayfulTheme({
                                                 transform: active ? 'translateY(2px)' : undefined,
                                             }}
                                         >
-                                            <span aria-hidden="true">{opt.icon}</span>
                                             <span>{opt.label}</span>
                                         </button>
                                     );
@@ -454,7 +444,7 @@ export function PlayfulTheme({
                             <Confetti burstKey={confettiBurst} />
 
                             {!currentResult ? (
-                                <div className="sc-panel p-6 md:p-10 flex flex-col sm:flex-row items-center gap-6 justify-center" style={{ background: '#fff' }}>
+                                <div className="sc-card p-6 md:p-10 flex flex-col sm:flex-row items-center gap-6 justify-center" style={{ background: '#fff' }}>
                                     <Mascot mood={mood} jumping={mascotJump} />
 
                                     <div className="flex flex-col items-center sm:items-start text-center sm:text-left max-w-md">
@@ -468,26 +458,24 @@ export function PlayfulTheme({
                                             {content.idle.subtitle}
                                         </p>
                                         <div className="mt-4 flex items-center gap-2">
-                                            <span className="inline-flex w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
+                                            <span className="inline-flex w-2.5 h-2.5 rounded-full bg-emerald-600" />
                                             <span className="text-xs font-black uppercase tracking-wider text-emerald-800">{content.idle.sensorReady}</span>
                                         </div>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="sc-pop flex flex-col gap-4">
+                                <div key={resultTick} className="sc-pop flex flex-col gap-4">
                                     <div className="flex items-center gap-3 px-2">
                                         <Mascot mood={mood} jumping={mascotJump} />
                                         <div className="sc-bubble sc-sticker px-4 py-2 text-sm font-black flex-1" style={{ background: 'var(--cream)' }}>
                                             {bubbleText}
                                         </div>
                                     </div>
-                                    <div className="sc-panel">
-                                        <MemoResultCard
-                                            result={currentResult}
-                                            onRegisterCard={handleRegisterCard}
-                                            timezone={schoolInfo?.timezone}
-                                        />
-                                    </div>
+                                    <MemoResultCard
+                                        result={currentResult}
+                                        onRegisterCard={handleRegisterCard}
+                                        timezone={schoolInfo?.timezone}
+                                    />
                                 </div>
                             )}
                         </div>
@@ -497,8 +485,8 @@ export function PlayfulTheme({
                             onSubmit={handleManualSubmit}
                             className="sc-sticker p-2.5 flex items-center gap-2.5"
                         >
-                            <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-black text-base" style={{ background: 'var(--sun)', border: '2px solid var(--ink)' }}>
-                                💳
+                            <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--sun)', border: '2px solid var(--ink)' }}>
+                                <Icon d={ICON_CARD} />
                             </span>
                             <input
                                 type="text"
@@ -518,7 +506,7 @@ export function PlayfulTheme({
                     </section>
 
                     {/* Right Column: Recent Scans Stream */}
-                    <aside aria-label="Riwayat scan terbaru" className="lg:col-span-4">
+                    <aside aria-label={content.idle.recentAreaAria} className="lg:col-span-4">
                         <div className="sc-panel">
                             <MemoRecentScans items={recentScans} timezone={schoolInfo?.timezone} />
                         </div>

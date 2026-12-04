@@ -66,7 +66,7 @@ class RoleResource extends Resource
 
                                 TextInput::make('order')
                                     ->label(__('role.fields.order'))
-                                    ->helperText('Semakin kecil nilainya, semakin tinggi tingkat wewenang (1 = Super Admin, 2 = School Admin).')
+                                    ->helperText(__('role.fields.order_help'))
                                     ->numeric()
                                     ->minValue(fn (): int => auth()->user()?->isSuperAdmin() ? 1 : max(2, (int) auth()->user()?->getHighestRoleOrder()))
                                     ->default(fn (): int => (int) (Role::max('order') ?? 0) + 1)

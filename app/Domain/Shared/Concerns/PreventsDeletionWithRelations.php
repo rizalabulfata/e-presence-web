@@ -27,7 +27,11 @@ trait PreventsDeletionWithRelations
                         $model,
                         $relation,
                         $count,
-                        "Tidak dapat menghapus {$modelName} ini karena masih memiliki {$count} data {$labelPlural} terkait."
+                        __('admin.errors.cannot_delete_record', [
+                            'model' => $modelName,
+                            'count' => $count,
+                            'relation' => $labelPlural,
+                        ])
                     );
                 }
             }
@@ -49,7 +53,11 @@ trait PreventsDeletionWithRelations
 
                 return [
                     'canDelete' => false,
-                    'reason' => "Tidak dapat menghapus {$modelName} ini karena masih memiliki {$count} data {$labelPlural} terkait.",
+                    'reason' => __('admin.errors.cannot_delete_record', [
+                        'model' => $modelName,
+                        'count' => $count,
+                        'relation' => $labelPlural,
+                    ]),
                 ];
             }
         }

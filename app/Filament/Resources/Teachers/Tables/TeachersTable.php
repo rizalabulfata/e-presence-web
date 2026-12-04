@@ -38,21 +38,21 @@ class TeachersTable
         return $table
             ->columns([
                 ImageColumn::make('photo_path')
-                    ->label('Foto')
+                    ->label(__('roster.students.col_photo'))
                     ->circular()
                     ->defaultImageUrl(fn () => 'https://ui-avatars.com/api/?background=4f46e5&color=fff&name=Teacher'),
                 TextColumn::make('identifier_number')
-                    ->label('NIP / ID')
+                    ->label(__('roster.teachers.col_id'))
                     ->searchable()
                     ->sortable()
                     ->copyable(),
                 TextColumn::make('name')
-                    ->label('Nama Lengkap')
+                    ->label(__('roster.students.name'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('activeCard.card_number')
-                    ->label('No. Kartu RFID')
+                    ->label(__('roster.students.col_card_number'))
                     ->state(function (Person $record): ?string {
                         $card = $record->activeCard;
                         if (! $card) {
@@ -61,7 +61,7 @@ class TeachersTable
 
                         return ! empty($card->card_number)
                             ? $card->card_number
-                            : (! empty($card->raw_preview) ? "UID: {$card->raw_preview}" : 'Tanpa No. Fisik');
+                            : (! empty($card->raw_preview) ? "UID: {$card->raw_preview}" : __('roster.students.no_physical_number'));
                     })
                     ->description(function (Person $record): ?string {
                         $card = $record->activeCard;
@@ -71,7 +71,7 @@ class TeachersTable
 
                         return null;
                     })
-                    ->placeholder('Belum ada kartu')
+                    ->placeholder(__('roster.students.no_card_placeholder'))
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->whereHas('activeCard', function (Builder $q) use ($search) {
                             $q->where('card_number', 'like', "%{$search}%")
@@ -90,11 +90,11 @@ class TeachersTable
                         );
                     }),
                 TextColumn::make('activeCard.status')
-                    ->label('Status Kartu')
+                    ->label(__('roster.students.col_card_status'))
                     ->badge()
                     ->state(fn (Person $record): string => $record->activeCard?->status ?? 'none')
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'none' => 'Tanpa Kartu',
+                        'none' => __('roster.students.no_card_badge'),
                         default => IdentifierStatus::tryFrom($state)?->label() ?? ucfirst($state),
                     })
                     ->color(fn (string $state): string => match ($state) {
@@ -102,11 +102,11 @@ class TeachersTable
                         default => IdentifierStatus::tryFrom($state)?->color() ?? 'gray',
                     }),
                 TextColumn::make('type')
-                    ->label('Posisi')
+                    ->label(__('roster.teachers.col_position'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'teacher' => 'Guru',
-                        'staff' => 'Staf TU',
+                        'teacher' => __('roster.teachers.pos_teacher'),
+                        'staff' => __('roster.teachers.pos_staff'),
                         default => $state,
                     })
                     ->color(fn (string $state): string => match ($state) {
@@ -115,44 +115,45 @@ class TeachersTable
                         default => 'secondary',
                     }),
                 TextColumn::make('gender')
-                    ->label('L/P')
-                    ->formatStateUsing(fn (string $state): string => $state === 'male' ? 'L' : 'P')
+                    ->label(__('roster.students.col_gender_short'))
+                    ->formatStateUsing(fn (string $state): string => $state === 'male' ? __('roster.students.gender_short_male') : __('roster.students.gender_short_female'))
                     ->badge()
                     ->color(fn (string $state): string => $state === 'male' ? 'info' : 'warning'),
                 TextColumn::make('phone')
-                    ->label('Telepon')
+                    ->label(__('roster.teachers.col_phone'))
                     ->searchable()
                     ->copyable(),
                 TextColumn::make('user.email')
-                    ->label('Akun Login')
-                    ->placeholder('Belum ada akun')
+                    ->label(__('roster.teachers.col_account'))
+                    ->placeholder(__('roster.teachers.no_account_placeholder'))
                     ->badge()
                     ->color(fn ($state) => $state ? 'success' : 'gray'),
                 TextColumn::make('user.role')
-                    ->label('Peran Akses')
+                    ->label(__('roster.teachers.col_role'))
                     ->placeholder('-')
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => $state ? (Lang::has('role.roles.'.$state) ? __('role.roles.'.$state) : Str::headline($state)) : '-')
                     ->color('primary'),
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('admin.common.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => $state === 'active' ? __('roster.status.active') : __('roster.status.inactive'))
                     ->color(fn (string $state): string => $state === 'active' ? 'success' : 'gray'),
             ])
             ->filters([
                 SelectFilter::make('type')
                     ->options([
-                        'teacher' => 'Guru',
-                        'staff' => 'Staf TU',
+                        'teacher' => __('roster.teachers.pos_teacher'),
+                        'staff' => __('roster.teachers.pos_staff'),
                     ])
-                    ->label('Filter Posisi'),
+                    ->label(__('roster.teachers.filter_position')),
                 SelectFilter::make('card_status')
-                    ->label('Status Kartu RFID')
+                    ->label(__('roster.students.filter_card_status'))
                     ->options([
-                        'has_active' => 'Memiliki Kartu Aktif',
-                        'no_card' => 'Belum Memiliki Kartu',
-                        'suspended' => 'Kartu Ditangguhkan',
-                        'blocked' => 'Kartu Diblokir',
+                        'has_active' => __('roster.students.card_has_active'),
+                        'no_card' => __('roster.students.card_none'),
+                        'suspended' => __('roster.students.card_suspended'),
+                        'blocked' => __('roster.students.card_blocked'),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return match ($data['value'] ?? null) {
@@ -165,28 +166,28 @@ class TeachersTable
                     }),
                 SelectFilter::make('status')
                     ->options([
-                        'active' => 'Aktif',
-                        'inactive' => 'Tidak Aktif',
+                        'active' => __('roster.status.active'),
+                        'inactive' => __('roster.status.inactive'),
                     ])
-                    ->label('Filter Status'),
+                    ->label(__('roster.students.filter_status')),
             ])
             ->recordActions([
                 EditAction::make(),
 
                 Action::make('createUser')
-                    ->label('Buat Akun')
+                    ->label(__('roster.teachers.create_user_action'))
                     ->icon('heroicon-o-user-plus')
                     ->color('success')
                     ->visible(fn (Person $record): bool => $record->user_id === null)
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nama Pengguna')
+                            ->label(__('roster.teachers.username_label'))
                             ->default(fn (Person $record): string => $record->name)
                             ->required()
                             ->maxLength(255),
 
                         TextInput::make('email')
-                            ->label('Alamat Email')
+                            ->label(__('roster.students.email'))
                             ->email()
                             ->default(fn (Person $record): ?string => $record->email)
                             ->required()
@@ -194,12 +195,12 @@ class TeachersTable
                             ->maxLength(255),
 
                         TextInput::make('phone')
-                            ->label('Nomor Telepon')
+                            ->label(__('roster.teachers.phone_label'))
                             ->tel()
                             ->default(fn (Person $record): ?string => $record->phone),
 
                         Select::make('role')
-                            ->label('Peran Akses (Role)')
+                            ->label(__('roster.teachers.role_label'))
                             ->options(function (): array {
                                 $schoolId = app(CurrentSchool::class)->get();
                                 $actor = auth()->user();
@@ -233,7 +234,7 @@ class TeachersTable
                             ->required(),
 
                         TextInput::make('password')
-                            ->label('Kata Sandi Awal')
+                            ->label(__('roster.teachers.initial_password_label'))
                             ->password()
                             ->required()
                             ->minLength(8),
@@ -271,8 +272,11 @@ class TeachersTable
                             : $data['role'];
 
                         Notification::make()
-                            ->title('Akun Berhasil Dibuat')
-                            ->body("Akun login untuk {$record->name} dengan peran {$roleLabel} telah dibuat.")
+                            ->title(__('roster.teachers.notif_user_created_title'))
+                            ->body(__('roster.teachers.notif_user_created_body', [
+                                'name' => $record->name,
+                                'role' => $roleLabel,
+                            ]))
                             ->success()
                             ->send();
                     }),
@@ -280,16 +284,16 @@ class TeachersTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('bulk_block_cards')
-                        ->label('Blokir Kartu Massal')
+                        ->label(__('roster.students.bulk_block_label'))
                         ->icon(Heroicon::OutlinedShieldExclamation)
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->modalHeading('Blokir Kartu Massal')
-                        ->modalDescription('Semua kartu aktif milik pegawai/guru terpilih akan diblokir permanen.')
+                        ->modalHeading(__('roster.students.bulk_block_heading'))
+                        ->modalDescription(__('roster.teachers.bulk_block_desc'))
                         ->schema([
                             TextInput::make('reason')
-                                ->label('Alasan Pemblokiran')
-                                ->placeholder('cth. Mutasi atau pembatalan kartu')
+                                ->label(__('roster.students.block_reason_label'))
+                                ->placeholder(__('roster.teachers.block_reason_placeholder'))
                                 ->required()
                                 ->maxLength(255),
                         ])
@@ -303,23 +307,23 @@ class TeachersTable
                                 }
                             }
                             Notification::make()
-                                ->title("{$count} kartu aktif berhasil diblokir.")
+                                ->title(__('roster.students.bulk_block_done', ['count' => $count]))
                                 ->danger()
                                 ->send();
                         })
                         ->visible(fn (): bool => auth()->user()?->isSuperAdmin() || auth()->user()?->isSchoolAdmin() || (auth()->user()?->can('identifier.block') ?? false)),
 
                     BulkAction::make('bulk_retire_cards')
-                        ->label('Purnatugaskan (Retire) Kartu')
+                        ->label(__('roster.students.bulk_retire_label'))
                         ->icon(Heroicon::OutlinedArchiveBoxXMark)
                         ->color('gray')
                         ->requiresConfirmation()
-                        ->modalHeading('Purnatugaskan Kartu Massal')
-                        ->modalDescription('Semua kartu aktif milik pegawai/guru terpilih akan dinonaktifkan (retired), misalnya karena pensiun atau mutasi.')
+                        ->modalHeading(__('roster.students.bulk_retire_heading'))
+                        ->modalDescription(__('roster.teachers.bulk_retire_desc'))
                         ->schema([
                             TextInput::make('reason')
-                                ->label('Alasan Pensiun/Purnatugas')
-                                ->default('Pensiun / Resign')
+                                ->label(__('roster.students.retire_reason_label'))
+                                ->default(fn (): string => __('roster.teachers.retire_reason_default'))
                                 ->required()
                                 ->maxLength(255),
                         ])
@@ -333,7 +337,7 @@ class TeachersTable
                                 }
                             }
                             Notification::make()
-                                ->title("{$count} kartu aktif berhasil dipurnatugaskan (retired).")
+                                ->title(__('roster.students.bulk_retire_done', ['count' => $count]))
                                 ->success()
                                 ->send();
                         })

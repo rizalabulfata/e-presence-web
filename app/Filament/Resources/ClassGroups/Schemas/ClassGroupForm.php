@@ -23,12 +23,12 @@ class ClassGroupForm
 
         return $schema
             ->components([
-                Section::make('Informasi Rombongan Belajar (Kelas)')
+                Section::make(__('academic.classes.section_info'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('name')
-                                ->label('Nama Kelas')
-                                ->placeholder('misal: 7-A')
+                                ->label(__('academic.classes.name'))
+                                ->placeholder(__('academic.classes.name_placeholder'))
                                 ->required()
                                 ->maxLength(50)
                                 ->unique(
@@ -40,17 +40,17 @@ class ClassGroupForm
                                     }
                                 )
                                 ->validationMessages([
-                                    'unique' => 'Nama kelas ini sudah ada pada tahun ajaran yang dipilih.',
+                                    'unique' => __('academic.classes.unique_name'),
                                 ]),
 
                             Select::make('grade_id')
-                                ->label('Tingkat / Jenjang')
+                                ->label(__('academic.classes.grade'))
                                 ->options(fn () => Grade::query()->orderBy('level')->pluck('name', 'id'))
                                 ->required()
                                 ->searchable(),
 
                             Select::make('academic_year_id')
-                                ->label('Tahun Ajaran')
+                                ->label(__('academic.classes.academic_year'))
                                 ->options(fn () => AcademicYear::query()->orderBy('start_date', 'desc')->pluck('name', 'id'))
                                 ->default(fn () => AcademicYear::query()->where('is_active', true)->value('id'))
                                 ->required()
@@ -58,7 +58,7 @@ class ClassGroupForm
                                 ->live(),
 
                             Select::make('homeroom_teacher_id')
-                                ->label('Wali Kelas')
+                                ->label(__('academic.classes.homeroom_teacher'))
                                 ->options(function (callable $get, ?ClassGroup $record) {
                                     $academicYearId = $get('academic_year_id') ?? $record?->academic_year_id;
 
@@ -79,7 +79,7 @@ class ClassGroupForm
                                 })
                                 ->searchable()
                                 ->nullable()
-                                ->helperText('Hanya 1 guru yang dapat menjadi wali kelas per kelas. Guru yang sudah menjadi wali kelas di kelas lain pada tahun ajaran yang sama tidak akan muncul dalam pilihan.')
+                                ->helperText(__('academic.classes.homeroom_help'))
                                 ->rules([
                                     fn (callable $get, ?ClassGroup $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record) {
                                         if (! $value) {
@@ -98,8 +98,11 @@ class ClassGroupForm
                                             ->first();
 
                                         if ($alreadyAssigned) {
-                                            $teacherName = Person::find($value)?->name ?? 'Guru ini';
-                                            $fail("{$teacherName} sudah ditugaskan sebagai wali kelas di '{$alreadyAssigned->name}' untuk tahun ajaran ini.");
+                                            $teacherName = Person::find($value)?->name ?? __('academic.classes.default_teacher_label');
+                                            $fail(__('academic.classes.homeroom_taken', [
+                                                'teacher' => $teacherName,
+                                                'class' => $alreadyAssigned->name,
+                                            ]));
                                         }
                                     },
                                 ]),

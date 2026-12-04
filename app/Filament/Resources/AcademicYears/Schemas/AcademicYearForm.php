@@ -21,12 +21,12 @@ class AcademicYearForm
 
         return $schema
             ->components([
-                Section::make('Informasi Tahun Ajaran')
+                Section::make(__('academic.years.section_info'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('name')
-                                ->label('Tahun Ajaran')
-                                ->placeholder('2026/2027')
+                                ->label(__('academic.years.name'))
+                                ->placeholder(__('academic.years.name_placeholder'))
                                 ->required()
                                 ->maxLength(50)
                                 ->unique(
@@ -36,12 +36,12 @@ class AcademicYearForm
                                     modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)->whereNull('deleted_at')
                                 )
                                 ->validationMessages([
-                                    'unique' => 'Nama tahun ajaran ini sudah terdaftar di sekolah Anda.',
+                                    'unique' => __('academic.years.unique_name'),
                                 ]),
                             Toggle::make('is_active')
-                                ->label('Tahun Ajaran Aktif Saat Ini')
+                                ->label(__('academic.years.is_active'))
                                 ->default(false)
-                                ->helperText('Mengaktifkan tahun ini sebagai periode aktif akademik.')
+                                ->helperText(__('academic.years.is_active_help'))
                                 ->rules([
                                     fn (callable $get, ?AcademicYear $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record, $schoolId) {
                                         if (! $value) {
@@ -66,20 +66,24 @@ class AcademicYearForm
                                             ->first();
 
                                         if ($overlappingActive) {
-                                            $fail("Hanya boleh ada 1 tahun ajaran aktif pada rentang waktu yang sama. Tahun ajaran '{$overlappingActive->name}' ({$overlappingActive->start_date->format('d/m/Y')} - {$overlappingActive->end_date->format('d/m/Y')}) sedang aktif pada periode ini.");
+                                            $fail(__('academic.years.overlap_active_error', [
+                                                'name' => $overlappingActive->name,
+                                                'start' => $overlappingActive->start_date->format('d/m/Y'),
+                                                'end' => $overlappingActive->end_date->format('d/m/Y'),
+                                            ]));
                                         }
                                     },
                                 ]),
                             DatePicker::make('start_date')
-                                ->label('Tanggal Mulai')
+                                ->label(__('academic.years.start_date'))
                                 ->required()
                                 ->live(),
                             DatePicker::make('end_date')
-                                ->label('Tanggal Selesai')
+                                ->label(__('academic.years.end_date'))
                                 ->required()
                                 ->afterOrEqual('start_date')
                                 ->validationMessages([
-                                    'after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
+                                    'after_or_equal' => __('academic.years.end_after_start'),
                                 ])
                                 ->live(),
                         ]),

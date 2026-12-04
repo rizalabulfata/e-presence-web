@@ -1,5 +1,5 @@
 import type { IdentifierDriver, DriverScanEvent, DriverStatus } from './types';
-import { hashRfidCredential } from '../crypto';
+import { computeClientHmac } from '../crypto';
 
 export class RfidDriver implements IdentifierDriver {
     readonly name = 'RFID Keyboard Wedge Driver';
@@ -61,7 +61,7 @@ export class RfidDriver implements IdentifierDriver {
                 e.preventDefault();
                 const normalized = scanned.toUpperCase().replace(/[^A-Z0-9]/g, '');
                 const raw = normalized.length > 0 ? normalized : scanned;
-                const credentialHash = await hashRfidCredential(raw, this.pepper);
+                const credentialHash = await computeClientHmac(raw, this.pepper);
 
                 if (this.onScanCallback) {
                     this.onScanCallback({

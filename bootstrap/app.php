@@ -62,7 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (UniqueConstraintViolationException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
-                    'message' => 'Data duplikat terdeteksi. Nilai atau rekaman tersebut sudah terdaftar di sistem.',
+                    'message' => __('admin.errors.duplicate_generic'),
                     'error_code' => 'DUPLICATE_ENTRY',
                 ], 422);
             }
@@ -70,13 +70,13 @@ return Application::configure(basePath: dirname(__DIR__))
             // If it is a Filament livewire request, send a friendly filament notification
             if (class_exists(Notification::class)) {
                 Notification::make()
-                    ->title('Data Duplikat Terdeteksi')
-                    ->body('Data yang Anda coba simpan sudah ada sebelumnya atau melanggar aturan keunikan sistem. Silakan periksa kembali input Anda.')
+                    ->title(__('admin.errors.duplicate_generic'))
+                    ->body(__('admin.errors.duplicate_generic'))
                     ->danger()
                     ->persistent()
                     ->send();
             }
 
-            return back()->withInput()->with('error', 'Data duplikat terdeteksi. Silakan periksa kembali data yang dimasukkan.');
+            return back()->withInput()->with('error', __('admin.errors.duplicate_generic'));
         });
     })->create();

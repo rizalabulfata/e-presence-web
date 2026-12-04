@@ -16,22 +16,22 @@ class ClassGroupsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Nama Kelas')
+                    ->label(__('academic.classes.name'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('grade.name')
-                    ->label('Tingkat')
+                    ->label(__('academic.classes.grade_col'))
                     ->sortable(),
                 TextColumn::make('academicYear.name')
-                    ->label('Tahun Ajaran')
+                    ->label(__('academic.classes.academic_year'))
                     ->sortable(),
                 TextColumn::make('homeroomTeacher.name')
-                    ->label('Wali Kelas')
-                    ->placeholder('- Belum ditugaskan -')
+                    ->label(__('academic.classes.homeroom_teacher'))
+                    ->placeholder(__('academic.classes.unassigned_placeholder'))
                     ->searchable(),
                 TextColumn::make('students_count')
-                    ->label('Siswa')
+                    ->label(__('academic.classes.students_count'))
                     ->counts('students')
                     ->badge()
                     ->color('info'),
@@ -39,10 +39,10 @@ class ClassGroupsTable
             ->filters([
                 SelectFilter::make('grade_id')
                     ->relationship('grade', 'name')
-                    ->label('Filter Tingkat'),
+                    ->label(__('academic.classes.filter_grade')),
                 SelectFilter::make('academic_year_id')
                     ->relationship('academicYear', 'name')
-                    ->label('Filter Tahun Ajaran'),
+                    ->label(__('academic.classes.filter_year')),
             ])
             ->recordActions([
                 EditAction::make(),

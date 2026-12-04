@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../db';
+import { useScanI18n } from '../../ScanLocaleContext';
 import type { ClassAttendanceCount } from '../../types';
 
 interface ClassCountersModalProps {
@@ -8,6 +9,7 @@ interface ClassCountersModalProps {
 }
 
 export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps) {
+    const { content } = useScanI18n();
     const [classCounts, setClassCounts] = useState<ClassAttendanceCount[]>([]);
     const [totalPresent, setTotalPresent] = useState(0);
     const [totalAllStudents, setTotalAllStudents] = useState(0);
@@ -24,7 +26,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
             const groups: { [key: string]: { total: number; arrived: number; late: number; id: number | null } } = {};
 
             for (const p of allPersons) {
-                const className = p.class_group_name || 'Tanpa Kelas';
+                const className = p.class_group_name || content.countersModal.noClass;
                 if (!groups[className]) {
                     groups[className] = { total: 0, arrived: 0, late: 0, id: p.class_group_id };
                 }
@@ -56,7 +58,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
         };
 
         loadCounters();
-    }, [isOpen]);
+    }, [isOpen, content.countersModal.noClass]);
 
     if (!isOpen) return null;
 
@@ -67,22 +69,23 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
             <div className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[85vh] space-y-5 animate-in fade-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-base font-bold text-slate-900">Rekap Kehadiran Per Kelas</h2>
-                        <p className="text-xs text-slate-500">Hitungan agregat langsung di perangkat scanner</p>
+                        <h2 className="text-base font-bold text-slate-900">{content.countersModal.title}</h2>
+                        <p className="text-xs text-slate-500">{content.countersModal.subtitle}</p>
                     </div>
                     <button
                         onClick={onClose}
+                        aria-label={content.pairingModal.closeAria}
                         className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
                 {/* Overall School Progress Card */}
                 <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 p-4 rounded-2xl text-white space-y-2 shadow-sm">
                     <div className="flex items-center justify-between text-xs font-semibold">
-                        <span>Total Kehadiran Seluruh Siswa</span>
-                        <span>{totalPresent} / {totalAllStudents} Siswa ({overallPercent}%)</span>
+                        <span>{content.countersModal.totalLabel}</span>
+                        <span>{content.countersModal.studentsCount(totalPresent, totalAllStudents, overallPercent)}</span>
                     </div>
                     <div className="w-full h-2.5 bg-indigo-700/50 rounded-full overflow-hidden">
                         <div
@@ -108,7 +111,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
                                         <span className="text-sm font-bold text-slate-800">{cls.className}</span>
                                         {isComplete && (
                                             <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                                                LENGKAP
+                                                {content.countersModal.completeBadge}
                                             </span>
                                         )}
                                     </div>
@@ -127,7 +130,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
 
                                 {cls.lateCount > 0 && (
                                     <div className="text-[10px] text-amber-600 font-medium">
-                                        Termasuk {cls.lateCount} siswa hadir terlambat
+                                        {content.countersModal.lateIncluded(cls.lateCount)}
                                     </div>
                                 )}
                             </div>
@@ -136,7 +139,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
 
                     {classCounts.length === 0 && (
                         <div className="text-center py-8 text-xs text-slate-400">
-                            Belum ada data siswa terdaftar di snapshot lokal.
+                            {content.countersModal.empty}
                         </div>
                     )}
                 </div>

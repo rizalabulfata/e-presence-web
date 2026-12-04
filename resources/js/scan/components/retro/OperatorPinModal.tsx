@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { getMeta, setMeta } from '../../db';
 import { usePinKeyboard } from '../../usePinKeyboard';
-import { SCAN_CONTENT } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 import { ModalShell, Icon, ICON, RoboAbsen } from './retro';
 
 interface OperatorPinModalProps {
@@ -17,8 +17,9 @@ export function OperatorPinModal({
     isLockScreen = false,
     onClose,
     onSuccess,
-    title = SCAN_CONTENT.pinModal.defaultTitle,
+    title,
 }: OperatorPinModalProps) {
+    const { content } = useScanI18n();
     const [pin, setPin] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [shake, setShake] = useState(0);
@@ -42,7 +43,7 @@ export function OperatorPinModal({
 
     const handleSubmit = async () => {
         if (pin.length < 4) {
-            setError('PIN minimal 4 digit.');
+            setError(content.pinModal.minDigitsError);
             setShake((s) => s + 1);
             return;
         }
@@ -62,7 +63,7 @@ export function OperatorPinModal({
             setError(null);
             onSuccess();
         } else {
-            setError('PIN salah. Silakan coba lagi.');
+            setError(content.pinModal.wrongPinError);
             setShake((s) => s + 1);
             setPin('');
         }
@@ -85,8 +86,8 @@ export function OperatorPinModal({
 
     return (
         <ModalShell
-            title={isLockScreen ? SCAN_CONTENT.pinModal.lockTitle : title}
-            subtitle={isLockScreen ? SCAN_CONTENT.pinModal.lockSubtitle : SCAN_CONTENT.pinModal.defaultSubtitle}
+            title={isLockScreen ? content.pinModal.lockTitle : title ?? content.pinModal.defaultTitle}
+            subtitle={isLockScreen ? content.pinModal.lockSubtitle : content.pinModal.defaultSubtitle}
             icon={<Icon d={ICON.lock} />}
             accent="var(--mustard)"
             maxWidth="max-w-sm"
@@ -110,7 +111,7 @@ export function OperatorPinModal({
                     boxShadow: 'inset 0 3px 8px rgba(0,0,0,.6), 0 2px 0 rgba(58,42,31,.4)',
                 }}
                 role="img"
-                aria-label={`${pin.length} digit dimasukkan`}
+                aria-label={content.pinModal.digitsEntered(pin.length)}
             >
                 {[0, 1, 2, 3, 4, 5].map((index) => (
                     <span
@@ -144,7 +145,7 @@ export function OperatorPinModal({
                     </button>
                 ))}
                 <button type="button" onClick={handleClear} className="rt-btn rt-b-mustard h-14 text-[11px] flex items-center justify-center">
-                    Hapus
+                    {content.pinModal.clear}
                 </button>
                 <button type="button" onClick={() => handleDigit('0')} className={`${keyClass} rt-display`}>
                     0
@@ -152,7 +153,7 @@ export function OperatorPinModal({
                 <button
                     type="button"
                     onClick={handleBackspace}
-                    aria-label="Hapus satu digit"
+                    aria-label={content.pinModal.backspaceAria}
                     className="rt-btn rt-b-orange h-14 flex items-center justify-center"
                 >
                     <Icon d={ICON.backspace} />
@@ -166,12 +167,12 @@ export function OperatorPinModal({
                     disabled={pin.length < 4}
                     className="rt-btn rt-b-teal w-full py-3 text-sm"
                 >
-                    Konfirmasi PIN
+                    {content.pinModal.confirm}
                 </button>
 
                 {!isLockScreen && onClose && (
                     <button type="button" onClick={onClose} className="w-full py-2 text-xs font-bold italic underline rt-muted">
-                        Batalkan
+                        {content.pinModal.cancel}
                     </button>
                 )}
             </div>

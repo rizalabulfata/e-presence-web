@@ -1,6 +1,7 @@
 import React from 'react';
 import type { EvaluationResult } from '../../types';
-import { formatIndonesianTime } from '../../scan-content';
+import { formatScanTime, getPersonRoleLabel } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 
 interface ResultCardProps {
     result: EvaluationResult | null;
@@ -9,6 +10,8 @@ interface ResultCardProps {
 }
 
 export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }: ResultCardProps) {
+    const { locale, content } = useScanI18n();
+
     if (!result) {
         return (
             <div className="flex flex-col items-center justify-center p-12 rounded-3xl border-2 border-dashed border-slate-800 bg-slate-900/30 text-center text-slate-500 min-h-[420px]">
@@ -17,88 +20,92 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                     </svg>
                 </div>
-                <h3 className="text-2xl font-bold text-slate-300 mb-2">Tempelkan Kartu RFID</h3>
+                <h3 className="text-2xl font-bold text-slate-300 mb-2">{content.resultCard.idleTitle}</h3>
                 <p className="text-sm text-slate-400 max-w-sm">
-                    Arahkan kartu siswa atau pegawai ke sensor scanner untuk mencatat presensi secara otomatis.
+                    {content.resultCard.idleSubtitle}
                 </p>
             </div>
         );
     }
 
     const { status, message, person, timestamp, late_minutes } = result;
+    const statuses = content.resultCard.statuses;
 
-    const config = {
+    const statusConfigMap: Record<string, { bg: string; badgeBg: string; iconColor: string; label: string; icon: string }> = {
         present: {
             bg: 'bg-emerald-950/40 border-emerald-500/50',
             badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
             iconColor: 'text-emerald-400',
-            label: 'HADIR TEPAT WAKTU',
-            icon: '✓',
+            label: statuses.present,
+            icon: 'M5 13l4 4L19 7',
         },
         late: {
             bg: 'bg-amber-950/40 border-amber-500/50',
             badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
             iconColor: 'text-amber-400',
-            label: `TERLAMBAT (${late_minutes} Menit)`,
-            icon: '⏱',
+            label: statuses.late(late_minutes),
+            icon: 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z',
         },
         checkout: {
             bg: 'bg-sky-950/40 border-sky-500/50',
             badgeBg: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
             iconColor: 'text-sky-400',
-            label: 'PRESENSI PULANG',
-            icon: '👋',
+            label: statuses.checkout,
+            icon: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
         },
         duplicate_ignored: {
             bg: 'bg-slate-900/60 border-slate-700',
             badgeBg: 'bg-slate-700/50 text-slate-300 border-slate-600',
             iconColor: 'text-slate-400',
-            label: 'TAP GANDA DIABAIKAN',
-            icon: '⚠️',
+            label: statuses.duplicate_ignored,
+            icon: 'M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
         },
         card_suspended: {
             bg: 'bg-amber-950/40 border-amber-500/50',
             badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
             iconColor: 'text-amber-400',
-            label: 'KARTU DITANGGUHKAN',
-            icon: '⚠️',
+            label: statuses.card_suspended,
+            icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
         },
         card_blocked: {
             bg: 'bg-rose-950/50 border-rose-500/60',
             badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
             iconColor: 'text-rose-400',
-            label: 'KARTU DIBLOKIR',
-            icon: '⛔',
+            label: statuses.card_blocked,
+            icon: 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636',
         },
         unknown_identifier: {
             bg: 'bg-rose-950/40 border-rose-500/50',
             badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
             iconColor: 'text-rose-400',
-            label: 'KARTU TIDAK TERDAFTAR',
-            icon: '✕',
+            label: statuses.unknown_identifier,
+            icon: 'M6 18L18 6M6 6l12 12',
+        },
+        card_unassigned: {
+            bg: 'bg-rose-950/40 border-rose-500/50',
+            badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+            iconColor: 'text-rose-400',
+            label: statuses.card_unassigned,
+            icon: 'M6 18L18 6M6 6l12 12',
         },
         holiday_ignored: {
             bg: 'bg-indigo-950/40 border-indigo-500/50',
             badgeBg: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
             iconColor: 'text-indigo-400',
-            label: 'HARI LIBUR',
-            icon: '🏖',
+            label: statuses.holiday_ignored,
+            icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
         },
-    }[status] || {
+    };
+
+    const config = statusConfigMap[status as string] || {
         bg: 'bg-slate-900 border-slate-800',
         badgeBg: 'bg-slate-800 text-slate-300 border-slate-700',
         iconColor: 'text-slate-400',
-        label: 'PRESENSI',
-        icon: 'ℹ️',
+        label: content.resultCard.fallbackStatus,
+        icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
     };
 
-    const roleName = person
-        ? {
-              student: `Siswa • ${person.class_group_name ?? 'Tanpa Kelas'}`,
-              teacher: 'Guru / Tenaga Pendidik',
-              staff: 'Tenaga Kependidikan / Tata Usaha',
-          }[person.type] ?? 'Person'
-        : 'Tidak Teridentifikasi';
+    const roleName = person ? getPersonRoleLabel(person, locale) : content.resultCard.unidentified;
 
     return (
         <div
@@ -126,7 +133,9 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                 <div
                     className={`absolute -bottom-2 -right-2 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg shadow-md border-2 border-slate-950 ${config.badgeBg}`}
                 >
-                    {config.icon}
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d={config.icon} />
+                    </svg>
                 </div>
             </div>
 
@@ -143,7 +152,7 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
 
                 {/* Name */}
                 <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight">
-                    {person?.name ?? 'Kartu Belum Dikenali'}
+                    {person?.name ?? content.resultCard.unknownCard}
                 </h2>
 
                 {/* Subtitle / Role & NISN */}
@@ -165,7 +174,9 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                 {/* Manual Lookup Hint (CRD-20, CRD-23) */}
                 {result.hint && (
                     <div className="flex items-center justify-center md:justify-start gap-2 text-xs md:text-sm font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-xl">
-                        <span>💡</span>
+                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
                         <span>{result.hint}</span>
                     </div>
                 )}
@@ -178,7 +189,10 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                             onClick={() => onRegisterCard(result.raw_uid)}
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg transition"
                         >
-                            <span>💳</span> Daftarkan Kartu Ini (Operator)
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                            <span>{content.resultCard.registerCardBtn}</span>
                         </button>
                     </div>
                 )}
@@ -188,7 +202,7 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                     <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Tercatat {formatIndonesianTime(timestamp, undefined, true, timezone)}</span>
+                    <span>{content.resultCard.recordedAt(formatScanTime(timestamp, undefined, true, timezone, locale))}</span>
                 </div>
             </div>
         </div>

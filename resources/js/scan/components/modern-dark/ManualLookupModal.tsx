@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../db';
-import { SCAN_CONTENT } from '../../scan-content';
-import type { PersonRecord, AttendanceTodayRecord } from '../../types';
+import { useScanI18n } from '../../ScanLocaleContext';
+import type { PersonRecord } from '../../types';
 
 interface ManualLookupModalProps {
     isOpen: boolean;
@@ -10,6 +10,7 @@ interface ManualLookupModalProps {
 }
 
 export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLookupModalProps) {
+    const { content } = useScanI18n();
     const [searchQuery, setSearchQuery] = useState('');
     const [results, setResults] = useState<(PersonRecord & { todayStatus?: string })[]>([]);
     const [isSearching, setIsSearching] = useState(false);
@@ -73,14 +74,15 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
             <div className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[85vh] space-y-4 animate-in fade-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-base font-bold text-slate-900">{SCAN_CONTENT.lookupModal.title}</h2>
-                        <p className="text-xs text-slate-500">{SCAN_CONTENT.lookupModal.subtitle}</p>
+                        <h2 className="text-base font-bold text-slate-900">{content.lookupModal.title}</h2>
+                        <p className="text-xs text-slate-500">{content.lookupModal.subtitle}</p>
                     </div>
                     <button
                         onClick={onClose}
+                        aria-label={content.pairingModal.closeAria}
                         className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
@@ -91,10 +93,11 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                         autoFocus
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Ketik nama atau nomor induk..."
+                        placeholder={content.lookupModal.searchPlaceholder}
+                        aria-label={content.lookupModal.searchAriaLabel}
                         className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
                     />
-                    <svg className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <svg className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
 
                 {/* Results List */}
@@ -115,18 +118,27 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                                     <div className="flex items-center space-x-2">
                                         <span className="text-sm font-bold text-slate-800">{person.name}</span>
                                         <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border">
-                                            {person.class_group_name ?? (person.type === 'teacher' ? 'Guru' : person.type === 'staff' ? 'Staf' : person.type)}
+                                            {person.class_group_name ??
+                                                (person.type === 'teacher'
+                                                    ? content.lookupModal.teacherRole
+                                                    : person.type === 'staff'
+                                                    ? content.lookupModal.staffRole
+                                                    : person.type)}
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-400">
-                                        No. Induk: {person.identifier_number}
+                                        {content.lookupModal.idLabel}: {person.identifier_number}
                                     </p>
                                 </div>
 
                                 <div className="flex items-center space-x-2">
                                     {person.todayStatus && (
                                         <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full border ${statusBadge}`}>
-                                            {person.todayStatus}
+                                            {person.todayStatus === 'present'
+                                                ? content.lookupModal.statusPresent
+                                                : person.todayStatus === 'late'
+                                                ? content.lookupModal.statusLate
+                                                : person.todayStatus}
                                         </span>
                                     )}
                                     <button
@@ -134,7 +146,7 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                                         onClick={() => onSelectPerson(person)}
                                         className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-all active:scale-95"
                                     >
-                                        Tandai Hadir
+                                        {content.lookupModal.markPresent}
                                     </button>
                                 </div>
                             </div>
@@ -144,8 +156,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                     {results.length === 0 && !isSearching && (
                         <div className="text-center py-10 text-xs text-slate-400">
                             {searchQuery.trim()
-                                ? SCAN_CONTENT.lookupModal.emptySearch(searchQuery)
-                                : SCAN_CONTENT.lookupModal.emptyData}
+                                ? content.lookupModal.emptySearch(searchQuery)
+                                : content.lookupModal.emptyData}
                         </div>
                     )}
                 </div>

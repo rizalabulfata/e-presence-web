@@ -1,7 +1,8 @@
 import React from 'react';
 import type { OutboxRecord, PersonRecord } from '../../types';
 import { Icon } from './cartoon';
-import { formatIndonesianTime } from '../../scan-content';
+import { formatScanTime, type ScanContent } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 
 interface RecentItem {
     outbox: OutboxRecord;
@@ -22,14 +23,16 @@ function avatarColor(name?: string) {
     return AVATAR_COLORS[sum % AVATAR_COLORS.length];
 }
 
-function syncBadge(status: string): { label: string; bg: string } {
-    if (status === 'synced') return { label: 'Sinkron', bg: 'var(--mint)' };
-    if (status === 'failed') return { label: 'Gagal', bg: 'var(--pink)' };
-    if (status === 'syncing') return { label: 'Mengunggah', bg: 'var(--sky)' };
-    return { label: 'Lokal', bg: 'var(--sun)' };
+function syncBadge(status: string, labels: ScanContent['recentScans']['syncStatus']): { label: string; bg: string } {
+    if (status === 'synced') return { label: labels.synced, bg: 'var(--mint)' };
+    if (status === 'failed') return { label: labels.failed, bg: 'var(--pink)' };
+    if (status === 'syncing') return { label: labels.syncing, bg: 'var(--sky)' };
+    return { label: labels.pending, bg: 'var(--sun)' };
 }
 
 export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansProps) {
+    const { locale, content } = useScanI18n();
+
     if (items.length === 0) {
         return (
             <div className="sc-card p-8 text-center space-y-3">
@@ -40,7 +43,7 @@ export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansPro
                     <Icon d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" className="w-7 h-7" />
                 </div>
                 <p className="text-sm font-bold" style={{ color: 'var(--muted)' }}>
-                    Belum ada riwayat tap presensi sesi ini.
+                    {content.recentScans.empty}
                 </p>
             </div>
         );
@@ -52,14 +55,14 @@ export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansPro
                 className="px-5 py-3.5 flex items-center justify-between gap-3"
                 style={{ background: 'var(--sun)', borderBottom: '3px solid var(--ink)' }}
             >
-                <h3 className="text-sm md:text-base font-black">Riwayat Tap Terakhir</h3>
+                <h3 className="text-sm md:text-base font-black">{content.recentScans.title}</h3>
                 <span className="sc-sticker text-xs font-mono px-2 py-0.5" style={{ boxShadow: '2px 2px 0 var(--ink)' }}>
-                    {items.length} aktivitas
+                    {content.recentScans.activitiesCount(items.length)}
                 </span>
             </div>
             <ul className="max-h-[360px] overflow-y-auto">
                 {items.map((item, index) => {
-                    const time = formatIndonesianTime(item.outbox.device_timestamp, undefined, false, timezone);
+                    const time = formatScanTime(item.outbox.device_timestamp, undefined, false, timezone, locale);
                     const name = item.person?.name;
                     const initials = name
                         ? name
@@ -68,7 +71,7 @@ export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansPro
                               .map((n) => n[0])
                               .join('')
                         : '?';
-                    const badge = syncBadge(item.outbox.sync_status);
+                    const badge = syncBadge(item.outbox.sync_status, content.recentScans.syncStatus);
 
                     return (
                         <li
@@ -85,10 +88,10 @@ export function RecentScans({ items, timezone = 'Asia/Jakarta' }: RecentScansPro
                                 </div>
                                 <div className="min-w-0">
                                     <h4 className="text-sm font-black leading-tight truncate">
-                                        {name ?? 'Kartu Belum Dikenali'}
+                                        {name ?? content.recentScans.unknownCard}
                                     </h4>
                                     <p className="text-xs font-bold truncate" style={{ color: 'var(--muted)' }}>
-                                        {item.person?.class_group_name ?? item.person?.type ?? 'RFID Tag'} • {time}
+                                        {item.person?.class_group_name ?? item.person?.type ?? content.recentScans.rfidTag} • {time}
                                     </p>
                                 </div>
                             </div>

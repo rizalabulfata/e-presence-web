@@ -28,13 +28,19 @@ class RapidEnrolment extends Page
         return __('admin.navigation_groups.roster');
     }
 
-    protected static ?string $navigationLabel = 'Pendaftaran Cepat Kartu';
+    public static function getNavigationLabel(): string
+    {
+        return __('card.rapid.nav');
+    }
 
-    protected static ?string $title = 'Pendaftaran Cepat Kartu (Rapid Enrolment)';
+    public function getTitle(): string
+    {
+        return __('card.rapid.title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Alur pendaftaran kartu massal secara cepat menggunakan pembaca RFID USB dengan perpindahan antrean otomatis.';
+        return __('card.rapid.subheading');
     }
 
     protected string $view = 'filament.pages.rapid-enrolment';
@@ -132,7 +138,7 @@ class RapidEnrolment extends Page
         $this->scanInput = '';
 
         if (empty($rawUid)) {
-            $this->errorMessage = 'Mohon tempelkan kartu RFID ke scanner.';
+            $this->errorMessage = __('card.rapid.err_empty');
 
             return;
         }
@@ -140,7 +146,7 @@ class RapidEnrolment extends Page
         $person = $this->pendingPersons->first();
 
         if (! $person) {
-            $this->errorMessage = 'Semua pengguna dalam target ini sudah memiliki kartu aktif.';
+            $this->errorMessage = __('card.rapid.err_all_assigned');
 
             return;
         }
@@ -155,21 +161,24 @@ class RapidEnrolment extends Page
                 auth()->user()
             );
 
-            $this->successMessage = "Kartu berhasil didaftarkan untuk {$person->name} (#{$identifier->id})!";
+            $this->successMessage = __('card.rapid.success_message', [
+                'name' => $person->name,
+                'id' => $identifier->id,
+            ]);
 
             Notification::make()
-                ->title('Kartu Terdaftar')
-                ->body("{$person->name} berhasil ditugaskan kartu.")
+                ->title(__('card.rapid.notif_success_title'))
+                ->body(__('card.rapid.notif_success_body', ['name' => $person->name]))
                 ->success()
                 ->send();
         } catch (DuplicateCardException $e) {
             $canLookup = auth()->user()?->can('identifier.lookup_owner') ?? false;
             $this->errorMessage = $canLookup
                 ? $e->getMessage()
-                : 'Kartu fisik ini sudah aktif atau terdaftar untuk pengguna lain.';
+                : __('card.rapid.err_duplicate_fallback');
 
             Notification::make()
-                ->title('Gagal: Kartu Duplikat')
+                ->title(__('card.rapid.notif_duplicate_title'))
                 ->body($this->errorMessage)
                 ->danger()
                 ->send();
@@ -177,7 +186,7 @@ class RapidEnrolment extends Page
             $this->errorMessage = $e->getMessage();
 
             Notification::make()
-                ->title('Gagal Mendaftarkan Kartu')
+                ->title(__('card.rapid.notif_failed_title'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();

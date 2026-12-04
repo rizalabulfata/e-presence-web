@@ -4,18 +4,18 @@
         <x-filament::section>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Target Pendaftaran</label>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('card.rapid.target_label') }}</label>
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="targetType">
-                            <option value="student">Siswa per Kelas</option>
-                            <option value="staff">Guru & Staf Sekolah</option>
+                            <option value="student">{{ __('card.rapid.target_student') }}</option>
+                            <option value="staff">{{ __('card.rapid.target_staff') }}</option>
                         </x-filament::input.select>
                     </x-filament::input.wrapper>
                 </div>
 
                 @if($targetType === 'student')
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Pilih Rombongan Belajar (Kelas)</label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('card.rapid.class_label') }}</label>
                         <x-filament::input.wrapper>
                             <x-filament::input.select wire:model.live="selectedClassGroupId">
                                 @foreach($this->classGroups as $cg)
@@ -30,7 +30,7 @@
 
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300">Kemajuan Pendaftaran</label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300">{{ __('card.rapid.progress_label') }}</label>
                         <x-filament::badge color="primary" size="sm">
                             {{ $this->activeCardCount }}/{{ $this->totalTargetCount }} ({{ $this->progressPercent }}%)
                         </x-filament::badge>
@@ -52,12 +52,12 @@
 
                 @if($currentPerson)
                     <x-filament::section
-                        heading="Antrean Aktif Saat Ini"
+                        :heading="__('card.rapid.active_queue_heading')"
                         icon="heroicon-o-bolt"
                     >
                         <x-slot name="headerEnd">
                             <x-filament::badge color="primary">
-                                {{ $currentPerson->identifier_number ?? 'Tanpa NIS/NIP' }}
+                                {{ $currentPerson->identifier_number ?? __('card.rapid.no_id_badge') }}
                             </x-filament::badge>
                         </x-slot>
 
@@ -70,7 +70,7 @@
                                     {{ $currentPerson->name }}
                                 </h3>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                    {{ $currentPerson->classGroup?->name ?? ($currentPerson->type === 'teacher' ? 'Guru' : 'Staf') }} &bull; {{ $currentPerson->gender === 'male' ? 'Laki-laki' : 'Perempuan' }}
+                                    {{ $currentPerson->classGroup?->name ?? ($currentPerson->type === 'teacher' ? __('roster.type.teacher') : __('roster.type.staff')) }} &bull; {{ $currentPerson->gender === 'male' ? __('roster.gender.male') : __('roster.gender.female') }}
                                 </p>
                             </div>
                         </div>
@@ -78,7 +78,7 @@
                         {{-- Scan Input Form --}}
                         <form wire:submit.prevent="assignCurrent" class="space-y-3">
                             <label for="rapid-scan-input" class="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                Tempelkan Kartu RFID ke Reader USB:
+                                {{ __('card.rapid.scan_label') }}
                             </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input
@@ -86,14 +86,14 @@
                                     type="password"
                                     wire:model="scanInput"
                                     autofocus
-                                    placeholder="Siap menerima scan kartu (otomatis fokus)..."
+                                    :placeholder="__('card.rapid.scan_placeholder')"
                                     autocomplete="off"
                                     class="font-mono text-lg"
                                 />
                             </x-filament::input.wrapper>
                             <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
                                 <x-filament::icon icon="heroicon-o-information-circle" class="w-4 h-4 text-primary-500 shrink-0" />
-                                <span>Input mengunci fokus otomatis. Begitu scanner membaca kartu (mengirim sinyal Enter), kartu langsung terdaftar dan sistem otomatis beralih ke orang berikutnya.</span>
+                                <span>{{ __('card.rapid.scan_help') }}</span>
                             </p>
                         </form>
 
@@ -116,8 +116,8 @@
                     <x-filament::section>
                         <x-filament::empty-state
                             icon="heroicon-o-check-badge"
-                            heading="Semua Selesai Terdaftar!"
-                            description="Seluruh personil pada kelompok/target ini telah memiliki kartu RFID aktif."
+                            :heading="__('card.rapid.all_done_heading')"
+                            :description="__('card.rapid.all_done_desc')"
                         />
                     </x-filament::section>
                 @endif
@@ -126,18 +126,18 @@
             {{-- Queue List Preview --}}
             <div class="lg:col-span-5">
                 <x-filament::section
-                    heading="Antrean Menunggu"
+                    :heading="__('card.rapid.waiting_queue_heading')"
                     icon="heroicon-o-queue-list"
                 >
                     <x-slot name="headerEnd">
                         <x-filament::badge color="gray">
-                            {{ $this->pendingPersons->count() }} orang
+                            {{ __('card.rapid.people_count', ['count' => $this->pendingPersons->count()]) }}
                         </x-filament::badge>
                     </x-slot>
 
                     @if($this->pendingPersons->isEmpty())
                         <div class="py-6 text-center text-xs text-gray-500 dark:text-gray-400">
-                            Tidak ada antrean tertunda.
+                            {{ __('card.rapid.no_pending') }}
                         </div>
                     @else
                         <div class="divide-y divide-gray-100 dark:divide-white/5 -mx-6 -mb-6 max-h-[460px] overflow-y-auto">
@@ -158,11 +158,11 @@
                                     </div>
                                     @if($idx === 0)
                                         <x-filament::badge color="primary" size="sm">
-                                            Sedang Diproses
+                                            {{ __('card.rapid.processing_badge') }}
                                         </x-filament::badge>
                                     @else
                                         <x-filament::badge color="gray" size="sm">
-                                            Menunggu
+                                            {{ __('card.rapid.waiting_badge') }}
                                         </x-filament::badge>
                                     @endif
                                 </div>

@@ -42,13 +42,19 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
         return __('admin.navigation_groups.roster');
     }
 
-    protected static ?string $navigationLabel = 'Antrean Kartu Belum Terdaftar';
+    public static function getNavigationLabel(): string
+    {
+        return __('card.queue.nav');
+    }
 
-    protected static ?string $title = 'Antrean Kartu Belum Terdaftar';
+    public function getTitle(): string
+    {
+        return __('card.queue.title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Daftar scan kartu RFID yang belum terdaftar di sistem. Anda dapat langsung menugaskannya ke siswa atau staf.';
+        return __('card.queue.subheading');
     }
 
     protected string $view = 'filament.pages.unassigned-cards-queue';
@@ -81,47 +87,50 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
             )
             ->columns([
                 TextColumn::make('credential_hash')
-                    ->label('Hash Kredensial')
+                    ->label(__('card.queue.col_hash'))
                     ->fontFamily(FontFamily::Mono)
                     ->formatStateUsing(fn (string $state): string => substr($state, 0, 16).'...')
                     ->tooltip(fn (string $state): string => $state)
                     ->copyable()
-                    ->copyMessage('Hash kartu disalin')
+                    ->copyMessage(__('card.queue.copied_message'))
                     ->searchable(),
 
                 TextColumn::make('scan_count')
-                    ->label('Jumlah Scan')
+                    ->label(__('card.queue.col_scan_count'))
                     ->badge()
                     ->color('warning')
                     ->sortable(),
 
                 TextColumn::make('first_seen_at')
-                    ->label('Pertama Dilihat')
+                    ->label(__('card.queue.col_first_seen'))
                     ->dateTime('d M Y H:i')
                     ->sortable(),
 
                 TextColumn::make('last_seen_at')
-                    ->label('Terakhir Dilihat')
+                    ->label(__('card.queue.col_last_seen'))
                     ->dateTime('d M Y H:i')
                     ->since()
                     ->sortable(),
 
                 TextColumn::make('device_id')
-                    ->label('Terminal Kiosk')
+                    ->label(__('card.queue.col_device'))
                     ->badge()
                     ->color('gray'),
             ])
             ->recordActions([
                 Action::make('assign')
-                    ->label('Tugaskan Pemilik')
+                    ->label(__('card.queue.assign_action'))
                     ->icon('heroicon-o-user-plus')
                     ->color('primary')
-                    ->modalHeading('Tugaskan Kartu ke Siswa atau Staf')
-                    ->modalDescription(fn ($record) => 'Menugaskan kartu dengan hash '.substr($record->credential_hash, 0, 16).'... (telah discan '.$record->scan_count.' kali).')
+                    ->modalHeading(__('card.queue.assign_modal_heading'))
+                    ->modalDescription(fn ($record) => __('card.queue.assign_modal_desc', [
+                        'hash' => substr($record->credential_hash, 0, 16),
+                        'count' => $record->scan_count,
+                    ]))
                     ->modalWidth('lg')
                     ->form([
                         Select::make('person_id')
-                            ->label('Pilih Siswa atau Staf')
+                            ->label(__('card.queue.select_person_label'))
                             ->searchable()
                             ->getSearchResultsUsing(function (string $search) use ($schoolId) {
                                 return Person::withoutSchoolScope()
@@ -134,7 +143,9 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                                     ->limit(30)
                                     ->get()
                                     ->mapWithKeys(function ($p) {
-                                        $role = $p->type === 'student' ? ($p->classGroup?->name ?? 'Siswa') : 'Staf/Guru';
+                                        $role = $p->type === 'student'
+                                            ? ($p->classGroup?->name ?? __('card.queue.role_student'))
+                                            : __('card.queue.role_staff');
                                         $nis = $p->identifier_number ? " ({$p->identifier_number})" : '';
 
                                         return [$p->id => "{$p->name}{$nis} - {$role}"];
@@ -149,8 +160,8 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                             ->required(),
 
                         TextInput::make('card_number')
-                            ->label('Nomor Fisik Kartu (Label)')
-                            ->placeholder('Opsional (misal: 10045)')
+                            ->label(__('card.queue.card_number_label'))
+                            ->placeholder(__('card.queue.card_number_placeholder'))
                             ->maxLength(50),
                     ])
                     ->action(function (array $data, AttendanceEvent $record) use ($schoolId): void {
@@ -158,18 +169,18 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                     }),
 
                 Action::make('ignore')
-                    ->label('Abaikan')
+                    ->label(__('card.queue.ignore_action'))
                     ->icon('heroicon-o-eye-slash')
                     ->color('gray')
                     ->requiresConfirmation()
-                    ->modalHeading('Abaikan Kartu Ini?')
-                    ->modalDescription('Kartu ini akan disembunyikan dari antrean dan tidak akan ditampilkan lagi.')
+                    ->modalHeading(__('card.queue.ignore_modal_heading'))
+                    ->modalDescription(__('card.queue.ignore_modal_desc'))
                     ->action(function (AttendanceEvent $record) use ($schoolId): void {
                         $this->executeIgnore($record->credential_hash, $schoolId);
                     }),
             ])
-            ->emptyStateHeading('Antrean Kosong')
-            ->emptyStateDescription('Tidak ada scan kartu yang belum terdaftar saat ini. Semua kartu yang discan di gerbang telah dikenali.')
+            ->emptyStateHeading(__('card.queue.empty_heading'))
+            ->emptyStateDescription(__('card.queue.empty_desc'))
             ->emptyStateIcon('heroicon-o-check-circle');
     }
 
@@ -180,7 +191,7 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
             ->find($personId);
 
         if (! $person) {
-            Notification::make()->title('Pengguna tidak ditemukan')->danger()->send();
+            Notification::make()->title(__('card.queue.person_not_found'))->danger()->send();
 
             return;
         }
@@ -208,7 +219,7 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
                 'identifier_id' => $activeCard->id,
                 'from_status' => IdentifierStatus::Active->value,
                 'to_status' => IdentifierStatus::Replaced->value,
-                'reason' => 'Diganti dengan kartu dari antrean unassigned',
+                'reason' => __('card.queue.reason_replaced_from_queue'),
                 'channel' => CardChannel::Admin->value,
                 'actor_type' => 'user',
                 'actor_id' => auth()->id(),
@@ -245,7 +256,7 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
             'identifier_id' => $identifierId,
             'from_status' => IdentifierStatus::Unassigned->value,
             'to_status' => IdentifierStatus::Active->value,
-            'reason' => 'Ditugaskan dari antrean kartu unassigned',
+            'reason' => __('card.queue.reason_assigned_from_queue'),
             'channel' => CardChannel::Admin->value,
             'actor_type' => 'user',
             'actor_id' => auth()->id(),
@@ -267,8 +278,8 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
         ]);
 
         Notification::make()
-            ->title('Kartu Berhasil Ditugaskan')
-            ->body("Kartu telah aktif untuk {$person->name}.")
+            ->title(__('card.queue.notif_assigned_title'))
+            ->body(__('card.queue.notif_assigned_body', ['name' => $person->name]))
             ->success()
             ->send();
     }
@@ -283,8 +294,8 @@ class UnassignedCardsQueue extends Page implements HasForms, HasTable
             ]);
 
         Notification::make()
-            ->title('Kartu Diabaikan')
-            ->body('Kartu ini telah disembunyikan dari antrean.')
+            ->title(__('card.queue.notif_ignored_title'))
+            ->body(__('card.queue.notif_ignored_body'))
             ->info()
             ->send();
     }

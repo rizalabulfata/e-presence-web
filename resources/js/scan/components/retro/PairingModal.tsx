@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getMeta, setMeta } from '../../db';
 import { syncService } from '../../sync-service';
+import { useScanI18n } from '../../ScanLocaleContext';
 import { ModalShell, Icon, ICON } from './retro';
 
 interface PairingModalProps {
@@ -10,10 +11,11 @@ interface PairingModalProps {
 }
 
 export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
+    const { locale, content } = useScanI18n();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [deviceName, setDeviceName] = useState('Kiosk Gerbang Utama');
-    const [location, setLocation] = useState('Gerbang Utama');
+    const [deviceName, setDeviceName] = useState(content.pairingModal.defaultDeviceName);
+    const [location, setLocation] = useState(content.pairingModal.defaultLocation);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [lastCardUpdate, setLastCardUpdate] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'Gagal memasangkan perangkat.');
+                throw new Error(data.message || content.pairingModal.errorFallback);
             }
 
             // Save device credentials and school details to local IndexedDB meta
@@ -74,7 +76,7 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
             onPaired();
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Terjadi kesalahan sistem saat pairing.');
+            setError(err.message || content.pairingModal.errorSystem);
         } finally {
             setLoading(false);
         }
@@ -82,8 +84,8 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
 
     return (
         <ModalShell
-            title="Pasangkan Terminal Kiosk"
-            subtitle="Hubungkan perangkat ini ke akun sekolah"
+            title={content.pairingModal.title}
+            subtitle={content.pairingModal.subtitle}
             icon={<Icon d={ICON.link} />}
             accent="#7FB3CC"
             maxWidth="max-w-md"
@@ -91,8 +93,8 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
         >
             {lastCardUpdate && (
                 <div className="rt-note flex items-center justify-between gap-3" style={{ borderLeftColor: 'var(--mustard)' }}>
-                    <span>Pembaruan Kartu Terakhir:</span>
-                    <span className="rt-mono">{new Date(lastCardUpdate).toLocaleString('id-ID')}</span>
+                    <span>{content.pairingModal.lastCardUpdate}</span>
+                    <span className="rt-mono">{new Date(lastCardUpdate).toLocaleString(locale === 'en' ? 'en-US' : 'id-ID')}</span>
                 </div>
             )}
 
@@ -104,20 +106,20 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                    <label htmlFor="pair-email" className="rt-label">Email Operator / Admin</label>
+                    <label htmlFor="pair-email" className="rt-label">{content.pairingModal.emailLabel}</label>
                     <input
                         id="pair-email"
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="operator@sekolah.sch.id"
+                        placeholder={content.pairingModal.emailPlaceholder}
                         className="rt-field"
                     />
                 </div>
 
                 <div>
-                    <label htmlFor="pair-pass" className="rt-label">Kata Sandi Operator</label>
+                    <label htmlFor="pair-pass" className="rt-label">{content.pairingModal.passwordLabel}</label>
                     <input
                         id="pair-pass"
                         type="password"
@@ -131,7 +133,7 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label htmlFor="pair-name" className="rt-label">Nama Perangkat</label>
+                        <label htmlFor="pair-name" className="rt-label">{content.pairingModal.deviceNameLabel}</label>
                         <input
                             id="pair-name"
                             type="text"
@@ -142,7 +144,7 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
                         />
                     </div>
                     <div>
-                        <label htmlFor="pair-loc" className="rt-label">Lokasi Kiosk</label>
+                        <label htmlFor="pair-loc" className="rt-label">{content.pairingModal.locationLabel}</label>
                         <input
                             id="pair-loc"
                             type="text"
@@ -154,7 +156,7 @@ export function PairingModal({ isOpen, onClose, onPaired }: PairingModalProps) {
                 </div>
 
                 <button type="submit" disabled={loading} className="rt-btn rt-b-teal w-full py-3 text-sm">
-                    {loading ? 'Menghubungkan...' : 'Pasangkan & Unduh Data Roster'}
+                    {loading ? content.pairingModal.connecting : content.pairingModal.submitBtn}
                 </button>
             </form>
         </ModalShell>

@@ -4,10 +4,10 @@
         <x-filament::section>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Filter Kelas / Rombel</label>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.class_group') }}</label>
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="filterClassGroupId">
-                            <option value="">Semua Kelas</option>
+                            <option value="">{{ __('attendance.reports.filters.all_classes') }}</option>
                             @foreach($this->classGroups as $cg)
                                 <option value="{{ $cg->id }}">{{ $cg->name }}</option>
                             @endforeach
@@ -16,26 +16,26 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Status Presensi</label>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.status') }}</label>
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="filterStatus">
-                            <option value="all">Semua Status</option>
-                            <option value="present">Hadir</option>
-                            <option value="late">Terlambat</option>
-                            <option value="sick">Sakit</option>
-                            <option value="excused">Izin</option>
-                            <option value="absent">Alpa</option>
+                            <option value="all">{{ __('attendance.reports.filters.all_statuses') }}</option>
+                            <option value="present">{{ __('attendance.present') }}</option>
+                            <option value="late">{{ __('attendance.late') }}</option>
+                            <option value="sick">{{ __('attendance.sick') }}</option>
+                            <option value="excused">{{ __('attendance.excused') }}</option>
+                            <option value="absent">{{ __('attendance.reports.kpi.absent') }}</option>
                         </x-filament::input.select>
                     </x-filament::input.wrapper>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Rentang Tanggal</label>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.date_range') }}</label>
                     <div class="flex items-center gap-2">
                         <x-filament::input.wrapper class="w-full">
                             <x-filament::input type="date" wire:model.live="filterDateFrom" />
                         </x-filament::input.wrapper>
-                        <span class="text-xs text-gray-400">s/d</span>
+                        <span class="text-xs text-gray-400">{{ __('admin.common.date_to') }}</span>
                         <x-filament::input.wrapper class="w-full">
                             <x-filament::input type="date" wire:model.live="filterDateTo" />
                         </x-filament::input.wrapper>
@@ -45,8 +45,8 @@
                 <div class="flex items-center justify-end gap-2">
                     <x-filament::input.wrapper class="w-32">
                         <x-filament::input.select wire:model.live="exportLocale">
-                            <option value="id">ID (Indonesia)</option>
-                            <option value="en">EN (English)</option>
+                            <option value="id">{{ __('admin.common.locale_id') }}</option>
+                            <option value="en">{{ __('admin.common.locale_en') }}</option>
                         </x-filament::input.select>
                     </x-filament::input.wrapper>
                     <x-filament::button
@@ -54,7 +54,7 @@
                         icon="heroicon-o-arrow-down-tray"
                         color="gray"
                     >
-                        Ekspor CSV
+                        {{ __('admin.common.export_csv') }}
                     </x-filament::button>
                 </div>
             </div>
@@ -63,51 +63,51 @@
         {{-- KPI Cards Metrics Overview --}}
         <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
-                <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Persentase</div>
+                <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('attendance.reports.kpi.percentage') }}</div>
                 <div class="mt-1 text-2xl font-bold text-primary-600 dark:text-primary-400">
                     {{ $this->metrics['rate'] }}%
                 </div>
-                <div class="text-[11px] text-gray-400 mt-0.5">Tingkat Kehadiran</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">{{ __('attendance.reports.kpi.attendance_rate') }}</div>
             </div>
 
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
-                <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Hadir Tepat Waktu</div>
+                <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">{{ __('attendance.reports.kpi.present_on_time') }}</div>
                 <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">
                     {{ $this->metrics['present'] }}
                 </div>
-                <div class="text-[11px] text-gray-400 mt-0.5">Total presensi masuk</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">{{ __('attendance.reports.kpi.total_checkins') }}</div>
             </div>
 
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
-                <div class="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Terlambat</div>
+                <div class="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">{{ __('attendance.reports.kpi.late') }}</div>
                 <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">
                     {{ $this->metrics['late'] }}
                 </div>
-                <div class="text-[11px] text-gray-400 mt-0.5">Masuk lewat cutoff</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">{{ __('attendance.reports.kpi.past_cutoff') }}</div>
             </div>
 
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
-                <div class="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Sakit</div>
+                <div class="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider">{{ __('attendance.reports.kpi.sick') }}</div>
                 <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">
                     {{ $this->metrics['sick'] }}
                 </div>
-                <div class="text-[11px] text-gray-400 mt-0.5">Surat keterangan dokter</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">{{ __('attendance.reports.kpi.sick_note') }}</div>
             </div>
 
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
-                <div class="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Izin</div>
+                <div class="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">{{ __('attendance.reports.kpi.excused') }}</div>
                 <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">
                     {{ $this->metrics['excused'] }}
                 </div>
-                <div class="text-[11px] text-gray-400 mt-0.5">Disetujui wali kelas</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">{{ __('attendance.reports.kpi.excused_note_student') }}</div>
             </div>
 
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
-                <div class="text-xs font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Alpa</div>
+                <div class="text-xs font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wider">{{ __('attendance.reports.kpi.absent') }}</div>
                 <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">
                     {{ $this->metrics['absent'] }}
                 </div>
-                <div class="text-[11px] text-gray-400 mt-0.5">Tanpa konfirmasi</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">{{ __('attendance.reports.kpi.absent_note_student') }}</div>
             </div>
         </div>
 
@@ -119,7 +119,7 @@
                 icon="heroicon-o-chart-pie"
                 size="sm"
             >
-                Ringkasan Eksekutif
+                {{ __('attendance.reports.tabs.executive_summary') }}
             </x-filament::button>
 
             <x-filament::button
@@ -128,7 +128,7 @@
                 icon="heroicon-o-list-bullet"
                 size="sm"
             >
-                Log Harian Siswa
+                {{ __('attendance.reports.tabs.daily_log_student') }}
             </x-filament::button>
 
             <x-filament::button
@@ -137,7 +137,7 @@
                 icon="heroicon-o-table-cells"
                 size="sm"
             >
-                Rekap Per Kelas
+                {{ __('attendance.reports.tabs.class_recap_student') }}
             </x-filament::button>
 
             <x-filament::button
@@ -146,18 +146,18 @@
                 icon="heroicon-o-exclamation-triangle"
                 size="sm"
             >
-                Daftar Ketidakhadiran
+                {{ __('attendance.reports.tabs.absent_list') }}
             </x-filament::button>
         </div>
 
         {{-- Tab 1: Executive Summary --}}
         @if($activeTab === 'summary')
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <x-filament::section heading="Tingkat Kehadiran Siswa">
+                <x-filament::section :heading="__('attendance.reports.sections.student_rate')">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between text-sm">
-                            <span class="text-gray-500">Total Absensi Tercatat:</span>
-                            <span class="font-bold text-gray-900 dark:text-white">{{ $this->metrics['total'] }} record</span>
+                            <span class="text-gray-500">{{ __('attendance.reports.sections.total_recorded') }}</span>
+                            <span class="font-bold text-gray-900 dark:text-white">{{ $this->metrics['total'] }} {{ __('attendance.reports.sections.records_unit') }}</span>
                         </div>
                         <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-3 overflow-hidden flex">
                             @php
@@ -168,23 +168,23 @@
                                 $ePct = ($this->metrics['excused'] / $total) * 100;
                                 $aPct = ($this->metrics['absent'] / $total) * 100;
                             @endphp
-                            <div style="width: {{ $pPct }}%" class="bg-emerald-500" title="Hadir Tepat Waktu"></div>
-                            <div style="width: {{ $lPct }}%" class="bg-amber-500" title="Terlambat"></div>
-                            <div style="width: {{ $sPct }}%" class="bg-blue-500" title="Sakit"></div>
-                            <div style="width: {{ $ePct }}%" class="bg-purple-500" title="Izin"></div>
-                            <div style="width: {{ $aPct }}%" class="bg-rose-500" title="Alpa"></div>
+                            <div style="width: {{ $pPct }}%" class="bg-emerald-500" title="{{ __('attendance.reports.kpi.present_on_time') }}"></div>
+                            <div style="width: {{ $lPct }}%" class="bg-amber-500" title="{{ __('attendance.reports.kpi.late') }}"></div>
+                            <div style="width: {{ $sPct }}%" class="bg-blue-500" title="{{ __('attendance.reports.kpi.sick') }}"></div>
+                            <div style="width: {{ $ePct }}%" class="bg-purple-500" title="{{ __('attendance.reports.kpi.excused') }}"></div>
+                            <div style="width: {{ $aPct }}%" class="bg-rose-500" title="{{ __('attendance.reports.kpi.absent') }}"></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-400">
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Hadir ({{ round($pPct, 1) }}%)</div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Terlambat ({{ round($lPct, 1) }}%)</div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Sakit ({{ round($sPct, 1) }}%)</div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> Izin ({{ round($ePct, 1) }}%)</div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Alpa ({{ round($aPct, 1) }}%)</div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> {{ __('attendance.present') }} ({{ round($pPct, 1) }}%)</div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> {{ __('attendance.late') }} ({{ round($lPct, 1) }}%)</div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> {{ __('attendance.sick') }} ({{ round($sPct, 1) }}%)</div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> {{ __('attendance.excused') }} ({{ round($ePct, 1) }}%)</div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> {{ __('attendance.reports.kpi.absent') }} ({{ round($aPct, 1) }}%)</div>
                         </div>
                     </div>
                 </x-filament::section>
 
-                <x-filament::section heading="Rangkuman Performa Kelas Teratas">
+                <x-filament::section :heading="__('attendance.reports.sections.top_classes')">
                     <div class="space-y-3">
                         @forelse($this->class_recap->take(5) as $idx => $class)
                             <div class="flex items-center justify-between p-2.5 rounded-lg border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5">
@@ -193,12 +193,12 @@
                                     <span class="font-medium text-sm text-gray-900 dark:text-white">{{ $class->class_name }}</span>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <span class="text-xs text-gray-500">{{ $class->present + $class->late }}/{{ $class->total_students }} Siswa</span>
+                                    <span class="text-xs text-gray-500">{{ $class->present + $class->late }}/{{ $class->total_students }} {{ __('attendance.reports.sections.students_unit') }}</span>
                                     <span class="font-bold text-sm {{ $class->rate >= 90 ? 'text-emerald-600' : ($class->rate >= 75 ? 'text-amber-600' : 'text-rose-600') }}">{{ $class->rate }}%</span>
                                 </div>
                             </div>
                         @empty
-                            <p class="text-xs text-gray-500 text-center py-4">Belum ada data presensi pada periode ini.</p>
+                            <p class="text-xs text-gray-500 text-center py-4">{{ __('attendance.reports.sections.no_period_data') }}</p>
                         @endforelse
                     </div>
                 </x-filament::section>
@@ -207,26 +207,26 @@
 
         {{-- Tab 2: Daily Logs --}}
         @if($activeTab === 'daily_log')
-            <x-filament::section heading="Log Presensi Harian Siswa">
+            <x-filament::section :heading="__('attendance.reports.sections.daily_log_student')">
                 <div class="overflow-x-auto -mx-6 -mb-6">
                     <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Tanggal</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Nama Siswa</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">NIS</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Kelas</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Status</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Jam Masuk</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Jam Pulang</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Catatan</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.date') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.student_name') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.nis') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.class') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.status') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.in_time') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.out_time') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.notes_short') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-white/5">
                             @forelse($this->daily_logs as $log)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75">
                                     <td class="px-4 py-3 text-xs font-mono text-gray-600 dark:text-gray-300">
-                                        {{ $log->date ? \Carbon\Carbon::parse($log->date)->format('d M Y') : '-' }}
+                                        {{ $log->date ? \Carbon\Carbon::parse($log->date)->translatedFormat('d M Y') : '-' }}
                                     </td>
                                     <td class="px-4 py-3 font-medium text-gray-950 dark:text-white text-sm">
                                         {{ $log->person?->name ?? '-' }}
@@ -248,11 +248,11 @@
                                                 default => 'gray',
                                             };
                                             $statusLabel = match($log->status) {
-                                                'present' => 'Hadir',
-                                                'late' => "Terlambat ({$log->late_minutes}m)",
-                                                'sick' => 'Sakit',
-                                                'excused' => 'Izin',
-                                                'absent' => 'Alpa',
+                                                'present' => __('attendance.present'),
+                                                'late' => __('attendance.reports.labels.late_minutes', ['minutes' => $log->late_minutes]),
+                                                'sick' => __('attendance.sick'),
+                                                'excused' => __('attendance.excused'),
+                                                'absent' => __('attendance.reports.kpi.absent'),
                                                 default => $log->status,
                                             };
                                         @endphp
@@ -266,7 +266,7 @@
                                     <td class="px-4 py-3 text-xs font-mono text-gray-600 dark:text-gray-300">
                                         {{ $log->out_time ? \Carbon\Carbon::parse($log->out_time)->format('H:i:s') : '-' }}
                                         @if($log->early_departure_minutes > 0)
-                                            <span class="text-amber-500 text-[10px] block">({{ $log->early_departure_minutes }}m cepat)</span>
+                                            <span class="text-amber-500 text-[10px] block">{{ __('attendance.reports.labels.early_minutes', ['minutes' => $log->early_departure_minutes]) }}</span>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-xs text-gray-500">
@@ -278,8 +278,8 @@
                                     <td colspan="8" class="py-12">
                                         <x-filament::empty-state
                                             icon="heroicon-o-clipboard-document"
-                                            heading="Tidak ada log presensi"
-                                            description="Tidak ditemukan catatan kehadiran siswa untuk kriteria filter ini."
+                                            :heading="__('attendance.reports.empty.logs_heading')"
+                                            :description="__('attendance.reports.empty.student_logs_desc')"
                                         />
                                     </td>
                                 </tr>
@@ -292,19 +292,19 @@
 
         {{-- Tab 3: Class Recap --}}
         @if($activeTab === 'class_recap')
-            <x-filament::section heading="Rekapitulasi Kehadiran Siswa Per Kelas">
+            <x-filament::section :heading="__('attendance.reports.sections.class_recap_student')">
                 <div class="overflow-x-auto -mx-6 -mb-6">
                     <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Nama Kelas</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Total Catatan</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-emerald-600 uppercase tracking-wider">Hadir</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-amber-600 uppercase tracking-wider">Terlambat</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-blue-600 uppercase tracking-wider">Sakit</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-purple-600 uppercase tracking-wider">Izin</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-rose-600 uppercase tracking-wider">Alpa</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Persentase</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.class_name') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.total_records') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-emerald-600 uppercase tracking-wider">{{ __('attendance.present') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-amber-600 uppercase tracking-wider">{{ __('attendance.late') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-blue-600 uppercase tracking-wider">{{ __('attendance.sick') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-purple-600 uppercase tracking-wider">{{ __('attendance.excused') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-rose-600 uppercase tracking-wider">{{ __('attendance.reports.kpi.absent') }}</th>
+                                <th class="px-4 py-3 text-end text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.rate') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-white/5">
@@ -328,8 +328,8 @@
                                     <td colspan="8" class="py-12">
                                         <x-filament::empty-state
                                             icon="heroicon-o-academic-cap"
-                                            heading="Tidak ada data kelas"
-                                            description="Belum ada catatan presensi siswa pada periode ini."
+                                            :heading="__('attendance.reports.empty.class_heading')"
+                                            :description="__('attendance.reports.empty.class_desc')"
                                         />
                                     </td>
                                 </tr>
@@ -342,24 +342,24 @@
 
         {{-- Tab 4: Absent List --}}
         @if($activeTab === 'absent_list')
-            <x-filament::section heading="Daftar Siswa Tidak Hadir (Sakit, Izin, Alpa)">
+            <x-filament::section :heading="__('attendance.reports.sections.absent_list_student')">
                 <div class="overflow-x-auto -mx-6 -mb-6">
                     <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Tanggal</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Nama Siswa</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">NIS</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Kelas</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Status</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Keterangan</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.date') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.student_name') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.nis') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.class') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.status') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.notes') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-white/5">
                             @forelse($this->absent_list as $item)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75">
                                     <td class="px-4 py-3 text-xs font-mono text-gray-600 dark:text-gray-300">
-                                        {{ $item->date ? \Carbon\Carbon::parse($item->date)->format('d M Y') : '-' }}
+                                        {{ $item->date ? \Carbon\Carbon::parse($item->date)->translatedFormat('d M Y') : '-' }}
                                     </td>
                                     <td class="px-4 py-3 font-medium text-gray-950 dark:text-white text-sm">
                                         {{ $item->person?->name ?? '-' }}
@@ -379,9 +379,9 @@
                                                 default => 'gray',
                                             };
                                             $statusLabel = match($item->status) {
-                                                'sick' => 'Sakit',
-                                                'excused' => 'Izin',
-                                                'absent' => 'Alpa / Tanpa Keterangan',
+                                                'sick' => __('attendance.sick'),
+                                                'excused' => __('attendance.excused'),
+                                                'absent' => __('attendance.reports.labels.absent_unexcused'),
                                                 default => $item->status,
                                             };
                                         @endphp
@@ -390,7 +390,7 @@
                                         </x-filament::badge>
                                     </td>
                                     <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
-                                        {{ $item->notes ?? 'Tidak ada keterangan tertulis' }}
+                                        {{ $item->notes ?? __('attendance.reports.labels.no_written_notes') }}
                                     </td>
                                 </tr>
                             @empty
@@ -398,8 +398,8 @@
                                     <td colspan="6" class="py-12">
                                         <x-filament::empty-state
                                             icon="heroicon-o-check-circle"
-                                            heading="Semua Siswa Hadir!"
-                                            description="Tidak ada catatan siswa yang sakit, izin, atau alpa pada periode ini."
+                                            :heading="__('attendance.reports.empty.absent_all_present_student')"
+                                            :description="__('attendance.reports.empty.absent_desc_student')"
                                         />
                                     </td>
                                 </tr>

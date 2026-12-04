@@ -18,7 +18,7 @@ class ScannerTheme extends Page
 
     public static function getNavigationLabel(): string
     {
-        return 'Tema Scanner';
+        return __('scanner.gate.navigation_short');
     }
 
     public static function getNavigationGroup(): ?string
@@ -28,11 +28,14 @@ class ScannerTheme extends Page
 
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $title = 'Tema Scanner Presensi';
+    public function getTitle(): string
+    {
+        return __('scanner.gate.title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Pilih tampilan antarmuka (UI theme) untuk terminal kiosk /scan dengan galeri screenshot resolusi tinggi.';
+        return __('scanner.gate.subheading');
     }
 
     protected string $view = 'filament.pages.scanner-theme';
@@ -149,28 +152,28 @@ class ScannerTheme extends Page
     {
         return [
             'playful' => [
-                'title' => 'Playful & Cheerful',
-                'subtitle' => 'Neo-Brutalism dengan Maskot Interaktif',
-                'badge' => 'Rekomendasi SD & SMP',
-                'icon' => '🐱',
-                'description' => 'Desain ramah anak dengan palet warna ceria (cream, sun, mint), animasi ekspresi maskot kucing interaktif, balon sapaan audio, dan kontras tinggi bergaya neo-brutalism.',
-                'tags' => ['Maskot Dinamis', 'Audio Synthesizer', 'Border Tebal Neo-Brutalism', 'Ramah Siswa'],
+                'title' => __('scanner.gate.themes.playful.label'),
+                'subtitle' => __('scanner.gate.themes.playful.subtitle'),
+                'badge' => __('scanner.gate.themes.playful.badge'),
+                'icon' => 'heroicon-o-face-smile',
+                'description' => __('scanner.gate.themes.playful.description'),
+                'tags' => (array) __('scanner.gate.themes.playful.features'),
             ],
             'modern_dark' => [
-                'title' => 'Modern Dark Terminal',
-                'subtitle' => 'Minimalist Slate Kiosk & Card Feed',
-                'badge' => 'Rekomendasi SMA, SMK & Staf',
-                'icon' => '⚡',
-                'description' => 'Antarmuka modern bergaya terminal futuristik dengan latar Slate-950, aksen glowing neon, tipografi monospaced, dan feed kartu presensi yang ringkas.',
-                'tags' => ['Dark Mode Slate-950', 'Hemat Daya & Anti-Silau', 'Card Feed Monospace', 'Elegan & Profesional'],
+                'title' => __('scanner.gate.themes.modern_dark.label'),
+                'subtitle' => __('scanner.gate.themes.modern_dark.subtitle'),
+                'badge' => __('scanner.gate.themes.modern_dark.badge'),
+                'icon' => 'heroicon-o-moon',
+                'description' => __('scanner.gate.themes.modern_dark.description'),
+                'tags' => (array) __('scanner.gate.themes.modern_dark.features'),
             ],
             'retro' => [
-                'title' => 'Retro Vintage Terminal',
-                'subtitle' => 'Aged Paper, Bakelite Push Buttons & Rubber Stamp',
-                'badge' => 'Nuansa Hangat & Klasik',
-                'icon' => '📻',
-                'description' => 'Antarmuka bernuansa vintage klasik dengan tekstur aged paper, tombol bakelite analog, jam split-flap, stempel karet hasil presensi, dan maskot robot RoboAbsen.',
-                'tags' => ['Aged Paper & Grain', 'RoboAbsen Mascot', 'Split-Flap Clock', 'Rubber Stamp Effect', 'Bakelite Buttons'],
+                'title' => __('scanner.gate.themes.retro.label'),
+                'subtitle' => __('scanner.gate.themes.retro.subtitle'),
+                'badge' => __('scanner.gate.themes.retro.badge'),
+                'icon' => 'heroicon-o-radio',
+                'description' => __('scanner.gate.themes.retro.description'),
+                'tags' => (array) __('scanner.gate.themes.retro.features'),
             ],
         ];
     }
@@ -192,8 +195,8 @@ class ScannerTheme extends Page
         }
 
         Notification::make()
-            ->title('Tema Scanner Berhasil Diperbarui')
-            ->body("Tema '{$this->getThemeTitle($this->selectedTheme)}' telah aktif untuk terminal presensi.")
+            ->title(__('scanner.gate.saved_title'))
+            ->body(__('scanner.gate.saved_body', ['theme' => $this->getThemeTitle($this->selectedTheme)]))
             ->success()
             ->send();
     }
@@ -201,9 +204,9 @@ class ScannerTheme extends Page
     public function getThemeTitle(string $theme): string
     {
         return match ($theme) {
-            'modern_dark' => 'Modern Dark (Minimalist Slate)',
-            'retro' => 'Retro Vintage (Aged Paper & RoboAbsen)',
-            default => 'Playful & Cheerful (Neo-Brutalism)',
+            'modern_dark' => __('scanner.gate.themes.modern_dark.label'),
+            'retro' => __('scanner.gate.themes.retro.label'),
+            default => __('scanner.gate.themes.playful.label'),
         };
     }
 
@@ -211,7 +214,7 @@ class ScannerTheme extends Page
     {
         return [
             Action::make('openScanner')
-                ->label('Buka Kiosk Scanner')
+                ->label(__('scanner.gate.header_action'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
                 ->url('/scan')

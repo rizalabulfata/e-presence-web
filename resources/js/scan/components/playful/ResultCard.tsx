@@ -1,7 +1,8 @@
 import React from 'react';
 import type { EvaluationResult } from '../../types';
 import { Icon } from './cartoon';
-import { formatIndonesianTime } from '../../scan-content';
+import { formatScanTime, getPersonRoleLabel } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 
 interface ResultCardProps {
     result: EvaluationResult | null;
@@ -9,58 +10,55 @@ interface ResultCardProps {
     timezone?: string;
 }
 
-interface StatusUi {
-    bg: string; // card background (light tint, ink text stays readable)
-    badge: string; // saturated sticker colour
-    label: string;
-    icon: string; // svg path
+interface StatusColors {
+    bg: string;
+    badge: string;
+    icon: string;
 }
 
-const STATUS_UI: Record<string, StatusUi> = {
-    present: { bg: '#B8F5D3', badge: '#3DDC97', label: 'HADIR TEPAT WAKTU', icon: 'M5 13l4 4L19 7' },
-    late: { bg: '#FFE69A', badge: '#FFD23F', label: 'TERLAMBAT', icon: 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z' },
+const STATUS_COLORS: Record<string, StatusColors> = {
+    present: { bg: '#B8F5D3', badge: '#3DDC97', icon: 'M5 13l4 4L19 7' },
+    late: { bg: '#FFE69A', badge: '#FFD23F', icon: 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z' },
     checkout: {
         bg: '#BDEBFB',
         badge: '#4CC9F0',
-        label: 'PRESENSI PULANG',
         icon: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
     },
     duplicate_ignored: {
         bg: '#F3ECD9',
         badge: '#FFFFFF',
-        label: 'TAP GANDA DIABAIKAN',
         icon: 'M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2',
     },
     card_suspended: {
         bg: '#FFCFA3',
         badge: '#FF8A3D',
-        label: 'KARTU DITANGGUHKAN',
         icon: 'M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z',
     },
     card_blocked: {
         bg: '#FFA9C3',
         badge: '#FF6B9D',
-        label: 'KARTU DIBLOKIR',
         icon: 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636',
     },
     unknown_identifier: {
         bg: '#FFD3E0',
         badge: '#FF6B9D',
-        label: 'KARTU TIDAK TERDAFTAR',
+        icon: 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+    },
+    card_unassigned: {
+        bg: '#FFD3E0',
+        badge: '#FF6B9D',
         icon: 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
     },
     holiday_ignored: {
         bg: '#DDD4FF',
         badge: '#B7A6FF',
-        label: 'HARI LIBUR',
         icon: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z',
     },
 };
 
-const FALLBACK_UI: StatusUi = {
+const FALLBACK_COLORS: StatusColors = {
     bg: '#FFFFFF',
     badge: '#FFFFFF',
-    label: 'PRESENSI',
     icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
 };
 
@@ -69,6 +67,8 @@ const ICON_BULB =
     'M9 21h6m-3-18a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z';
 
 export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }: ResultCardProps) {
+    const { locale, content } = useScanI18n();
+
     if (!result) {
         return (
             <div className="sc-card flex flex-col items-center justify-center p-10 text-center min-h-[420px] gap-5">
@@ -90,9 +90,9 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                     </g>
                 </svg>
                 <div className="space-y-2">
-                    <h3 className="text-2xl md:text-3xl font-black">Tempelkan Kartu RFID</h3>
+                    <h3 className="text-2xl md:text-3xl font-black">{content.resultCard.idleTitle}</h3>
                     <p className="text-sm md:text-base font-semibold max-w-sm mx-auto" style={{ color: 'var(--muted)' }}>
-                        Arahkan kartu siswa atau pegawai ke sensor scanner untuk mencatat presensi secara otomatis.
+                        {content.resultCard.idleSubtitle}
                     </p>
                 </div>
             </div>
@@ -100,16 +100,16 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
     }
 
     const { status, message, person, timestamp, late_minutes } = result;
-    const ui = STATUS_UI[status as string] ?? FALLBACK_UI;
-    const label = status === 'late' ? `TERLAMBAT (${late_minutes} Menit)` : ui.label;
+    const ui = STATUS_COLORS[status as string] ?? FALLBACK_COLORS;
+    const statuses = content.resultCard.statuses;
+    const label =
+        status === 'late'
+            ? statuses.late(late_minutes)
+            : status in statuses
+            ? (statuses[status as Exclude<keyof typeof statuses, 'late'>] as string)
+            : content.resultCard.fallbackStatus;
 
-    const roleName = person
-        ? ({
-              student: `Siswa • ${person.class_group_name ?? 'Tanpa Kelas'}`,
-              teacher: 'Guru / Tenaga Pendidik',
-              staff: 'Tenaga Kependidikan / Tata Usaha',
-          } as Record<string, string>)[person.type] ?? 'Person'
-        : 'Tidak Teridentifikasi';
+    const roleName = person ? getPersonRoleLabel(person, locale) : content.resultCard.unidentified;
 
     const initials = person?.name
         ? person.name
@@ -164,7 +164,7 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                 </div>
 
                 <h2 className="text-3xl md:text-5xl font-black tracking-tight leading-tight break-words">
-                    {person?.name ?? 'Kartu Belum Dikenali'}
+                    {person?.name ?? content.resultCard.unknownCard}
                 </h2>
 
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 text-sm md:text-base font-bold">
@@ -204,14 +204,14 @@ export function ResultCard({ result, onRegisterCard, timezone = 'Asia/Jakarta' }
                             style={{ background: 'var(--grape)' }}
                         >
                             <Icon d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" className="w-4 h-4" />
-                            Daftarkan Kartu Ini (Operator)
+                            {content.resultCard.registerCardBtn}
                         </button>
                     </div>
                 )}
 
                 <div className="text-xs font-mono font-bold mt-2 flex items-center justify-center md:justify-start gap-1.5" style={{ color: 'var(--muted)' }}>
                     <Icon d={ICON_CLOCK} className="w-4 h-4" />
-                    <span>Tercatat {formatIndonesianTime(timestamp, undefined, true, timezone)}</span>
+                    <span>{content.resultCard.recordedAt(formatScanTime(timestamp, undefined, true, timezone, locale))}</span>
                 </div>
             </div>
         </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../audio';
+import { useScanI18n } from '../../ScanLocaleContext';
 
 interface StatusBarProps {
     schoolName: string;
@@ -20,19 +21,21 @@ export function StatusBar({
     onOpenPairing,
     isSyncing = false,
 }: StatusBarProps) {
+    const { locale, content, switchLocale } = useScanI18n();
     const [currentTime, setCurrentTime] = useState('');
     const [currentDate, setCurrentDate] = useState('');
     const [isMuted, setIsMuted] = useState(sound.isSoundMuted());
 
     useEffect(() => {
-        const timeFmt = new Intl.DateTimeFormat('id-ID', {
+        const intlLocale = locale === 'en' ? 'en-US' : 'id-ID';
+        const timeFmt = new Intl.DateTimeFormat(intlLocale, {
             timeZone: timezone,
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',
             hour12: false,
         });
-        const dateFmt = new Intl.DateTimeFormat('id-ID', {
+        const dateFmt = new Intl.DateTimeFormat(intlLocale, {
             timeZone: timezone,
             weekday: 'long',
             day: 'numeric',
@@ -49,7 +52,7 @@ export function StatusBar({
         updateClock();
         const interval = setInterval(updateClock, 1000);
         return () => clearInterval(interval);
-    }, [timezone]);
+    }, [timezone, locale]);
 
     const toggleMute = () => {
         const next = !isMuted;
@@ -69,7 +72,7 @@ export function StatusBar({
                 </div>
                 <div>
                     <h1 className="text-base font-bold tracking-tight text-white">{schoolName}</h1>
-                    <p className="text-xs text-slate-400 font-medium">Terminal Kiosk Presensi</p>
+                    <p className="text-xs text-slate-400 font-medium">{content.brand.kioskSubtitle}</p>
                 </div>
             </div>
 
@@ -80,11 +83,34 @@ export function StatusBar({
             </div>
 
             {/* Actions & Connection Status */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+                <div
+                    role="group"
+                    aria-label={content.statusBar.languageAria}
+                    className="inline-flex items-center rounded-lg bg-slate-800 border border-slate-700 p-0.5"
+                >
+                    {(['id', 'en'] as const).map((loc) => (
+                        <button
+                            key={loc}
+                            type="button"
+                            onClick={() => switchLocale(loc)}
+                            aria-pressed={locale === loc}
+                            className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase transition cursor-pointer ${
+                                locale === loc
+                                    ? 'bg-indigo-600 text-white'
+                                    : 'text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            {loc.toUpperCase()}
+                        </button>
+                    ))}
+                </div>
+
                 {/* Audio Toggle */}
                 <button
                     onClick={toggleMute}
-                    title={isMuted ? 'Aktifkan Suara' : 'Bisukan Suara'}
+                    aria-label={isMuted ? content.statusBar.unmuteTitle : content.statusBar.muteTitle}
+                    title={isMuted ? content.statusBar.unmuteTitle : content.statusBar.muteTitle}
                     className={`p-2 rounded-lg border transition ${
                         isMuted
                             ? 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20'
@@ -112,7 +138,7 @@ export function StatusBar({
                     }`}
                 >
                     <span className={`w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-                    <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+                    <span>{isOnline ? content.statusBar.online : content.statusBar.offline}</span>
                 </div>
 
                 {/* Pending Outbox Sync Button */}
@@ -133,13 +159,14 @@ export function StatusBar({
                     >
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
-                    <span>{pendingCount > 0 ? `${pendingCount} Antre` : 'Sinkron'}</span>
+                    <span>{pendingCount > 0 ? content.statusBar.queued(pendingCount) : content.statusBar.sync}</span>
                 </button>
 
                 {/* Pairing Settings Button */}
                 <button
                     onClick={onOpenPairing}
-                    title="Pengaturan Perangkat"
+                    aria-label={content.statusBar.settingsAria}
+                    title={content.statusBar.settingsAria}
                     className="p-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition"
                 >
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

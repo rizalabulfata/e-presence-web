@@ -29,17 +29,17 @@ class CardBatchResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return 'Stok Batch Kartu';
+        return __('card.batch.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'Stok Batch Kartu';
+        return __('card.batch.label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'Stok Kartu (Batch Intake)';
+        return __('card.batch.nav');
     }
 
     public static function getNavigationGroup(): ?string
@@ -57,56 +57,56 @@ class CardBatchResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Nama Batch')
+                    ->label(__('card.batch.col_name'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
 
                 TextColumn::make('quantity')
-                    ->label('Jumlah Kartu')
+                    ->label(__('card.batch.col_quantity'))
                     ->badge()
                     ->color('primary')
                     ->sortable(),
 
                 TextColumn::make('received_at')
-                    ->label('Tanggal Terima')
+                    ->label(__('card.batch.col_received_at'))
                     ->dateTime('d M Y H:i')
                     ->sortable(),
 
                 TextColumn::make('creator.name')
-                    ->label('Penerima / Petugas')
+                    ->label(__('card.batch.col_creator'))
                     ->placeholder('-'),
 
                 TextColumn::make('created_at')
-                    ->label('Waktu Input')
+                    ->label(__('card.batch.col_created_at'))
                     ->dateTime('d M Y H:i')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([
                 Action::make('intake_batch')
-                    ->label('Terima Stok Kartu Baru (Intake)')
+                    ->label(__('card.batch.action_intake'))
                     ->icon(Heroicon::OutlinedPlusCircle)
                     ->color('primary')
                     ->visible(fn () => auth()->user()?->can('identifier.assign') ?? false)
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nama Batch')
-                            ->placeholder('cth. Stok Masuk TA 2026 Batch 1')
+                            ->label(__('card.batch.col_name'))
+                            ->placeholder(__('card.batch.name_placeholder'))
                             ->required()
                             ->maxLength(100),
 
                         Textarea::make('raw_uids')
-                            ->label('Daftar UID Kartu (Satu per baris)')
+                            ->label(__('card.batch.raw_uids_label'))
                             ->placeholder("E004010203040501\nE004010203040502\nE004010203040503")
                             ->required()
                             ->rows(8)
-                            ->helperText('Tempelkan kartu beruntun ke scanner USB atau paste UID satu per baris.'),
+                            ->helperText(__('card.batch.raw_uids_help')),
                     ])
                     ->action(function (array $data, CardService $cardService): void {
                         $schoolId = app(CurrentSchool::class)->get();
                         if (! $schoolId) {
-                            Notification::make()->title('Konteks sekolah tidak ditemukan')->danger()->send();
+                            Notification::make()->title(__('card.batch.err_no_school'))->danger()->send();
 
                             return;
                         }
@@ -115,7 +115,7 @@ class CardBatchResource extends Resource
                         $uids = array_values(array_filter(array_map('trim', $lines)));
 
                         if (empty($uids)) {
-                            Notification::make()->title('Tidak ada UID yang valid')->warning()->send();
+                            Notification::make()->title(__('card.batch.err_no_uids'))->warning()->send();
 
                             return;
                         }
@@ -123,8 +123,11 @@ class CardBatchResource extends Resource
                         $batch = $cardService->intakeBatch($schoolId, $data['name'], $uids, auth()->user());
 
                         Notification::make()
-                            ->title('Stok Kartu Berhasil Ditambahkan')
-                            ->body("Batch '{$batch->name}' dengan {$batch->quantity} kartu kosong berhasil dicatat dalam inventaris.")
+                            ->title(__('card.batch.notif_success_title'))
+                            ->body(__('card.batch.notif_success_body', [
+                                'name' => $batch->name,
+                                'qty' => $batch->quantity,
+                            ]))
                             ->success()
                             ->send();
                     }),

@@ -19,6 +19,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -32,8 +33,6 @@ class CardImport extends Page implements HasForms
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
 
     protected static ?int $navigationSort = 6;
-
-    protected static ?string $title = 'Impor Kartu CSV';
 
     protected string $view = 'filament.pages.card-import';
 
@@ -50,14 +49,19 @@ class CardImport extends Page implements HasForms
 
     public bool $isProcessed = false;
 
+    public function getTitle(): string
+    {
+        return __('card.import.title');
+    }
+
     public function getSubheading(): ?string
     {
-        return 'Unggah berkas CSV untuk mendaftarkan dan memetakan kartu ke siswa atau staf secara massal.';
+        return __('card.import.subheading');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'Impor Kartu CSV';
+        return __('card.import.title');
     }
 
     public static function getNavigationGroup(): ?string
@@ -74,7 +78,7 @@ class CardImport extends Page implements HasForms
     {
         return [
             Action::make('download_template')
-                ->label('Unduh Contoh Template CSV')
+                ->label(__('card.import.download_template'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->action(fn (): StreamedResponse => $this->downloadTemplate()),
@@ -99,13 +103,13 @@ class CardImport extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Berkas CSV Penugasan Kartu')
-                    ->description('Pilih file CSV dengan kolom identifier_number, raw_uid, dan card_number (opsional).')
+                Section::make(__('card.import.section_title'))
+                    ->description(__('card.import.section_desc'))
                     ->icon('heroicon-o-document-text')
                     ->schema([
                         FileUpload::make('file')
-                            ->label('Unggah File CSV')
-                            ->helperText('File CSV dan seluruh plaintext UID akan langsung dimusnahkan secara permanen setelah hash server selesai dihitung.')
+                            ->label(__('card.import.file_label'))
+                            ->helperText(__('card.import.file_help'))
                             ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
                             ->required()
                             ->disk('local')
@@ -125,7 +129,7 @@ class CardImport extends Page implements HasForms
         $filePath = $state['file'] ?? null;
 
         if (! $filePath || ! Storage::disk('local')->exists($filePath)) {
-            Notification::make()->title('File tidak ditemukan')->danger()->send();
+            Notification::make()->title(__('card.import.err_file_missing'))->danger()->send();
 
             return;
         }
@@ -136,7 +140,7 @@ class CardImport extends Page implements HasForms
         $handle = fopen($fullPath, 'r');
         if (! $handle) {
             Storage::disk('local')->delete($filePath);
-            Notification::make()->title('Gagal membaca file CSV')->danger()->send();
+            Notification::make()->title(__('card.import.err_file_unreadable'))->danger()->send();
 
             return;
         }
@@ -145,7 +149,7 @@ class CardImport extends Page implements HasForms
         if (! $header) {
             fclose($handle);
             Storage::disk('local')->delete($filePath);
-            Notification::make()->title('File CSV kosong')->warning()->send();
+            Notification::make()->title(__('card.import.err_file_empty'))->warning()->send();
 
             return;
         }
@@ -172,10 +176,10 @@ class CardImport extends Page implements HasForms
                 $this->errorCount++;
                 $this->previewRows[] = [
                     'row' => $rowNum,
-                    'identifier_number' => $nisOrNip ?: '(Kosong)',
+                    'identifier_number' => $nisOrNip ?: __('card.import.empty_value'),
                     'card_number' => $cardNumber,
                     'status' => 'error',
-                    'message' => 'Kolom identifier_number atau raw_uid kosong.',
+                    'message' => __('card.import.err_missing_columns'),
                 ];
 
                 continue;
@@ -194,7 +198,7 @@ class CardImport extends Page implements HasForms
                     'identifier_number' => $nisOrNip,
                     'card_number' => $cardNumber,
                     'status' => 'error',
-                    'message' => 'Personil dengan NIS/NIP ini tidak ditemukan.',
+                    'message' => __('card.import.err_person_not_found'),
                 ];
 
                 continue;
@@ -216,7 +220,7 @@ class CardImport extends Page implements HasForms
                     'identifier_number' => $nisOrNip,
                     'card_number' => $cardNumber ?: '-',
                     'status' => 'success',
-                    'message' => "Berhasil dipetakan untuk {$person->name}",
+                    'message' => __('card.import.row_success', ['name' => $person->name]),
                 ];
             } catch (\Throwable $e) {
                 $this->errorCount++;
@@ -239,8 +243,8 @@ class CardImport extends Page implements HasForms
         $this->isProcessed = true;
 
         Notification::make()
-            ->title('Impor Selesai Diproses')
-            ->body("{$this->successCount} berhasil, {$this->errorCount} gagal.")
+            ->title(__('card.import.done_title'))
+            ->body(__('card.import.done_body', ['success' => $this->successCount, 'error' => $this->errorCount]))
             ->color($this->errorCount > 0 ? 'warning' : 'success')
             ->send();
     }

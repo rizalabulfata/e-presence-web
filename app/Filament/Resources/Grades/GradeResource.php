@@ -53,12 +53,12 @@ class GradeResource extends Resource
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Nama Tingkat')
-                    ->placeholder('misal: Kelas 7')
+                    ->label(__('academic.grades.name'))
+                    ->placeholder(__('academic.grades.name_placeholder'))
                     ->required()
                     ->maxLength(50),
                 TextInput::make('level')
-                    ->label('Level Numerik')
+                    ->label(__('academic.grades.level_numeric'))
                     ->numeric()
                     ->required()
                     ->minValue(1)
@@ -70,7 +70,7 @@ class GradeResource extends Resource
                         modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)->whereNull('deleted_at')
                     )
                     ->validationMessages([
-                        'unique' => 'Level numerik ini sudah digunakan untuk jenjang lain di sekolah Anda.',
+                        'unique' => __('academic.grades.unique_level'),
                     ]),
             ]);
     }
@@ -80,14 +80,14 @@ class GradeResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('level')
-                    ->label('Level')
+                    ->label(__('academic.grades.level_col'))
                     ->sortable(),
                 TextColumn::make('name')
-                    ->label('Nama Tingkat')
+                    ->label(__('academic.grades.name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('class_groups_count')
-                    ->label('Jumlah Rombel/Kelas')
+                    ->label(__('academic.grades.classes_count'))
                     ->counts('classGroups'),
             ])
             ->defaultSort('level', 'asc')

@@ -12,8 +12,8 @@
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {{-- Theme Info & Status --}}
                 <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-2xl flex items-center justify-center border border-primary-200 dark:border-primary-800 shadow-xs">
-                        {{ $activeThemeDef['icon'] }}
+                    <div class="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/50 flex items-center justify-center border border-primary-200 dark:border-primary-800 shadow-xs">
+                        <x-filament::icon :icon="$activeThemeDef['icon']" class="w-6 h-6 text-primary-600 dark:text-primary-400" />
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
@@ -22,16 +22,16 @@
                             </h2>
                             @if($isPersisted)
                                 <x-filament::badge color="success" icon="heroicon-m-check">
-                                    Aktif di Kiosk
+                                    {{ __('scanner.gate.active_in_kiosk') }}
                                 </x-filament::badge>
                             @else
                                 <x-filament::badge color="warning" icon="heroicon-m-clock">
-                                    Belum Disimpan
+                                    {{ __('scanner.gate.unsaved_badge') }}
                                 </x-filament::badge>
                             @endif
                         </div>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            {{ $activeThemeDef['subtitle'] }} &bull; <span class="font-mono text-primary-600 dark:text-primary-400">{{ count($currentScreenshots) }} screenshot di public/ss/{{ $selectedTheme }}/</span>
+                            {{ $activeThemeDef['subtitle'] }} &bull; {{ __('scanner.gate.screenshots_count', ['count' => count($currentScreenshots)]) }}
                         </p>
                     </div>
                 </div>
@@ -45,21 +45,21 @@
                             wire:click="selectTheme('playful')"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition {{ $selectedTheme === 'playful' ? 'bg-white dark:bg-gray-800 text-primary-600 dark:text-primary-400 shadow-xs font-bold' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                         >
-                            <span>🐱 Playful</span>
+                            <span>{{ __('scanner.gate.short_labels.playful') }}</span>
                         </button>
                         <button
                             type="button"
                             wire:click="selectTheme('modern_dark')"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition {{ $selectedTheme === 'modern_dark' ? 'bg-white dark:bg-gray-800 text-primary-600 dark:text-primary-400 shadow-xs font-bold' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                         >
-                            <span>⚡ Modern Dark</span>
+                            <span>{{ __('scanner.gate.short_labels.modern_dark') }}</span>
                         </button>
                         <button
                             type="button"
                             wire:click="selectTheme('retro')"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition {{ $selectedTheme === 'retro' ? 'bg-white dark:bg-gray-800 text-primary-600 dark:text-primary-400 shadow-xs font-bold' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                         >
-                            <span>📻 Retro Vintage</span>
+                            <span>{{ __('scanner.gate.short_labels.retro') }}</span>
                         </button>
                     </div>
 
@@ -70,8 +70,8 @@
                         size="md"
                         icon="heroicon-m-check"
                     >
-                        <span wire:loading.remove wire:target="save">Terapkan Tema</span>
-                        <span wire:loading wire:target="save">Menyimpan...</span>
+                        <span wire:loading.remove wire:target="save">{{ __('scanner.gate.apply_button') }}</span>
+                        <span wire:loading wire:target="save">{{ __('scanner.gate.applying_button') }}</span>
                     </x-filament::button>
 
                     {{-- Open Kiosk /scan --}}
@@ -81,7 +81,7 @@
                         rel="noopener noreferrer"
                         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/15 text-gray-800 dark:text-gray-200 transition"
                     >
-                        <span>Buka /scan</span>
+                        <span>{{ __('scanner.gate.open_scan_short') }}</span>
                         <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="w-3.5 h-3.5" />
                     </a>
                 </div>
@@ -137,7 +137,7 @@
                                 rel="noopener noreferrer"
                                 class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-black/70 hover:bg-black/90 backdrop-blur-md text-xs font-semibold text-white transition shadow-sm border border-white/10"
                             >
-                                <span>Ukuran Penuh</span>
+                                <span>{{ __('scanner.gate.full_size') }}</span>
                                 <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="w-3.5 h-3.5" />
                             </a>
                         </div>
@@ -148,7 +148,7 @@
                             x-show="total > 1"
                             @click.stop="prev()"
                             class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all opacity-80 hover:opacity-100 shadow-2xl border border-white/10 z-10"
-                            title="Sebelumnya"
+                            title="{{ __('scanner.gate.prev') }}"
                         >
                             <x-filament::icon icon="heroicon-m-chevron-left" class="w-6 h-6" />
                         </button>
@@ -159,7 +159,7 @@
                             x-show="total > 1"
                             @click.stop="next()"
                             class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all opacity-80 hover:opacity-100 shadow-2xl border border-white/10 z-10"
-                            title="Selanjutnya"
+                            title="{{ __('scanner.gate.next') }}"
                         >
                             <x-filament::icon icon="heroicon-m-chevron-right" class="w-6 h-6" />
                         </button>
@@ -201,22 +201,19 @@
                 </div>
             @else
                 {{-- Empty State --}}
-                <div class="w-full h-[400px] flex flex-col items-center justify-center p-8 text-center text-gray-400">
+                <div class="w-full h-[320px] flex flex-col items-center justify-center p-8 text-center text-gray-400">
                     <x-filament::icon icon="heroicon-o-photo" class="w-12 h-12 text-gray-500 mb-3" />
-                    <h4 class="text-sm font-bold text-gray-200">
-                        Belum ada screenshot di <code class="font-mono text-primary-400">public/ss/{{ $selectedTheme }}/</code>
+                    <h4 class="text-sm font-semibold text-gray-200">
+                        {{ __('scanner.gate.no_screenshots') }}
                     </h4>
-                    <p class="text-xs text-gray-400 max-w-md mt-1.5">
-                        Simpan gambar tangkapan layar dengan nama <code class="font-mono font-bold text-white">1.png</code>, <code class="font-mono font-bold text-white">2.png</code>, dst. Sistem akan otomatis memuatnya di slider ini.
-                    </p>
                 </div>
             @endif
         </div>
 
-        {{-- Theme Comparison Cards (2 Columns) --}}
+        {{-- Theme Comparison Cards --}}
         <div>
             <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
-                Karakteristik & Varian Tema
+                {{ __('scanner.gate.variants_heading') }}
             </h3>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -224,7 +221,6 @@
                     @php
                         $tScreenshots = $this->getThemeScreenshots($themeKey);
                         $isSelected = $selectedTheme === $themeKey;
-                        $firstImage = $tScreenshots[0]['url'] ?? null;
                     @endphp
                     <div
                         wire:click="selectTheme('{{ $themeKey }}')"
@@ -233,8 +229,8 @@
                         <div class="space-y-3">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl bg-gray-100 dark:bg-white/10 flex items-center justify-center text-xl">
-                                        {{ $tDef['icon'] }}
+                                    <div class="w-10 h-10 rounded-xl bg-gray-100 dark:bg-white/10 flex items-center justify-center">
+                                        <x-filament::icon :icon="$tDef['icon']" class="w-5 h-5 text-gray-700 dark:text-gray-200" />
                                     </div>
                                     <div>
                                         <h4 class="text-sm font-bold text-gray-950 dark:text-white">
@@ -266,26 +262,17 @@
                         </div>
 
                         <div class="pt-3 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
-                            <span class="text-xs font-mono text-gray-400">Folder: public/ss/{{ $themeKey }}/ ({{ count($tScreenshots) }} file)</span>
+                            <span class="text-xs text-gray-400">{{ __('scanner.gate.screenshots_count', ['count' => count($tScreenshots)]) }}</span>
                             <button
                                 type="button"
                                 wire:click.stop="selectTheme('{{ $themeKey }}')"
                                 class="text-xs font-bold px-3 py-1.5 rounded-lg transition {{ $isSelected ? 'bg-primary-600 text-white' : 'bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/15 text-gray-800 dark:text-gray-200' }}"
                             >
-                                {{ $isSelected ? '✓ Sedang Tampil di Galeri' : 'Tampilkan di Galeri' }}
+                                {{ $isSelected ? __('scanner.gate.shown_in_gallery') : __('scanner.gate.show_in_gallery') }}
                             </button>
                         </div>
                     </div>
                 @endforeach
-            </div>
-        </div>
-
-        {{-- Helper Box --}}
-        <div class="rounded-xl p-4 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-white/10 flex items-start gap-3 text-xs text-gray-600 dark:text-gray-400">
-            <x-filament::icon icon="heroicon-o-information-circle" class="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
-            <div>
-                <span class="font-bold text-gray-900 dark:text-white">Auto-Detect Screenshot:</span>
-                Tangkapan layar di atas otomatis membaca gambar dari <code class="font-mono bg-gray-200/70 dark:bg-white/10 px-1 py-0.5 rounded">public/ss/playful/</code>, <code class="font-mono bg-gray-200/70 dark:bg-white/10 px-1 py-0.5 rounded">public/ss/modern_dark/</code>, dan <code class="font-mono bg-gray-200/70 dark:bg-white/10 px-1 py-0.5 rounded">public/ss/retro/</code> dengan format penamaan <code class="font-mono">1.png</code>, <code class="font-mono">2.png</code>, <code class="font-mono">3.png</code>, dst. Anda dapat menambah atau mengganti file gambar langsung di folder tersebut.
             </div>
         </div>
     </div>

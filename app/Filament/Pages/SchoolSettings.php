@@ -45,7 +45,10 @@ class SchoolSettings extends Page implements HasForms
         return Width::Full;
     }
 
-    protected static ?string $title = 'Pengaturan Sekolah';
+    public function getTitle(): string
+    {
+        return __('admin.school_settings.title');
+    }
 
     protected string $view = 'filament.pages.school-settings';
 
@@ -62,15 +65,7 @@ class SchoolSettings extends Page implements HasForms
             $settings = $school->settings ?? [];
 
             // Load weekly day schedules from schedules table
-            $daysMap = [
-                1 => 'Senin',
-                2 => 'Selasa',
-                3 => 'Rabu',
-                4 => 'Kamis',
-                5 => 'Jumat',
-                6 => 'Sabtu',
-                7 => 'Minggu',
-            ];
+            $daysMap = __('admin.school_settings.days');
 
             $existingSchedules = Schedule::withoutSchoolScope()
                 ->where('school_id', $school->id)
@@ -121,69 +116,69 @@ class SchoolSettings extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Identitas Sekolah')
-                    ->description('Informasi dasar profil dan zona waktu sekolah.')
+                Section::make(__('admin.school_settings.sections.identity'))
+                    ->description(__('admin.school_settings.sections.identity_desc'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('name')
-                                ->label('Nama Sekolah')
+                                ->label(__('admin.school_settings.fields.name'))
                                 ->required()
                                 ->maxLength(255),
                             TextInput::make('code')
-                                ->label('Kode Sekolah')
+                                ->label(__('admin.school_settings.fields.code'))
                                 ->disabled()
                                 ->dehydrated(false)
-                                ->helperText('Kode identifikasi sekolah unik dalam sistem.'),
+                                ->helperText(__('admin.school_settings.fields.code_help')),
                             Select::make('timezone')
-                                ->label('Zona Waktu')
+                                ->label(__('admin.school_settings.fields.timezone'))
                                 ->options([
-                                    'Asia/Jakarta' => 'WIB - Asia/Jakarta',
-                                    'Asia/Makassar' => 'WITA - Asia/Makassar',
-                                    'Asia/Jayapura' => 'WIT - Asia/Jayapura',
+                                    'Asia/Jakarta' => __('admin.school_settings.options.tz_wib'),
+                                    'Asia/Makassar' => __('admin.school_settings.options.tz_wita'),
+                                    'Asia/Jayapura' => __('admin.school_settings.options.tz_wit'),
                                 ])
                                 ->required(),
                             Select::make('locale')
-                                ->label('Bahasa / Format')
+                                ->label(__('admin.school_settings.fields.locale'))
                                 ->options([
-                                    'id' => 'Bahasa Indonesia (ID)',
-                                    'en' => 'English (US)',
+                                    'id' => __('admin.school_settings.options.locale_id'),
+                                    'en' => __('admin.school_settings.options.locale_en'),
                                 ])
                                 ->required(),
                         ]),
                     ]),
 
-                Section::make('Aturan Presensi Harian & Jadwal Gerbang')
-                    ->description('Tabel penyesuaian aturan jam masuk, batas telat, dan jam kepulangan scanner gerbang menyesuaikan hari.')
+                Section::make(__('admin.school_settings.sections.schedules'))
+                    ->description(__('admin.school_settings.sections.schedules_desc'))
                     ->schema([
                         Repeater::make('daily_schedules')
-                            ->label('Jadwal Presensi Mingguan')
+                            ->label(__('admin.school_settings.fields.daily_schedules'))
                             ->schema([
                                 TextInput::make('day_name')
-                                    ->label('Hari')
+                                    ->label(__('admin.school_settings.fields.day_name'))
                                     ->disabled()
                                     ->dehydrated(true)
                                     ->extraAttributes(['class' => 'font-bold']),
                                 Toggle::make('is_active')
-                                    ->label('Hari Sekolah Aktif')
+                                    ->label(__('admin.school_settings.fields.is_active'))
                                     ->default(true),
                                 TimePicker::make('checkin_start')
-                                    ->label('Mulai Masuk')
+                                    ->label(__('admin.school_settings.fields.checkin_start'))
                                     ->default('06:00')
                                     ->required(),
                                 TimePicker::make('checkin_cutoff')
-                                    ->label('Batas Tepat Waktu (Telat)')
+                                    ->label(__('admin.school_settings.fields.checkin_cutoff'))
                                     ->default('07:00')
                                     ->required(),
                                 TimePicker::make('checkin_end')
-                                    ->label('Batas Akhir Masuk')
+                                    ->label(__('admin.school_settings.fields.checkin_end'))
                                     ->default('12:00')
                                     ->required(),
                                 TimePicker::make('checkout_start')
-                                    ->label('Mulai Pulang')
+                                    ->label(__('admin.school_settings.fields.checkout_start'))
                                     ->default('14:00')
                                     ->required(),
                                 TimePicker::make('checkout_end')
-                                    ->label('Batas Akhir Pulang')
+                                    ->label(__('admin.school_settings.fields.checkout_end'))
                                     ->default('18:00')
                                     ->required(),
                             ])
@@ -194,68 +189,68 @@ class SchoolSettings extends Page implements HasForms
                             ->columnSpanFull(),
                     ]),
 
-                Section::make('Parameter Scanner & Anomali')
-                    ->description('Konfigurasi toleransi keterlambatan, filter debounce, dan ambang batas anomali clock drift perangkat.')
+                Section::make(__('admin.school_settings.sections.scanner'))
+                    ->description(__('admin.school_settings.sections.scanner_desc'))
                     ->schema([
                         Grid::make(2)->schema([
                             TimePicker::make('checkin_cutoff')
-                                ->label('Batas Jam Masuk Global (Fallback)')
+                                ->label(__('admin.school_settings.fields.global_checkin_cutoff'))
                                 ->required()
-                                ->helperText('Digunakan bila tidak ada jadwal harian khusus.'),
+                                ->helperText(__('admin.school_settings.fields.global_fallback_help')),
                             TimePicker::make('checkout_cutoff')
-                                ->label('Batas Jam Pulang Global (Fallback)')
+                                ->label(__('admin.school_settings.fields.global_checkout_cutoff'))
                                 ->required()
-                                ->helperText('Digunakan bila tidak ada jadwal harian khusus.'),
+                                ->helperText(__('admin.school_settings.fields.global_fallback_help')),
                             TextInput::make('late_grace_period_minutes')
-                                ->label('Toleransi Keterlambatan (Menit)')
+                                ->label(__('admin.school_settings.fields.late_grace'))
                                 ->numeric()
                                 ->minValue(0)
                                 ->maxValue(60)
                                 ->required(),
                             TextInput::make('debounce_minutes')
-                                ->label('Debounce Tap Duplikat (Menit)')
+                                ->label(__('admin.school_settings.fields.debounce'))
                                 ->numeric()
                                 ->minValue(1)
                                 ->maxValue(60)
                                 ->required()
-                                ->helperText('Abaikan tap beruntun pada rentang menit ini.'),
+                                ->helperText(__('admin.school_settings.fields.debounce_help')),
                             TextInput::make('clock_drift_threshold_seconds')
-                                ->label('Ambang Clock Drift Perangkat (Detik)')
+                                ->label(__('admin.school_settings.fields.clock_drift'))
                                 ->numeric()
                                 ->minValue(10)
                                 ->maxValue(600)
                                 ->required()
-                                ->helperText('Jika deviasi jam scanner melebihi nilai ini, event ditandai clock_drift_detected.'),
+                                ->helperText(__('admin.school_settings.fields.clock_drift_help')),
                             TextInput::make('card_retire_grace_days')
-                                ->label('Toleransi Hari Purnatugas Kartu (Hari)')
+                                ->label(__('admin.school_settings.fields.retire_grace'))
                                 ->numeric()
                                 ->minValue(0)
                                 ->maxValue(365)
                                 ->default(0)
                                 ->required()
-                                ->helperText('Jumlah hari sebelum kartu siswa lulus / staf keluar otomatis dipensiunkan (retired).'),
+                                ->helperText(__('admin.school_settings.fields.retire_grace_help')),
                         ]),
                     ]),
 
-                Section::make('Profil Reader Kartu RFID')
-                    ->description('Konfigurasi normalisasi pembacaan kartu RFID (CRD-R5, CRD-13).')
+                Section::make(__('admin.school_settings.sections.reader'))
+                    ->description(__('admin.school_settings.sections.reader_desc'))
                     ->schema([
                         Grid::make(3)->schema([
                             Select::make('reader_profile')
-                                ->label('Profil Format Reader')
+                                ->label(__('admin.school_settings.fields.reader_profile'))
                                 ->options([
-                                    'standard_hex' => 'Standard Hexadecimal (cth. E004010203040506)',
-                                    'reverse_hex' => 'Reverse Byte Hexadecimal (Little-Endian USB Reader)',
-                                    'decimal_10' => '10-Digit Decimal Integer (Keyboard Wedge)',
+                                    'standard_hex' => __('admin.school_settings.options.reader_standard_hex'),
+                                    'reverse_hex' => __('admin.school_settings.options.reader_reverse_hex'),
+                                    'decimal_10' => __('admin.school_settings.options.reader_decimal_10'),
                                 ])
                                 ->default('standard_hex')
                                 ->required()
                                 ->live(),
 
                             TextInput::make('test_scan')
-                                ->label('Uji Baca Scanner (Test Field)')
-                                ->placeholder('Tempelkan kartu ke reader USB...')
-                                ->helperText('Preview saja (tidak disimpan ke database).')
+                                ->label(__('admin.school_settings.fields.test_scan'))
+                                ->placeholder(__('admin.school_settings.fields.test_scan_placeholder'))
+                                ->helperText(__('admin.school_settings.fields.test_scan_help'))
                                 ->live(onBlur: false)
                                 ->dehydrated(false)
                                 ->afterStateUpdated(function ($state, callable $set, callable $get) {
@@ -269,44 +264,44 @@ class SchoolSettings extends Page implements HasForms
                                 }),
 
                             TextInput::make('normalized_preview')
-                                ->label('Hasil Normalisasi Server')
+                                ->label(__('admin.school_settings.fields.normalized_preview'))
                                 ->disabled()
                                 ->dehydrated(false)
-                                ->placeholder('Hasil muncul saat kartu dipindai'),
+                                ->placeholder(__('admin.school_settings.fields.normalized_placeholder')),
                         ]),
                     ]),
 
-                Section::make('Bahasa, Gaya Bahasa & Notifikasi Wali')
-                    ->description('Konfigurasi gaya bahasa (tone) aplikasi orang tua, penggunaan emoji, dan preferensi notifikasi.')
+                Section::make(__('admin.school_settings.sections.tone'))
+                    ->description(__('admin.school_settings.sections.tone_desc'))
                     ->schema([
                         Grid::make(2)->schema([
                             Select::make('tone')
-                                ->label('Gaya Bahasa Aplikasi & Notifikasi (Voice & Tone)')
+                                ->label(__('admin.school_settings.fields.tone'))
                                 ->options([
-                                    'santai' => 'Santai & Hangat (Default - Pendekatan Personal)',
-                                    'resmi' => 'Resmi / Formal (Bahasa Baku Institusi)',
+                                    'santai' => __('admin.school_settings.options.tone_santai'),
+                                    'resmi' => __('admin.school_settings.options.tone_resmi'),
                                 ])
                                 ->default('santai')
                                 ->required()
-                                ->helperText('Mengatur gaya bahasa pada notifikasi push dan teks antarmuka aplikasi orang tua.'),
+                                ->helperText(__('admin.school_settings.fields.tone_help')),
 
                             TextInput::make('unknown_card_alert_threshold')
-                                ->label('Ambang Batas Peringatan Kartu Tak Dikenal')
+                                ->label(__('admin.school_settings.fields.unknown_threshold'))
                                 ->numeric()
                                 ->minValue(1)
                                 ->maxValue(100)
                                 ->default(5)
                                 ->required()
-                                ->helperText('Jumlah tap kartu tak terdaftar sebelum sistem mengirim alert ke admin absensi.'),
+                                ->helperText(__('admin.school_settings.fields.unknown_threshold_help')),
 
                             Toggle::make('arrival_emojis_enabled')
-                                ->label('Tampilkan Emoji pada Pesan Kehadiran')
-                                ->helperText('Menyertakan emoji ramah (cth. ✨/👋) pada notifikasi kehadiran siswa.')
+                                ->label(__('admin.school_settings.fields.arrival_emojis'))
+                                ->helperText(__('admin.school_settings.fields.arrival_emojis_help'))
                                 ->default(true),
 
                             Toggle::make('notify_guardian_card_status')
-                                ->label('Notifikasi Perubahan Kartu ke Wali Murid')
-                                ->helperText('Otomatis mengirimkan pemberitahuan ke wali saat kartu siswa diganti, diblokir, atau dipulihkan.')
+                                ->label(__('admin.school_settings.fields.notify_guardian_card'))
+                                ->helperText(__('admin.school_settings.fields.notify_guardian_card_help'))
                                 ->default(true),
                         ]),
                     ]),
@@ -320,7 +315,7 @@ class SchoolSettings extends Page implements HasForms
     {
         return [
             Action::make('save')
-                ->label('Simpan Pengaturan')
+                ->label(__('admin.school_settings.save_button'))
                 ->submit('save')
                 ->keyBindings(['mod+s']),
         ];
@@ -332,7 +327,7 @@ class SchoolSettings extends Page implements HasForms
 
         if (! $school) {
             Notification::make()
-                ->title('Gagal menemukan konteks sekolah.')
+                ->title(__('admin.school_settings.school_not_found'))
                 ->danger()
                 ->send();
 
@@ -373,7 +368,7 @@ class SchoolSettings extends Page implements HasForms
                             'class_group_id' => null,
                         ],
                         [
-                            'name' => 'Jadwal Reguler '.$item['day_name'],
+                            'name' => __('admin.school_settings.regular_schedule_prefix', ['day' => $item['day_name']]),
                             'is_active' => (bool) ($item['is_active'] ?? true),
                             'checkin_start' => $this->formatTime($item['checkin_start'] ?? null, '06:00:00'),
                             'checkin_cutoff' => $this->formatTime($item['checkin_cutoff'] ?? null, '07:00:00'),
@@ -387,7 +382,7 @@ class SchoolSettings extends Page implements HasForms
         }
 
         Notification::make()
-            ->title('Pengaturan sekolah dan aturan presensi harian berhasil diperbarui.')
+            ->title(__('admin.school_settings.saved_success'))
             ->success()
             ->send();
     }

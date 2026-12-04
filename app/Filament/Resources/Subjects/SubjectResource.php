@@ -54,8 +54,8 @@ class SubjectResource extends Resource
         return $schema
             ->components([
                 TextInput::make('code')
-                    ->label('Kode Mapel')
-                    ->placeholder('Contoh: MTK, IPA, BIN')
+                    ->label(__('academic.subjects.code'))
+                    ->placeholder(__('academic.subjects.code_placeholder'))
                     ->required()
                     ->maxLength(50)
                     ->unique(
@@ -65,12 +65,12 @@ class SubjectResource extends Resource
                         modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', $schoolId)->whereNull('deleted_at')
                     )
                     ->validationMessages([
-                        'unique' => 'Kode mata pelajaran ini sudah digunakan di sekolah Anda.',
+                        'unique' => __('academic.subjects.unique_code'),
                     ]),
                 TextInput::make('unique_code')
-                    ->label('Kode Unik / ID Scan')
-                    ->placeholder('Contoh: abc-def-ghj')
-                    ->helperText('Kode unik format abc-def-ghj untuk akses presensi /scan/{kode}. Dibuat otomatis jika dikosongkan.')
+                    ->label(__('academic.subjects.scan_code'))
+                    ->placeholder(__('academic.subjects.scan_code_placeholder'))
+                    ->helperText(__('academic.subjects.scan_code_help'))
                     ->maxLength(30)
                     ->unique(
                         table: Subject::class,
@@ -78,15 +78,15 @@ class SubjectResource extends Resource
                         ignoreRecord: true,
                     )
                     ->validationMessages([
-                        'unique' => 'Kode unik ini sudah digunakan oleh mata pelajaran lain.',
+                        'unique' => __('academic.subjects.unique_scan_code'),
                     ]),
                 TextInput::make('name')
-                    ->label('Nama Mata Pelajaran')
-                    ->placeholder('Contoh: Matematika, Ilmu Pengetahuan Alam')
+                    ->label(__('academic.subjects.name'))
+                    ->placeholder(__('academic.subjects.name_placeholder'))
                     ->required()
                     ->maxLength(150),
                 Toggle::make('is_active')
-                    ->label('Aktif')
+                    ->label(__('academic.subjects.is_active'))
                     ->default(true),
             ]);
     }
@@ -96,33 +96,33 @@ class SubjectResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('code')
-                    ->label('Kode')
+                    ->label(__('academic.subjects.col_code'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('unique_code')
-                    ->label('Kode Scan Mapel')
+                    ->label(__('academic.subjects.col_scan_code'))
                     ->badge()
                     ->color('primary')
                     ->copyable()
-                    ->copyMessage('Kode scan berhasil disalin!')
+                    ->copyMessage(__('academic.subjects.copied'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
-                    ->label('Nama Mapel')
+                    ->label(__('academic.subjects.col_name'))
                     ->searchable()
                     ->sortable(),
                 IconColumn::make('is_active')
-                    ->label('Status Aktif')
+                    ->label(__('academic.subjects.col_status'))
                     ->boolean(),
                 TextColumn::make('created_at')
-                    ->label('Dibuat')
+                    ->label(__('academic.subjects.col_created'))
                     ->dateTime('d M Y H:i')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
                 Action::make('open_scan')
-                    ->label('Buka Scan Presensi')
+                    ->label(__('academic.subjects.open_scan'))
                     ->icon('heroicon-o-qr-code')
                     ->color('info')
                     ->url(fn (Subject $record): string => url("/scan/{$record->unique_code}"))

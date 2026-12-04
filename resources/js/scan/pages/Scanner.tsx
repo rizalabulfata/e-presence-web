@@ -1,6 +1,7 @@
 import React from 'react';
 import { useScannerTerminal } from '../useScannerTerminal';
-import { SCAN_CONTENT, SCAN_MODE_OPTIONS } from '../scan-content';
+import { getScanContent, getScanModeOptions } from '../scan-content';
+import { ScanLocaleProvider } from '../ScanLocaleContext';
 import { PlayfulTheme } from '../themes/PlayfulTheme';
 import { ModernDarkTheme } from '../themes/ModernDarkTheme';
 import { RetroTheme } from '../themes/RetroTheme';
@@ -12,10 +13,11 @@ export interface ScannerProps {
     theme?: string;
     timezone?: string;
     schoolName?: string;
+    locale?: string;
 }
 
 export default function Scanner(props: ScannerProps) {
-    const terminal = useScannerTerminal(props.schoolName ?? props.appName, props.timezone);
+    const terminal = useScannerTerminal(props.schoolName ?? props.appName, props.timezone, props.locale);
 
     // Priority:
     // 1. Explicit theme prop passed from backend via Inertia
@@ -29,17 +31,22 @@ export default function Scanner(props: ScannerProps) {
     const sharedProps = {
         terminal,
         appName: props.appName,
-        content: SCAN_CONTENT,
-        modeOptions: SCAN_MODE_OPTIONS,
+        content: getScanContent(terminal.locale),
+        modeOptions: getScanModeOptions(terminal.locale),
     };
 
-    if (configuredTheme === 'modern_dark') {
-        return <ModernDarkTheme {...sharedProps} />;
-    }
+    const themeElement =
+        configuredTheme === 'modern_dark' ? (
+            <ModernDarkTheme {...sharedProps} />
+        ) : configuredTheme === 'retro' ? (
+            <RetroTheme {...sharedProps} />
+        ) : (
+            <PlayfulTheme {...sharedProps} />
+        );
 
-    if (configuredTheme === 'retro') {
-        return <RetroTheme {...sharedProps} />;
-    }
-
-    return <PlayfulTheme {...sharedProps} />;
+    return (
+        <ScanLocaleProvider locale={terminal.locale} switchLocale={terminal.switchLocale}>
+            {themeElement}
+        </ScanLocaleProvider>
+    );
 }

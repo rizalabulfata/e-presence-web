@@ -27,13 +27,19 @@ class StudentAttendanceReport extends Page
         return __('admin.navigation_groups.attendance');
     }
 
-    protected static ?string $navigationLabel = 'Presensi Siswa';
+    public static function getNavigationLabel(): string
+    {
+        return __('attendance.reports.student_nav');
+    }
 
-    protected static ?string $title = 'Laporan Presensi Siswa';
+    public function getTitle(): string
+    {
+        return __('attendance.reports.student_title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Pantau rekapitulasi kehadiran siswa per kelas, daftar ketidakhadiran, log presensi harian, dan analisis kehadiran.';
+        return __('attendance.reports.student_subheading');
     }
 
     protected string $view = 'filament.pages.student-attendance-report';

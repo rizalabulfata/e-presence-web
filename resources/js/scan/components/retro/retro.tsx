@@ -1,4 +1,5 @@
 import React, { useEffect, useId, memo } from 'react';
+import { useScanI18n } from '../../ScanLocaleContext';
 
 /* -------------------------------------------------------------------------- */
 /*  RETRO / VINTAGE theme: shared design system                               */
@@ -216,6 +217,7 @@ export function ModalShell({
     children,
 }: ModalShellProps) {
     const titleId = useId();
+    const { content } = useScanI18n();
 
     useEffect(() => {
         if (!onClose) return;
@@ -258,7 +260,7 @@ export function ModalShell({
                         </div>
                     </div>
                     {onClose && (
-                        <button type="button" onClick={onClose} aria-label="Tutup" className="rt-knob">
+                        <button type="button" onClick={onClose} aria-label={content.retro.closeAria} className="rt-knob">
                             <Icon d={ICON.close} className="w-4 h-4" />
                         </button>
                     )}

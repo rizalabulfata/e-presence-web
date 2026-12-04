@@ -21,8 +21,18 @@ return [
     ],
     'fields' => [
         'order' => 'Order / Hierarchy Level',
+        'order_help' => 'Lower numbers indicate higher privilege hierarchy (1 = Super Admin, 2 = School Admin).',
     ],
     'actions' => [
         'view_matrix' => 'View Permission Matrix',
+        'reset_default' => 'Reset to Default',
+        'reset_modal_heading' => 'Reset System Role to Default Permissions',
+        'reset_desc_intro' => "Role ':name' will be reverted to the default system permission matrix.\n\n",
+        'reset_desc_added' => 'Custom permissions to be removed: :perms',
+        'reset_desc_missing' => 'Default permissions to be restored: :perms',
+        'reset_desc_match' => 'This role already matches the system defaults.',
+        'reset_success_title' => 'Role Reset',
+        'reset_success_body' => 'Role :name has been restored to default permissions.',
+        'forbidden_higher_role' => 'You do not have permission to edit a role with higher hierarchy privilege.',
     ],
 ];

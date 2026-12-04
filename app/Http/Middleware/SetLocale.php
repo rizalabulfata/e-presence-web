@@ -48,6 +48,12 @@ class SetLocale
             }
         }
 
+        // 2b. Cookie persisted by Filament LanguageSwitch across panel/non-panel routes
+        $cookieLocale = (string) $request->cookie('filament_language_switch_locale', '');
+        if ($cookieLocale !== '' && in_array($cookieLocale, self::SUPPORTED_LOCALES, true)) {
+            return $cookieLocale;
+        }
+
         // 3. Accept-Language header (for API requests / mobile client, LNG-22)
         if ($request->is('api/*') && $request->hasHeader('Accept-Language')) {
             $preferred = $request->getPreferredLanguage(self::SUPPORTED_LOCALES);

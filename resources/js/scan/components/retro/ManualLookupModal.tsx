@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../db';
-import { SCAN_CONTENT } from '../../scan-content';
+import { type ScanContent } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 import type { PersonRecord } from '../../types';
 import { ModalShell, Icon, ICON } from './retro';
 
@@ -12,13 +13,14 @@ interface ManualLookupModalProps {
 
 type PersonWithStatus = PersonRecord & { todayStatus?: string };
 
-function statusTag(status: string): { label: string; color: string } {
-    if (status === 'present') return { label: 'Hadir', color: '#2F7A3E' };
-    if (status === 'late') return { label: 'Terlambat', color: '#B86E0B' };
+function statusTag(status: string, labels: ScanContent['lookupModal']): { label: string; color: string } {
+    if (status === 'present') return { label: labels.statusPresent, color: '#2F7A3E' };
+    if (status === 'late') return { label: labels.statusLate, color: '#B86E0B' };
     return { label: status, color: '#6F5E4C' };
 }
 
 export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLookupModalProps) {
+    const { content } = useScanI18n();
     const [searchQuery, setSearchQuery] = useState('');
     const [results, setResults] = useState<PersonWithStatus[]>([]);
     const [isSearching, setIsSearching] = useState(true);
@@ -69,8 +71,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
 
     return (
         <ModalShell
-            title={SCAN_CONTENT.lookupModal.title}
-            subtitle={SCAN_CONTENT.lookupModal.subtitle}
+            title={content.lookupModal.title}
+            subtitle={content.lookupModal.subtitle}
             icon={<Icon d={ICON.search} />}
             accent="var(--mustard)"
             onClose={onClose}
@@ -81,8 +83,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ketik nama atau nomor induk..."
-                    aria-label={SCAN_CONTENT.lookupModal.searchAriaLabel}
+                    placeholder={content.lookupModal.searchPlaceholder}
+                    aria-label={content.lookupModal.searchAriaLabel}
                     className="rt-field pl-11"
                 />
                 <Icon d={ICON.search} className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -91,7 +93,7 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
             {/* Ledger */}
             <ul className="rt-ledger max-h-[46vh] overflow-y-auto">
                 {results.map((person, index) => {
-                    const tag = person.todayStatus ? statusTag(person.todayStatus) : null;
+                    const tag = person.todayStatus ? statusTag(person.todayStatus, content.lookupModal) : null;
                     return (
                         <li
                             key={person.id}
@@ -102,10 +104,15 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                                 <div className="flex items-center flex-wrap gap-2">
                                     <span className="text-sm font-bold">{person.name}</span>
                                     <span className="rt-chip" style={{ color: 'var(--blue)' }}>
-                                        {person.class_group_name ?? (person.type === 'teacher' ? 'Guru' : person.type === 'staff' ? 'Staf' : person.type)}
+                                        {person.class_group_name ??
+                                            (person.type === 'teacher'
+                                                ? content.lookupModal.teacherRole
+                                                : person.type === 'staff'
+                                                ? content.lookupModal.staffRole
+                                                : person.type)}
                                     </span>
                                 </div>
-                                <p className="rt-mono text-[11px] rt-muted">No. Induk: {person.identifier_number}</p>
+                                <p className="rt-mono text-[11px] rt-muted">{content.lookupModal.idLabel}: {person.identifier_number}</p>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
@@ -120,7 +127,7 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                                     className="rt-btn rt-b-teal px-3 py-1.5 text-[11px]"
                                     style={{ minHeight: 40 }}
                                 >
-                                    Tandai Hadir
+                                    {content.lookupModal.markPresent}
                                 </button>
                             </div>
                         </li>
@@ -130,8 +137,8 @@ export function ManualLookupModal({ isOpen, onClose, onSelectPerson }: ManualLoo
                 {results.length === 0 && !isSearching && (
                     <li className="text-center py-10 text-sm italic rt-muted">
                         {searchQuery.trim()
-                            ? SCAN_CONTENT.lookupModal.emptySearch(searchQuery)
-                            : SCAN_CONTENT.lookupModal.emptyData}
+                            ? content.lookupModal.emptySearch(searchQuery)
+                            : content.lookupModal.emptyData}
                     </li>
                 )}
             </ul>

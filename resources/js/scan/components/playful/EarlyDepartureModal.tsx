@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ModalShell, Icon, ICON } from './cartoon';
-import { getPersonRoleLabel, formatIndonesianTime } from '../../scan-content';
+import { formatScanTime, getPersonRoleLabel } from '../../scan-content';
+import { useScanI18n } from '../../ScanLocaleContext';
 import type { PersonRecord } from '../../types';
 
 interface EarlyDepartureModalProps {
@@ -10,22 +11,8 @@ interface EarlyDepartureModalProps {
     checkoutStart?: string;
     timezone?: string;
     onClose: () => void;
-    onSubmit: (reason: string, customNotes?: string) => void;
+    onSubmit: (reason: string, customNotes?: string) => Promise<void> | void;
 }
-
-const STUDENT_REASONS = [
-    { id: 'sakit', label: '🏥 Sakit / Pulang via UKS' },
-    { id: 'izin_keluarga', label: '🏠 Izin Urusan Keluarga' },
-    { id: 'dispensasi', label: '🏆 Dispensasi Lomba / Tugas Sekolah' },
-    { id: 'mendesak', label: '⚠️ Keperluan Mendesak Lainnya' },
-];
-
-const STAFF_REASONS = [
-    { id: 'sakit', label: '🏥 Sakit / Izin Kesehatan' },
-    { id: 'izin_keluarga', label: '🏠 Izin Urusan Keluarga' },
-    { id: 'tugas_luar', label: '💼 Dinas Luar / Rapat Eksternal' },
-    { id: 'mendesak', label: '⚠️ Keperluan Mendesak Lainnya' },
-];
 
 export function EarlyDepartureModal({
     isOpen,
@@ -36,36 +23,45 @@ export function EarlyDepartureModal({
     onClose,
     onSubmit,
 }: EarlyDepartureModalProps) {
+    const { locale, content } = useScanI18n();
     const isStaffOrTeacher = person?.type === 'teacher' || person?.type === 'staff';
-    const reasons = isStaffOrTeacher ? STAFF_REASONS : STUDENT_REASONS;
-    const [selectedReason, setSelectedReason] = useState<string>('');
+    const reasons = isStaffOrTeacher ? content.earlyModal.staffReasons : content.earlyModal.studentReasons;
+    const [selectedReasonId, setSelectedReasonId] = useState<string>('');
     const [customNotes, setCustomNotes] = useState<string>('');
     const [validationError, setValidationError] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     if (!isOpen || !person) return null;
 
-    const isOtherSelected = selectedReason.includes('Keperluan Mendesak Lainnya');
+    const selectedReasonObj = reasons.find((r) => r.id === selectedReasonId);
+    const isOtherSelected = selectedReasonId === content.earlyModal.otherReasonId;
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!selectedReason) {
-            setValidationError('Silakan pilih alasan pulang lebih awal terlebih dahulu.');
+        if (isSubmitting) return;
+        if (!selectedReasonObj) {
+            setValidationError(content.earlyModal.errNoReason);
             return;
         }
         if (isOtherSelected && !customNotes.trim()) {
-            setValidationError('Silakan isi keterangan tambahan untuk alasan ini.');
+            setValidationError(content.earlyModal.errNoOtherNotes);
             return;
         }
         setValidationError(null);
-        onSubmit(selectedReason, customNotes.trim() || undefined);
+        setIsSubmitting(true);
+        try {
+            await onSubmit(selectedReasonObj.label, customNotes.trim() || undefined);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const idLabel = isStaffOrTeacher ? 'NIP' : 'NIS';
 
     return (
         <ModalShell
-            title="Pulang Lebih Awal Terdeteksi"
-            subtitle={`Jam kepulangan resmi belum tiba (${formatIndonesianTime(checkoutStart, undefined, true, timezone)}). Alasan wajib diisi!`}
+            title={content.earlyModal.title}
+            subtitle={content.earlyModal.subtitle(formatScanTime(checkoutStart, undefined, true, timezone, locale))}
             icon={<Icon d={ICON.history} />}
             accent="#F59E0B"
             maxWidth="max-w-md"
@@ -83,12 +79,12 @@ export function EarlyDepartureModal({
                             {person.name}
                         </div>
                         <div className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                            {getPersonRoleLabel(person)} • {idLabel}: {person.identifier_number}
+                            {getPersonRoleLabel(person, locale)} • {idLabel}: {person.identifier_number}
                         </div>
                     </div>
                     <div className="text-right">
                         <span className="inline-block px-2 py-1 rounded-full text-xs font-black bg-amber-500 text-white">
-                            {earlyMinutes} m Lebih Awal
+                            {content.earlyModal.earlyBadge(earlyMinutes)}
                         </span>
                     </div>
                 </div>
@@ -96,14 +92,14 @@ export function EarlyDepartureModal({
                 <form onSubmit={handleSubmit} className="space-y-3">
                     <div>
                         <label className="block text-xs font-black uppercase tracking-wider mb-2" style={{ color: 'var(--ink)' }}>
-                            Pilih Alasan Pulang Lebih Awal (Wajib):
+                            {content.earlyModal.selectReasonLabel}
                         </label>
                         <div className="space-y-2">
                             {reasons.map((r) => (
                                 <label
                                     key={r.id}
                                     className={`flex items-center gap-3 p-2.5 rounded-lg border-2 cursor-pointer transition-all ${
-                                        selectedReason === r.label
+                                        selectedReasonId === r.id
                                             ? 'border-amber-500 bg-amber-50 font-bold'
                                             : 'border-gray-200 bg-white hover:bg-gray-50'
                                     }`}
@@ -111,10 +107,10 @@ export function EarlyDepartureModal({
                                     <input
                                         type="radio"
                                         name="early_reason"
-                                        value={r.label}
-                                        checked={selectedReason === r.label}
+                                        value={r.id}
+                                        checked={selectedReasonId === r.id}
                                         onChange={() => {
-                                            setSelectedReason(r.label);
+                                            setSelectedReasonId(r.id);
                                             setValidationError(null);
                                         }}
                                         className="w-4 h-4 text-amber-500"
@@ -129,7 +125,7 @@ export function EarlyDepartureModal({
 
                     <div>
                         <label className="block text-xs font-black uppercase tracking-wider mb-1" style={{ color: 'var(--ink)' }}>
-                            Catatan Tambahan {isOtherSelected ? '(Wajib)' : '(Opsional)'}:
+                            {content.earlyModal.otherNotesLabel(isOtherSelected)}
                         </label>
                         <input
                             type="text"
@@ -138,31 +134,33 @@ export function EarlyDepartureModal({
                                 setCustomNotes(e.target.value);
                                 setValidationError(null);
                             }}
-                            placeholder="Contoh: Dijemput orang tua karena demam tinggi"
+                            placeholder={content.earlyModal.notesPlaceholder}
                             className="w-full px-3 py-2 text-xs rounded-lg border-2 border-gray-300 focus:border-amber-500 focus:outline-none"
                             style={{ color: 'var(--ink)', background: '#fff' }}
                         />
                     </div>
 
                     {validationError && (
-                        <div className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
-                            ⚠️ {validationError}
+                        <div className="flex items-center gap-2 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                            <Icon d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" className="w-4 h-4 shrink-0" />
+                            <span>{validationError}</span>
                         </div>
                     )}
 
                     <div className="pt-2 space-y-2">
                         <button
                             type="submit"
-                            className="sc-btn w-full py-3 text-sm text-white font-black bg-amber-500 hover:bg-amber-600 rounded-xl"
+                            disabled={isSubmitting || !selectedReasonId}
+                            className="sc-btn w-full py-3 text-sm text-white font-black bg-amber-500 hover:bg-amber-600 rounded-xl disabled:opacity-50"
                         >
-                            Simpan Alasan &amp; Catat Pulang
+                            {isSubmitting ? content.earlyModal.submitting : content.earlyModal.submitBtn}
                         </button>
                         <button
                             type="button"
                             onClick={onClose}
                             className="w-full py-2 text-xs font-extrabold text-rose-600 hover:underline"
                         >
-                            Batalkan Tap (Tidak Jadi Pulang)
+                            {content.earlyModal.cancelBtn}
                         </button>
                     </div>
                 </form>

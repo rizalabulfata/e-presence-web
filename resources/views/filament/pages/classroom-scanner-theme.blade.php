@@ -2,7 +2,6 @@
     @php
         $themeDefs = $this->getThemeDefinitions();
         $activeThemeDef = $themeDefs[$selectedTheme] ?? $themeDefs['playful'];
-        $currentScreenshots = $this->getCurrentScreenshots();
         $isPersisted = $this->isThemePersisted();
     @endphp
 
@@ -12,8 +11,8 @@
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {{-- Theme Info & Status --}}
                 <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-2xl flex items-center justify-center border border-primary-200 dark:border-primary-800 shadow-xs">
-                        {{ $activeThemeDef['icon'] }}
+                    <div class="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/50 flex items-center justify-center border border-primary-200 dark:border-primary-800 shadow-xs">
+                        <x-filament::icon :icon="$activeThemeDef['icon']" class="w-6 h-6 text-primary-600 dark:text-primary-400" />
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
@@ -22,16 +21,16 @@
                             </h2>
                             @if($isPersisted)
                                 <x-filament::badge color="success" icon="heroicon-m-check">
-                                    Aktif di Presensi Kelas
+                                    {{ __('scanner.classroom.active_in_classroom') }}
                                 </x-filament::badge>
                             @else
                                 <x-filament::badge color="warning" icon="heroicon-m-clock">
-                                    Belum Disimpan
+                                    {{ __('scanner.classroom.unsaved_badge') }}
                                 </x-filament::badge>
                             @endif
                         </div>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            {{ $activeThemeDef['subtitle'] }} &bull; Tema untuk halaman presensi mata pelajaran <code>/scan/{kode}</code>
+                            {{ $activeThemeDef['subtitle'] }} &bull; {{ __('scanner.classroom.subtitle_path_note') }} <code class="font-mono">/scan/{code}</code>
                         </p>
                     </div>
                 </div>
@@ -45,21 +44,21 @@
                             wire:click="selectTheme('playful')"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition {{ $selectedTheme === 'playful' ? 'bg-white dark:bg-gray-800 text-primary-600 dark:text-primary-400 shadow-xs font-bold' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                         >
-                            <span>🐱 Playful</span>
+                            <span>{{ __('scanner.gate.short_labels.playful') }}</span>
                         </button>
                         <button
                             type="button"
                             wire:click="selectTheme('modern_dark')"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition {{ $selectedTheme === 'modern_dark' ? 'bg-white dark:bg-gray-800 text-primary-600 dark:text-primary-400 shadow-xs font-bold' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                         >
-                            <span>⚡ Modern Dark</span>
+                            <span>{{ __('scanner.gate.short_labels.modern_dark') }}</span>
                         </button>
                         <button
                             type="button"
                             wire:click="selectTheme('retro')"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition {{ $selectedTheme === 'retro' ? 'bg-white dark:bg-gray-800 text-primary-600 dark:text-primary-400 shadow-xs font-bold' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                         >
-                            <span>📻 Retro Vintage</span>
+                            <span>{{ __('scanner.gate.short_labels.retro') }}</span>
                         </button>
                     </div>
 
@@ -70,8 +69,8 @@
                         size="md"
                         icon="heroicon-m-check"
                     >
-                        <span wire:loading.remove wire:target="save">Terapkan Tema Kelas</span>
-                        <span wire:loading wire:target="save">Menyimpan...</span>
+                        <span wire:loading.remove wire:target="save">{{ __('scanner.classroom.apply_button') }}</span>
+                        <span wire:loading wire:target="save">{{ __('scanner.classroom.applying_button') }}</span>
                     </x-filament::button>
                 </div>
             </div>
@@ -80,15 +79,13 @@
         {{-- Theme Comparison & Selection Cards --}}
         <div class="space-y-4">
             <h3 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Pilih Tampilan untuk Presensi Kelas / Mata Pelajaran
+                {{ __('scanner.classroom.choose_heading') }}
             </h3>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 @foreach($themeDefs as $themeKey => $tDef)
                     @php
-                        $tScreenshots = $this->getThemeScreenshots($themeKey);
                         $isSelected = $selectedTheme === $themeKey;
-                        $firstImage = $tScreenshots[0]['url'] ?? null;
                     @endphp
                     <div
                         wire:click="selectTheme('{{ $themeKey }}')"
@@ -97,8 +94,8 @@
                         <div class="space-y-3">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl bg-gray-100 dark:bg-white/10 flex items-center justify-center text-xl">
-                                        {{ $tDef['icon'] }}
+                                    <div class="w-10 h-10 rounded-xl bg-gray-100 dark:bg-white/10 flex items-center justify-center">
+                                        <x-filament::icon :icon="$tDef['icon']" class="w-5 h-5 text-gray-700 dark:text-gray-200" />
                                     </div>
                                     <div>
                                         <h4 class="text-sm font-bold text-gray-950 dark:text-white">
@@ -130,26 +127,17 @@
                         </div>
 
                         <div class="pt-3 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
-                            <span class="text-xs font-mono text-gray-400">Tema Presensi Kelas</span>
+                            <span class="text-xs text-gray-400">{{ __('scanner.classroom.card_footer') }}</span>
                             <button
                                 type="button"
                                 wire:click.stop="selectTheme('{{ $themeKey }}')"
                                 class="text-xs font-bold px-3 py-1.5 rounded-lg transition {{ $isSelected ? 'bg-primary-600 text-white' : 'bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/15 text-gray-800 dark:text-gray-200' }}"
                             >
-                                {{ $isSelected ? '✓ Tema Terpilih' : 'Pilih Tema Ini' }}
+                                {{ $isSelected ? __('scanner.classroom.selected_check') : __('scanner.classroom.select_this') }}
                             </button>
                         </div>
                     </div>
                 @endforeach
-            </div>
-        </div>
-
-        {{-- Helper Box --}}
-        <div class="rounded-xl p-4 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-white/10 flex items-start gap-3 text-xs text-gray-600 dark:text-gray-400">
-            <x-filament::icon icon="heroicon-o-information-circle" class="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
-            <div>
-                <span class="font-bold text-gray-900 dark:text-white">Pemisahan Tema Kiosk vs Scanner Kelas:</span>
-                Pengaturan di halaman ini khusus mengatur tema antarmuka pada pemindaian presensi mata pelajaran / sesi kelas (<code class="font-mono bg-gray-200/70 dark:bg-white/10 px-1 py-0.5 rounded">/scan/{kode}</code>), terpisah dari terminal presensi gerbang sekolah (<code class="font-mono bg-gray-200/70 dark:bg-white/10 px-1 py-0.5 rounded">/scan</code>).
             </div>
         </div>
     </div>

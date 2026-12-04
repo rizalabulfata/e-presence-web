@@ -52,19 +52,13 @@ class AnomalyResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Waktu Kejadian')
+                    ->label(__('anomaly.columns.created_at'))
                     ->dateTime('d M Y H:i:s')
                     ->sortable(),
                 TextColumn::make('type')
-                    ->label('Jenis Anomali')
+                    ->label(__('anomaly.columns.type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'clock_drift' => 'Clock Drift',
-                        'impossible_travel' => 'Impossible Travel',
-                        'unknown_credential' => 'Kartu Tak Dikenal',
-                        'rapid_duplicate' => 'Duplikasi Cepat',
-                        default => ucfirst(str_replace('_', ' ', $state)),
-                    })
+                    ->formatStateUsing(fn (string $state): string => __('anomaly.types.'.$state) !== 'anomaly.types.'.$state ? __('anomaly.types.'.$state) : ucfirst(str_replace('_', ' ', $state)))
                     ->color(fn (string $state): string => match ($state) {
                         'impossible_travel' => 'danger',
                         'clock_drift' => 'warning',
@@ -72,8 +66,9 @@ class AnomalyResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('severity')
-                    ->label('Tingkat Keparahan')
+                    ->label(__('anomaly.columns.severity'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('anomaly.severity.'.$state) !== 'anomaly.severity.'.$state ? __('anomaly.severity.'.$state) : ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'critical' => 'danger',
                         'high' => 'warning',
@@ -81,15 +76,16 @@ class AnomalyResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('device.name')
-                    ->label('Perangkat / Gerbang')
+                    ->label(__('anomaly.columns.device'))
                     ->placeholder('-'),
                 TextColumn::make('person.name')
-                    ->label('Siswa / Personil')
-                    ->placeholder('Tidak Teridentifikasi')
+                    ->label(__('anomaly.columns.person'))
+                    ->placeholder(__('anomaly.columns.unidentified'))
                     ->searchable(),
                 TextColumn::make('status')
-                    ->label('Status Review')
+                    ->label(__('anomaly.columns.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('anomaly.status.'.$state) !== 'anomaly.status.'.$state ? __('anomaly.status.'.$state) : ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'resolved' => 'success',
                         'investigating' => 'warning',
@@ -100,29 +96,19 @@ class AnomalyResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'pending' => 'Pending',
-                        'investigating' => 'Investigating',
-                        'resolved' => 'Resolved',
-                        'dismissed' => 'Dismissed',
-                    ]),
+                    ->options(fn (): array => __('anomaly.status')),
                 SelectFilter::make('severity')
-                    ->options([
-                        'critical' => 'Critical',
-                        'high' => 'High',
-                        'medium' => 'Medium',
-                        'low' => 'Low',
-                    ]),
+                    ->options(fn (): array => __('anomaly.severity')),
             ])
             ->recordActions([
                 Action::make('resolve')
-                    ->label('Selesaikan')
+                    ->label(__('anomaly.actions.resolve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(fn (Anomaly $record): bool => $record->status === 'pending' || $record->status === 'investigating')
                     ->schema([
                         Textarea::make('resolution_notes')
-                            ->label('Catatan Penyelesaian')
+                            ->label(__('anomaly.actions.resolution_notes'))
                             ->required(),
                     ])
                     ->action(function (Anomaly $record, array $data): void {
@@ -134,7 +120,7 @@ class AnomalyResource extends Resource
                         ]);
                     }),
                 Action::make('dismiss')
-                    ->label('Abaikan')
+                    ->label(__('anomaly.actions.dismiss'))
                     ->icon('heroicon-o-x-mark')
                     ->color('gray')
                     ->visible(fn (Anomaly $record): bool => $record->status === 'pending')

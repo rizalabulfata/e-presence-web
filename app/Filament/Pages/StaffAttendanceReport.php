@@ -25,13 +25,19 @@ class StaffAttendanceReport extends Page
         return __('admin.navigation_groups.attendance');
     }
 
-    protected static ?string $navigationLabel = 'Presensi Guru & Staf';
+    public static function getNavigationLabel(): string
+    {
+        return __('attendance.reports.staff_nav');
+    }
 
-    protected static ?string $title = 'Laporan Presensi Guru & Staf';
+    public function getTitle(): string
+    {
+        return __('attendance.reports.staff_title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Pantau rekapitulasi kehadiran tenaga pendidik (guru) dan tenaga kependidikan (staf tata usaha/karyawan), daftar izin/sakit, dan log presensi harian.';
+        return __('attendance.reports.staff_subheading');
     }
 
     protected string $view = 'filament.pages.staff-attendance-report';

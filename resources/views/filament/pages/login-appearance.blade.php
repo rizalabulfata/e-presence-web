@@ -9,7 +9,7 @@
                         {{ __('login_appearance.sections.theme_selection') }}
                     </h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                        Pilih gaya visual untuk halaman index landing dan masuk aplikasi.
+                        {{ __('login_appearance.sections.theme_selection_subtitle') }}
                     </p>
                 </div>
 
@@ -442,7 +442,7 @@
 
                 @if ($lastUpdated = $this->getLastUpdatedInfo())
                     <span class="text-xs text-gray-400 dark:text-gray-500">
-                        Terakhir diubah: {{ $lastUpdated }}
+                        {{ __('login_appearance.preview.last_updated', ['time' => $lastUpdated]) }}
                     </span>
                 @endif
             </div>
@@ -453,10 +453,7 @@
             <div class="fi-section rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                 <div class="flex items-center justify-between mb-3 pb-3 border-b border-gray-100 dark:border-gray-800">
                     <div class="flex items-center gap-2">
-                        <span class="relative flex h-2.5 w-2.5">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                        </span>
+                        <span class="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                         <span class="text-sm font-semibold text-gray-900 dark:text-white">
                             {{ __('login_appearance.sections.preview') }}
                         </span>
@@ -472,7 +469,7 @@
                                     'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => ($previewTarget ?? 'index') !== 'index',
                                 ])
                             >
-                                Halaman Index
+                                {{ __('login_appearance.preview.target_index') }}
                             </button>
                             <button
                                 type="button"
@@ -483,7 +480,7 @@
                                     'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => ($previewTarget ?? 'index') !== 'login',
                                 ])
                             >
-                                Halaman Login
+                                {{ __('login_appearance.preview.target_login') }}
                             </button>
                         </div>
                     </div>
@@ -529,10 +526,10 @@
                         >
                             @if ($previewThemeMode === 'dark')
                                 <x-filament::icon icon="heroicon-o-moon" class="h-4 w-4 text-amber-400" />
-                                <span>Dark</span>
+                                <span>{{ __('login_appearance.preview.mode_dark_short') }}</span>
                             @else
                                 <x-filament::icon icon="heroicon-o-sun" class="h-4 w-4 text-amber-500" />
-                                <span>Light</span>
+                                <span>{{ __('login_appearance.preview.mode_light_short') }}</span>
                             @endif
                         </button>
 

@@ -14,7 +14,7 @@ class ManageBiometricConsents extends ManageRecords
     {
         return [
             CreateAction::make()
-                ->label('Catat Persetujuan Manual'),
+                ->label(__('roster.biometrics.add_manual')),
         ];
     }
 }

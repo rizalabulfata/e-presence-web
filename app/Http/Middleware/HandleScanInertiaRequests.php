@@ -37,6 +37,8 @@ class HandleScanInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appName' => config('app.name', 'SchoolAbsen Scanner'),
+            'locale' => fn (): string => app()->getLocale(),
+            'supportedLocales' => SetLocale::SUPPORTED_LOCALES,
             'reverb' => [
                 'key' => config('reverb.apps.apps.0.key', env('REVERB_APP_KEY')),
                 'host' => config('reverb.apps.apps.0.options.host', env('REVERB_HOST', 'localhost')),

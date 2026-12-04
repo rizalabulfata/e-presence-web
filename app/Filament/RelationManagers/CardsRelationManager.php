@@ -22,12 +22,16 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class CardsRelationManager extends RelationManager
 {
     protected static string $relationship = 'cards';
 
-    protected static ?string $title = 'Kartu Akses (RFID)';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('card.relation.title');
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -43,16 +47,16 @@ class CardsRelationManager extends RelationManager
             ->recordTitleAttribute('card_number')
             ->columns([
                 TextColumn::make('card_number')
-                    ->label('Nomor Kartu')
+                    ->label(__('card.relation.col_card_number'))
                     ->state(fn (Identifier $record): string => ! empty($record->card_number)
                         ? $record->card_number
-                        : (! empty($record->raw_preview) ? "UID: {$record->raw_preview}" : 'Tanpa Nomor')
+                        : (! empty($record->raw_preview) ? "UID: {$record->raw_preview}" : __('card.relation.no_number_placeholder'))
                     )
                     ->description(fn (Identifier $record): ?string => (! empty($record->card_number) && ! empty($record->raw_preview))
                         ? "UID: {$record->raw_preview}"
                         : null
                     )
-                    ->placeholder('Tanpa Nomor')
+                    ->placeholder(__('card.relation.no_number_placeholder'))
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->where(function (Builder $q) use ($search) {
                             $q->where('card_number', 'like', "%{$search}%")
@@ -64,7 +68,7 @@ class CardsRelationManager extends RelationManager
                     }),
 
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('card.relation.col_status'))
                     ->badge()
                     ->formatStateUsing(function (string $state): string {
                         return IdentifierStatus::tryFrom($state)?->label() ?? $state;
@@ -74,44 +78,44 @@ class CardsRelationManager extends RelationManager
                     }),
 
                 TextColumn::make('assigned_at')
-                    ->label('Diterbitkan')
+                    ->label(__('card.relation.col_issued'))
                     ->dateTime('d M Y H:i')
                     ->sortable(),
 
                 TextColumn::make('registration_channel')
-                    ->label('Jalur')
+                    ->label(__('card.relation.col_channel'))
                     ->badge()
                     ->color('info')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('status_reason')
-                    ->label('Catatan Status')
+                    ->label(__('card.relation.col_reason'))
                     ->limit(40)
                     ->placeholder('-'),
 
                 TextColumn::make('status_changed_at')
-                    ->label('Waktu Perubahan')
+                    ->label(__('card.relation.col_changed_at'))
                     ->dateTime('d M Y H:i')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('assigned_at', 'desc')
             ->headerActions([
                 Action::make('assign')
-                    ->label('Tugaskan Kartu')
+                    ->label(__('card.relation.assign_label'))
                     ->icon(Heroicon::OutlinedCreditCard)
                     ->color('primary')
                     ->visible(fn () => auth()->user()?->can('identifier.assign') ?? false)
                     ->schema([
                         TextInput::make('card_number')
-                            ->label('Nomor Fisik Kartu (Opsional)')
-                            ->placeholder('cth. CRD-00123')
+                            ->label(__('card.relation.field_card_number_opt'))
+                            ->placeholder(__('card.relation.field_card_number_placeholder'))
                             ->maxLength(100),
 
                         TextInput::make('raw_uid')
-                            ->label('Pindai Kartu RFID (Scan Input)')
+                            ->label(__('card.relation.field_scan_label'))
                             ->required()
                             ->autofocus()
-                            ->helperText('Tempelkan kartu pada scanner reader USB atau ketik UID kartu.'),
+                            ->helperText(__('card.relation.field_scan_help')),
                     ])
                     ->action(function (array $data, CardService $cardService) use ($person): void {
                         try {
@@ -124,23 +128,23 @@ class CardsRelationManager extends RelationManager
                             );
 
                             Notification::make()
-                                ->title('Kartu Berhasil Ditugaskan')
+                                ->title(__('card.relation.notif_assigned_title'))
                                 ->success()
                                 ->send();
                         } catch (DuplicateCardException $e) {
                             $canLookupOwner = auth()->user()?->can('identifier.lookup_owner') ?? false;
                             $message = $canLookupOwner
                                 ? $e->getMessage()
-                                : 'Kartu fisik ini sudah aktif atau terdaftar untuk pengguna lain.';
+                                : __('card.rapid.err_duplicate_fallback');
 
                             Notification::make()
-                                ->title('Gagal Menugaskan Kartu')
+                                ->title(__('card.relation.notif_assigned_failed'))
                                 ->body($message)
                                 ->danger()
                                 ->send();
                         } catch (ActiveCardLimitExceededException|InvalidCardStateException $e) {
                             Notification::make()
-                                ->title('Gagal Menugaskan Kartu')
+                                ->title(__('card.relation.notif_assigned_failed'))
                                 ->body($e->getMessage())
                                 ->danger()
                                 ->send();
@@ -149,7 +153,7 @@ class CardsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('replace')
-                    ->label('Ganti Kartu')
+                    ->label(__('card.relation.replace_label'))
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->color('warning')
                     ->visible(function (Identifier $record): bool {
@@ -163,27 +167,27 @@ class CardsRelationManager extends RelationManager
                     })
                     ->schema([
                         TextInput::make('reason')
-                            ->label('Alasan Penggantian')
+                            ->label(__('card.relation.field_replace_reason'))
                             ->required()
-                            ->placeholder('cth. Kartu hilang, kartu patah/rusak fisik')
+                            ->placeholder(__('card.relation.field_replace_reason_placeholder'))
                             ->maxLength(255),
 
                         TextInput::make('raw_uid')
-                            ->label('Pindai Kartu Baru')
+                            ->label(__('card.relation.field_scan_new'))
                             ->required()
                             ->autofocus()
-                            ->helperText('Tempelkan kartu pengganti pada reader.'),
+                            ->helperText(__('card.relation.field_scan_new_help')),
 
                         TextInput::make('card_number')
-                            ->label('Nomor Fisik Kartu Baru (Opsional)')
-                            ->placeholder('cth. CRD-00124')
+                            ->label(__('card.relation.field_new_card_number_opt'))
+                            ->placeholder(__('card.relation.field_new_card_number_placeholder'))
                             ->maxLength(100),
 
                         Select::make('new_old_status')
-                            ->label('Status Kartu Lama')
+                            ->label(__('card.relation.field_old_status'))
                             ->options([
-                                IdentifierStatus::Replaced->value => 'Diganti (Tidak Aktif)',
-                                IdentifierStatus::Blocked->value => 'Diblokir Permanen (Hilang/Dicuri)',
+                                IdentifierStatus::Replaced->value => __('card.relation.old_status_replaced'),
+                                IdentifierStatus::Blocked->value => __('card.relation.old_status_blocked'),
                             ])
                             ->default(IdentifierStatus::Replaced->value)
                             ->required(),
@@ -203,23 +207,23 @@ class CardsRelationManager extends RelationManager
                             );
 
                             Notification::make()
-                                ->title('Kartu Berhasil Diganti')
+                                ->title(__('card.relation.notif_replaced_title'))
                                 ->success()
                                 ->send();
                         } catch (DuplicateCardException $e) {
                             $canLookupOwner = auth()->user()?->can('identifier.lookup_owner') ?? false;
                             $message = $canLookupOwner
                                 ? $e->getMessage()
-                                : 'Kartu fisik pengganti sudah aktif atau terdaftar untuk pengguna lain.';
+                                : __('card.relation.err_duplicate_replace');
 
                             Notification::make()
-                                ->title('Gagal Mengganti Kartu')
+                                ->title(__('card.relation.notif_replaced_failed'))
                                 ->body($message)
                                 ->danger()
                                 ->send();
                         } catch (\Exception $e) {
                             Notification::make()
-                                ->title('Gagal Mengganti Kartu')
+                                ->title(__('card.relation.notif_replaced_failed'))
                                 ->body($e->getMessage())
                                 ->danger()
                                 ->send();
@@ -227,35 +231,35 @@ class CardsRelationManager extends RelationManager
                     }),
 
                 Action::make('suspend')
-                    ->label('Tangguhkan')
+                    ->label(__('card.relation.suspend_label'))
                     ->icon(Heroicon::OutlinedPauseCircle)
                     ->color('warning')
                     ->visible(fn (Identifier $record) => $record->isActive() && (auth()->user()?->can('identifier.block') ?? false))
                     ->schema([
                         TextInput::make('reason')
-                            ->label('Alasan Penangguhan')
+                            ->label(__('card.relation.field_suspend_reason'))
                             ->required()
-                            ->placeholder('cth. Laporan kartu tertinggal / hilang sementara')
+                            ->placeholder(__('card.relation.field_suspend_reason_placeholder'))
                             ->maxLength(255),
                     ])
                     ->action(function (Identifier $record, array $data, CardService $cardService): void {
                         $cardService->suspend($record, $data['reason'], CardChannel::Admin, auth()->user());
-                        Notification::make()->title('Kartu Ditangguhkan')->warning()->send();
+                        Notification::make()->title(__('card.relation.notif_suspended_title'))->warning()->send();
                     }),
 
                 Action::make('reinstate')
-                    ->label('Aktifkan Kembali')
+                    ->label(__('card.relation.reinstate_label'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->visible(fn (Identifier $record) => $record->isSuspended() && (auth()->user()?->can('identifier.reinstate') ?? false))
                     ->requiresConfirmation()
                     ->action(function (Identifier $record, CardService $cardService): void {
                         $cardService->reinstate($record, CardChannel::Admin, auth()->user());
-                        Notification::make()->title('Kartu Diaktifkan Kembali')->success()->send();
+                        Notification::make()->title(__('card.relation.notif_reinstated_title'))->success()->send();
                     }),
 
                 Action::make('block')
-                    ->label('Blokir Permanen')
+                    ->label(__('card.relation.block_label'))
                     ->icon(Heroicon::OutlinedShieldExclamation)
                     ->color('danger')
                     ->visible(function (Identifier $record): bool {
@@ -265,31 +269,31 @@ class CardsRelationManager extends RelationManager
                     })
                     ->schema([
                         TextInput::make('reason')
-                            ->label('Alasan Pemblokiran')
+                            ->label(__('card.relation.field_block_reason'))
                             ->required()
-                            ->placeholder('cth. Kartu hilang permanen / dicuri')
+                            ->placeholder(__('card.relation.field_block_reason_placeholder'))
                             ->maxLength(255),
                     ])
                     ->action(function (Identifier $record, array $data, CardService $cardService): void {
                         $cardService->block($record, $data['reason'], CardChannel::Admin, auth()->user());
-                        Notification::make()->title('Kartu Berhasil Diblokir Permanen')->danger()->send();
+                        Notification::make()->title(__('card.relation.notif_blocked_title'))->danger()->send();
                     }),
 
                 Action::make('retire')
-                    ->label('Pensiunkan')
+                    ->label(__('card.relation.retire_label'))
                     ->icon(Heroicon::OutlinedArchiveBoxXMark)
                     ->color('gray')
                     ->visible(fn (Identifier $record) => ! $record->isRetired() && (auth()->user()?->can('identifier.retire') ?? false))
                     ->schema([
                         TextInput::make('reason')
-                            ->label('Alasan Pensiun')
+                            ->label(__('card.relation.field_retire_reason'))
                             ->required()
-                            ->placeholder('cth. Siswa lulus / staf mutasi')
+                            ->placeholder(__('card.relation.field_retire_reason_placeholder'))
                             ->maxLength(255),
                     ])
                     ->action(function (Identifier $record, array $data, CardService $cardService): void {
                         $cardService->retire($record, $data['reason'], CardChannel::Admin, auth()->user());
-                        Notification::make()->title('Kartu Berhasil Dipensiunkan')->info()->send();
+                        Notification::make()->title(__('card.relation.notif_retired_title'))->info()->send();
                     }),
             ]);
     }

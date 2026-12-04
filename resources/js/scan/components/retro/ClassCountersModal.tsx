@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../db';
+import { useScanI18n } from '../../ScanLocaleContext';
 import type { ClassAttendanceCount } from '../../types';
 import { ModalShell, Icon, ICON } from './retro';
 
@@ -9,6 +10,7 @@ interface ClassCountersModalProps {
 }
 
 export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps) {
+    const { content } = useScanI18n();
     const [classCounts, setClassCounts] = useState<ClassAttendanceCount[]>([]);
     const [totalPresent, setTotalPresent] = useState(0);
     const [totalAllStudents, setTotalAllStudents] = useState(0);
@@ -27,7 +29,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
             const groups: { [key: string]: { total: number; arrived: number; late: number; id: number | null } } = {};
 
             for (const p of allPersons) {
-                const className = p.class_group_name || 'Tanpa Kelas';
+                const className = p.class_group_name || content.countersModal.noClass;
                 if (!groups[className]) {
                     groups[className] = { total: 0, arrived: 0, late: 0, id: p.class_group_id };
                 }
@@ -63,7 +65,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
         return () => {
             cancelled = true;
         };
-    }, [isOpen]);
+    }, [isOpen, content.countersModal.noClass]);
 
     if (!isOpen) return null;
 
@@ -71,8 +73,8 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
 
     return (
         <ModalShell
-            title="Rekap Kehadiran Per Kelas"
-            subtitle="Hitungan agregat langsung di perangkat scanner"
+            title={content.countersModal.title}
+            subtitle={content.countersModal.subtitle}
             icon={<Icon d={ICON.chart} />}
             accent="#7FB3CC"
             onClose={onClose}
@@ -90,9 +92,9 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
             >
                 <div className="flex items-end justify-between gap-3">
                     <div>
-                        <p className="rt-caps text-[10px] opacity-90">Total Kehadiran Seluruh Siswa</p>
+                        <p className="rt-caps text-[10px] opacity-90">{content.countersModal.totalLabel}</p>
                         <p className="rt-mono text-xs font-bold mt-0.5">
-                            {totalPresent} / {totalAllStudents} Siswa
+                            {content.countersModal.studentsCount(totalPresent, totalAllStudents, overallPercent)}
                         </p>
                     </div>
                     <span className="rt-display text-4xl leading-none" style={{ textShadow: '2px 2px 0 rgba(0,0,0,.3)' }}>
@@ -118,7 +120,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
                                     <span className="text-sm font-bold truncate">{cls.className}</span>
                                     {isComplete && (
                                         <span className="rt-chip -rotate-3 shrink-0" style={{ color: '#2F7A3E' }}>
-                                            Lengkap
+                                            {content.countersModal.completeBadge}
                                         </span>
                                     )}
                                 </div>
@@ -141,7 +143,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
 
                             {cls.lateCount > 0 && (
                                 <span className="rt-chip" style={{ color: '#B86E0B' }}>
-                                    Termasuk {cls.lateCount} siswa hadir terlambat
+                                    {content.countersModal.lateIncluded(cls.lateCount)}
                                 </span>
                             )}
                         </li>
@@ -150,7 +152,7 @@ export function ClassCountersModal({ isOpen, onClose }: ClassCountersModalProps)
 
                 {classCounts.length === 0 && (
                     <li className="text-center py-8 text-sm italic rt-muted">
-                        Belum ada data siswa terdaftar di snapshot lokal.
+                        {content.countersModal.empty}
                     </li>
                 )}
             </ul>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, memo } from 'react';
 import { sound } from '../../audio';
+import { useScanI18n } from '../../ScanLocaleContext';
 import { Icon } from './cartoon';
 
 interface StatusBarProps {
@@ -13,7 +14,7 @@ interface StatusBarProps {
 }
 
 // The 1-second tick lives in its own component so the rest of the bar never re-renders with it.
-const Clock = memo(function Clock({ timezone = 'Asia/Jakarta' }: { timezone?: string }) {
+const Clock = memo(function Clock({ timezone = 'Asia/Jakarta', locale = 'id' }: { timezone?: string; locale?: 'id' | 'en' }) {
     const [now, setNow] = useState(() => new Date());
 
     useEffect(() => {
@@ -21,14 +22,15 @@ const Clock = memo(function Clock({ timezone = 'Asia/Jakarta' }: { timezone?: st
         return () => clearInterval(interval);
     }, []);
 
-    const timeFmt = new Intl.DateTimeFormat('id-ID', {
+    const intlLocale = locale === 'en' ? 'en-US' : 'id-ID';
+    const timeFmt = new Intl.DateTimeFormat(intlLocale, {
         timeZone: timezone,
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
         hour12: false,
     });
-    const dateFmt = new Intl.DateTimeFormat('id-ID', {
+    const dateFmt = new Intl.DateTimeFormat(intlLocale, {
         timeZone: timezone,
         weekday: 'long',
         day: 'numeric',
@@ -72,6 +74,7 @@ export function StatusBar({
     isSyncing = false,
 }: StatusBarProps) {
     const [isMuted, setIsMuted] = useState(sound.isSoundMuted());
+    const { locale, content, switchLocale } = useScanI18n();
 
     const toggleMute = () => {
         const next = !isMuted;
@@ -92,21 +95,44 @@ export function StatusBar({
                 <div className="min-w-0">
                     <h1 className="text-lg md:text-xl font-black tracking-tight leading-tight truncate">{schoolName}</h1>
                     <p className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
-                        Terminal Kiosk Presensi
+                        {content.brand.kioskSubtitle}
                     </p>
                 </div>
             </div>
 
-            <Clock timezone={timezone} />
+            <Clock timezone={timezone} locale={locale} />
 
             {/* Actions & Connection Status */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+                <div
+                    role="group"
+                    aria-label={content.statusBar.languageAria}
+                    className="sc-sticker flex items-center p-1 gap-1"
+                    style={{ boxShadow: '2px 2px 0 var(--ink)' }}
+                >
+                    {(['id', 'en'] as const).map((loc) => (
+                        <button
+                            key={loc}
+                            type="button"
+                            onClick={() => switchLocale(loc)}
+                            aria-pressed={locale === loc}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase transition-colors cursor-pointer"
+                            style={{
+                                background: locale === loc ? 'var(--ink)' : 'transparent',
+                                color: locale === loc ? 'var(--sun)' : 'var(--ink)',
+                            }}
+                        >
+                            {loc.toUpperCase()}
+                        </button>
+                    ))}
+                </div>
+
                 <button
                     type="button"
                     onClick={toggleMute}
                     aria-pressed={isMuted}
-                    aria-label={isMuted ? 'Aktifkan Suara' : 'Bisukan Suara'}
-                    title={isMuted ? 'Aktifkan Suara' : 'Bisukan Suara'}
+                    aria-label={isMuted ? content.statusBar.unmuteTitle : content.statusBar.muteTitle}
+                    title={isMuted ? content.statusBar.unmuteTitle : content.statusBar.muteTitle}
                     className="sc-btn w-11 h-11 flex items-center justify-center"
                     style={{ background: isMuted ? 'var(--pink)' : '#fff' }}
                 >
@@ -122,7 +148,7 @@ export function StatusBar({
                         className={`w-2.5 h-2.5 rounded-full ${isOnline ? 'animate-pulse' : ''}`}
                         style={{ background: 'var(--ink)' }}
                     />
-                    <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+                    <span>{isOnline ? content.statusBar.online : content.statusBar.offline}</span>
                 </div>
 
                 <button
@@ -133,14 +159,14 @@ export function StatusBar({
                     style={{ background: pendingCount > 0 ? 'var(--sun)' : '#fff' }}
                 >
                     <Icon d={ICON_SYNC} className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-                    <span>{pendingCount > 0 ? `${pendingCount} Antre` : 'Sinkron'}</span>
+                    <span>{pendingCount > 0 ? content.statusBar.queued(pendingCount) : content.statusBar.sync}</span>
                 </button>
 
                 <button
                     type="button"
                     onClick={onOpenPairing}
-                    aria-label="Pengaturan Perangkat"
-                    title="Pengaturan Perangkat"
+                    aria-label={content.statusBar.settingsAria}
+                    title={content.statusBar.settingsAria}
                     className="sc-btn w-11 h-11 flex items-center justify-center bg-white"
                 >
                     <Icon d={ICON_GEAR} />

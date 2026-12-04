@@ -16,6 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CardsReport extends Page
@@ -29,13 +30,19 @@ class CardsReport extends Page
         return __('admin.navigation_groups.roster');
     }
 
-    protected static ?string $navigationLabel = 'Laporan Kartu RFID';
+    public static function getNavigationLabel(): string
+    {
+        return __('card.report.nav');
+    }
 
-    protected static ?string $title = 'Laporan & Audit Kartu RFID';
+    public function getTitle(): string
+    {
+        return __('card.report.title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Pantau status kartu seluruh warga sekolah, histori penerbitan, riwayat penggantian, dan deteksi anomali gerbang.';
+        return __('card.report.subheading');
     }
 
     protected string $view = 'filament.pages.cards-report';
@@ -200,10 +207,10 @@ class CardsReport extends Page
                     ->get();
 
                 foreach ($persons as $p) {
-                    $typeLabel = \Illuminate\Support\Facades\Lang::has('roster.type.'.$p->type, $loc)
+                    $typeLabel = Lang::has('roster.type.'.$p->type, $loc)
                         ? __('roster.type.'.$p->type, [], $loc)
                         : $p->type;
-                    $statusLabel = \Illuminate\Support\Facades\Lang::has('roster.status.'.$p->status, $loc)
+                    $statusLabel = Lang::has('roster.status.'.$p->status, $loc)
                         ? __('roster.status.'.$p->status, [], $loc)
                         : $p->status;
 
@@ -238,14 +245,14 @@ class CardsReport extends Page
 
                 foreach ($cards as $c) {
                     $typeLabel = $c->person
-                        ? (\Illuminate\Support\Facades\Lang::has('roster.type.'.$c->person->type, $loc)
+                        ? (Lang::has('roster.type.'.$c->person->type, $loc)
                             ? __('roster.type.'.$c->person->type, [], $loc)
                             : $c->person->type)
                         : '-';
-                    $statusLabel = \Illuminate\Support\Facades\Lang::has('card.status.'.$c->status, $loc)
+                    $statusLabel = Lang::has('card.status.'.$c->status, $loc)
                         ? __('card.status.'.$c->status, [], $loc)
                         : $c->status;
-                    $channelLabel = \Illuminate\Support\Facades\Lang::has('card.channel.'.$c->registration_channel, $loc)
+                    $channelLabel = Lang::has('card.channel.'.$c->registration_channel, $loc)
                         ? __('card.channel.'.$c->registration_channel, [], $loc)
                         : ($c->registration_channel ?? '-');
                     $dateStr = $c->assigned_at ? $c->assigned_at->locale($loc)->translatedFormat('d M Y H:i') : '-';
@@ -281,7 +288,7 @@ class CardsReport extends Page
 
                 foreach ($persons as $p) {
                     $active = $p->cards->firstWhere('status', IdentifierStatus::Active->value);
-                    $typeLabel = \Illuminate\Support\Facades\Lang::has('roster.type.'.$p->type, $loc)
+                    $typeLabel = Lang::has('roster.type.'.$p->type, $loc)
                         ? __('roster.type.'.$p->type, [], $loc)
                         : $p->type;
 

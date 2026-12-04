@@ -24,12 +24,12 @@ class TeacherForm
     {
         return $schema
             ->components([
-                Section::make('Identitas Guru / Staf')
+                Section::make(__('roster.teachers.section_identity'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('identifier_number')
-                                ->label('NIP / NUPTK / ID Pegawai')
-                                ->placeholder('misal: NIP-198501012010011001')
+                                ->label(__('roster.teachers.id_label'))
+                                ->placeholder(__('roster.teachers.id_placeholder'))
                                 ->required()
                                 ->maxLength(50)
                                 ->unique(
@@ -39,50 +39,47 @@ class TeacherForm
                                     modifyRuleUsing: fn (Unique $rule) => $rule->where('school_id', app(CurrentSchool::class)->get())->whereNull('deleted_at')
                                 )
                                 ->validationMessages([
-                                    'unique' => 'NIP / ID Pegawai ini sudah terdaftar untuk guru/staf lain di sekolah Anda.',
+                                    'unique' => __('roster.teachers.unique_id'),
                                 ]),
 
                             TextInput::make('name')
-                                ->label('Nama Lengkap & Gelar')
-                                ->placeholder('misal: Drs. Bambang Suryono, M.Pd')
+                                ->label(__('roster.teachers.name'))
+                                ->placeholder(__('roster.teachers.name_placeholder'))
                                 ->required()
                                 ->maxLength(255),
 
                             TextInput::make('nickname')
-                                ->label('Nama Panggilan / Sapaan')
-                                ->placeholder('cth. Pak Bambang')
+                                ->label(__('roster.teachers.nickname'))
+                                ->placeholder(__('roster.teachers.nickname_placeholder'))
                                 ->maxLength(50)
-                                ->helperText('Nama sapaan singkat untuk notifikasi dan sistem kehadiran.'),
+                                ->helperText(__('roster.teachers.nickname_help')),
 
                             Select::make('type')
-                                ->label('Jenis Kepegawaian')
+                                ->label(__('roster.teachers.type'))
                                 ->options([
-                                    'teacher' => 'Guru / Tenaga Pendidik',
-                                    'staff' => 'Tenaga Kependidikan / Staf Tata Usaha',
+                                    'teacher' => __('roster.teachers.type_teacher'),
+                                    'staff' => __('roster.teachers.type_staff'),
                                 ])
                                 ->default('teacher')
                                 ->required()
                                 ->live(),
 
                             Select::make('gender')
-                                ->label('Jenis Kelamin')
-                                ->options([
-                                    'male' => 'Laki-laki',
-                                    'female' => 'Perempuan',
-                                ])
+                                ->label(__('roster.students.gender'))
+                                ->options(fn (): array => __('roster.gender'))
                                 ->required(),
 
                             Select::make('status')
-                                ->label('Status Kepegawaian')
+                                ->label(__('roster.teachers.status'))
                                 ->options([
-                                    'active' => 'Aktif',
-                                    'inactive' => 'Tidak Aktif / Pensiun',
+                                    'active' => __('roster.teachers.status_active'),
+                                    'inactive' => __('roster.teachers.status_inactive'),
                                 ])
                                 ->default('active')
                                 ->required(),
 
                             FileUpload::make('photo_path')
-                                ->label('Foto Profil')
+                                ->label(__('roster.teachers.photo'))
                                 ->image()
                                 ->directory('teachers/photos')
                                 ->maxSize(2048)
@@ -90,40 +87,40 @@ class TeacherForm
                         ]),
                     ]),
 
-                Section::make('Kontak & Komunikasi')
+                Section::make(__('roster.students.section_contact'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('phone')
-                                ->label('Nomor Telepon / WhatsApp')
+                                ->label(__('roster.students.phone'))
                                 ->tel()
                                 ->maxLength(30),
 
                             TextInput::make('email')
-                                ->label('Alamat Email')
+                                ->label(__('roster.students.email'))
                                 ->email()
                                 ->maxLength(255)
                                 ->required(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true) && empty($get('user_id')))
                                 ->validationMessages([
-                                    'required' => 'Alamat email wajib diisi untuk pembuatan akun pengguna login.',
+                                    'required' => __('roster.teachers.email_required'),
                                 ]),
                         ]),
                     ]),
 
-                Section::make('Akun Pengguna & Akses Portal')
-                    ->description('Otomatis menghubungkan guru atau staf ini dengan akun pengguna (User) untuk login sistem.')
+                Section::make(__('roster.teachers.section_account'))
+                    ->description(__('roster.teachers.section_account_desc'))
                     ->schema([
                         Toggle::make('create_user_account')
-                            ->label('Hubungkan ke Akun Pengguna (User Account)')
+                            ->label(__('roster.teachers.link_account_toggle'))
                             ->default(true)
-                            ->helperText('Otomatis membuat atau menautkan akun pengguna (User) agar guru/staf dapat login ke aplikasi.')
+                            ->helperText(__('roster.teachers.link_account_help'))
                             ->live(),
 
                         Grid::make(2)
                             ->visible(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true))
                             ->schema([
                                 Select::make('user_id')
-                                    ->label('Tautkan ke Pengguna yang Ada (Opsional)')
-                                    ->placeholder('(Otomatis buat akun baru dari Nama & Email)')
+                                    ->label(__('roster.teachers.link_user_label'))
+                                    ->placeholder(__('roster.teachers.link_user_placeholder'))
                                     ->options(function () {
                                         $schoolId = app(CurrentSchool::class)->get();
                                         $query = User::query();
@@ -138,10 +135,10 @@ class TeacherForm
                                     ->searchable()
                                     ->nullable()
                                     ->live()
-                                    ->helperText('Pilih jika pengguna sudah memiliki akun, atau biarkan kosong untuk membuat akun baru secara otomatis.'),
+                                    ->helperText(__('roster.teachers.link_user_help')),
 
                                 Select::make('user_role')
-                                    ->label('Peran Akses (Role)')
+                                    ->label(__('roster.teachers.role_label'))
                                     ->options(function (): array {
                                         $schoolId = app(CurrentSchool::class)->get();
                                         $actor = auth()->user();
@@ -175,15 +172,15 @@ class TeacherForm
                                     })
                                     ->default(fn (callable $get): string => $get('type') === 'teacher' ? RoleEnum::HomeroomTeacher->value : RoleEnum::Staff->value)
                                     ->required(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true))
-                                    ->helperText('Peran akses yang diberikan pada akun pengguna ini (misal: Wali Kelas, Staf TU, atau Administrator Sekolah).'),
+                                    ->helperText(__('roster.teachers.role_help')),
 
                                 TextInput::make('user_password')
-                                    ->label('Kata Sandi Awal')
+                                    ->label(__('roster.teachers.initial_password_label'))
                                     ->password()
                                     ->revealable()
                                     ->default('password123')
                                     ->visible(fn (callable $get): bool => (bool) ($get('create_user_account') ?? true) && empty($get('user_id')))
-                                    ->helperText('Kata sandi awal untuk login jika membuat akun baru (bawaan: password123).')
+                                    ->helperText(__('roster.teachers.initial_password_help'))
                                     ->minLength(8),
                             ]),
                     ]),

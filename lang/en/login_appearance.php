@@ -22,12 +22,13 @@ return [
         ],
         'modern' => [
             'label' => 'Modern Classy',
-            'description' => 'High-end modern layout with elegant frosted glass card and school branding.',
+            'description' => 'Clean split or centered card layout with translucent backdrop and school branding.',
         ],
     ],
 
     'sections' => [
         'theme_selection' => 'Select Login Design Style',
+        'theme_selection_subtitle' => 'Choose a visual style for the landing and sign-in pages.',
         'general' => 'Identity & General Information',
         'behavior' => 'Form Behavior & Controls',
         'retro_options' => 'Retro Vintage Options',
@@ -111,6 +112,23 @@ return [
     'preview' => [
         'banner' => 'PREVIEW MODE — Credentials and authentication actions are disabled.',
         'loading' => 'Loading theme preview...',
+        'last_updated' => 'Last updated: :time',
+        'target_index' => 'Landing Page',
+        'target_login' => 'Login Page',
+        'mode_dark_short' => 'Dark',
+        'mode_light_short' => 'Light',
+    ],
+
+    'index' => [
+        'default_tagline' => 'School RFID Attendance & Presence Management System',
+        'menu_aria_label' => 'Main Attendance Menu',
+        'login_title' => 'Application Login',
+        'login_desc' => 'Portal for Teachers, Staff & Administrators',
+        'gate_scan_title' => 'Gate Attendance',
+        'gate_scan_desc' => 'Self-Service RFID Scanner Kiosk (Students & Staff)',
+        'class_scan_title' => 'Class Attendance',
+        'class_scan_desc' => 'Record Classroom Lesson & Subject Sessions',
+        'footer_rights' => 'All rights reserved.',
     ],
 
     'caps_lock' => 'Caps Lock is on',

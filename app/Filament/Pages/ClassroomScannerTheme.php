@@ -19,7 +19,7 @@ class ClassroomScannerTheme extends Page
 
     public static function getNavigationLabel(): string
     {
-        return 'Tema Scanner Kelas';
+        return __('scanner.classroom.navigation_label');
     }
 
     public static function getNavigationGroup(): ?string
@@ -29,11 +29,14 @@ class ClassroomScannerTheme extends Page
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $title = 'Tema Scanner Kelas / Mapel';
+    public function getTitle(): string
+    {
+        return __('scanner.classroom.title');
+    }
 
     public function getSubheading(): ?string
     {
-        return 'Pilih tampilan antarmuka (UI theme) untuk terminal presensi kelas dan mata pelajaran (/scan/{kode-mapel}).';
+        return __('scanner.classroom.subheading');
     }
 
     protected string $view = 'filament.pages.classroom-scanner-theme';
@@ -145,28 +148,28 @@ class ClassroomScannerTheme extends Page
     {
         return [
             'playful' => [
-                'title' => 'Playful & Cheerful (Neo-Brutalism)',
-                'subtitle' => 'Desain Kartun Interaktif dengan Maskot Ceria',
-                'badge' => 'Rekomendasi Kelas SD & SMP',
-                'icon' => '🐱',
-                'description' => 'Desain ceria dan ramah siswa dengan bingkai tebal neo-brutalism, warna-warna kontras (cream, sun, mint), ikon maskot kucing interaktif, dan tombol presensi kelas yang responsif.',
-                'tags' => ['Neo-Brutalism', 'Maskot Ceria', 'Audio Chime Interaktif', 'Ramah Murid'],
+                'title' => __('scanner.classroom.themes.playful.label'),
+                'subtitle' => __('scanner.classroom.themes.playful.subtitle'),
+                'badge' => __('scanner.classroom.themes.playful.badge'),
+                'icon' => 'heroicon-o-face-smile',
+                'description' => __('scanner.classroom.themes.playful.description'),
+                'tags' => (array) __('scanner.classroom.themes.playful.features'),
             ],
             'modern_dark' => [
-                'title' => 'Modern Dark Terminal',
-                'subtitle' => 'Minimalist Slate & Neon Glow Focus',
-                'badge' => 'Rekomendasi Kelas SMA & Lab',
-                'icon' => '⚡',
-                'description' => 'Tampilan gelap elegan berlatar Slate-950 dengan aksen glow hijau neon, tipografi monospaced, dan feed kehadiran kelas yang bersih dan futuristik.',
-                'tags' => ['Slate-950 Dark', 'Anti-Silau Proyektor', 'Aksen Neon Glow', 'Futuristik'],
+                'title' => __('scanner.classroom.themes.modern_dark.label'),
+                'subtitle' => __('scanner.classroom.themes.modern_dark.subtitle'),
+                'badge' => __('scanner.classroom.themes.modern_dark.badge'),
+                'icon' => 'heroicon-o-moon',
+                'description' => __('scanner.classroom.themes.modern_dark.description'),
+                'tags' => (array) __('scanner.classroom.themes.modern_dark.features'),
             ],
             'retro' => [
-                'title' => 'Retro Vintage Terminal',
-                'subtitle' => 'Aged Paper, Rubber Stamp & Typewriter',
-                'badge' => 'Nuansa Klasik Hangat',
-                'icon' => '📻',
-                'description' => 'Tampilan retro vintage bernuansa kertas tua (aged paper), tipografi mesin ketik (typewriter monospace), tombol bakelite, dan stempel cap kehadiran kelas.',
-                'tags' => ['Aged Paper Texture', 'Typewriter Font', 'Rubber Stamp Status', 'Bakelite Buttons'],
+                'title' => __('scanner.classroom.themes.retro.label'),
+                'subtitle' => __('scanner.classroom.themes.retro.subtitle'),
+                'badge' => __('scanner.classroom.themes.retro.badge'),
+                'icon' => 'heroicon-o-radio',
+                'description' => __('scanner.classroom.themes.retro.description'),
+                'tags' => (array) __('scanner.classroom.themes.retro.features'),
             ],
         ];
     }
@@ -188,8 +191,8 @@ class ClassroomScannerTheme extends Page
         }
 
         Notification::make()
-            ->title('Tema Scanner Kelas Berhasil Diperbarui')
-            ->body("Tema '{$this->getThemeTitle($this->selectedTheme)}' telah aktif untuk presensi kelas dan mata pelajaran.")
+            ->title(__('scanner.classroom.saved_title'))
+            ->body(__('scanner.classroom.saved_body', ['theme' => $this->getThemeTitle($this->selectedTheme)]))
             ->success()
             ->send();
     }
@@ -197,9 +200,9 @@ class ClassroomScannerTheme extends Page
     public function getThemeTitle(string $theme): string
     {
         return match ($theme) {
-            'modern_dark' => 'Modern Dark (Minimalist Slate)',
-            'retro' => 'Retro Vintage (Aged Paper & Typewriter)',
-            default => 'Playful & Cheerful (Neo-Brutalism)',
+            'modern_dark' => __('scanner.classroom.themes.modern_dark.label'),
+            'retro' => __('scanner.classroom.themes.retro.label'),
+            default => __('scanner.classroom.themes.playful.label'),
         };
     }
 
@@ -210,7 +213,7 @@ class ClassroomScannerTheme extends Page
 
         return [
             Action::make('openClassroomScan')
-                ->label('Buka Presensi Kelas')
+                ->label(__('scanner.classroom.header_action'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('primary')
                 ->url($targetUrl)

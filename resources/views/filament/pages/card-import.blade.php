@@ -6,7 +6,7 @@
             <div class="flex items-center justify-between">
                 <div class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-shield-check" class="w-4 h-4 text-emerald-500" />
-                    <span>Enkripsi otomatis: UID langsung di-hash di server dan file CSV segera dimusnahkan.</span>
+                    <span>{{ __('card.import.security_note') }}</span>
                 </div>
 
                 <x-filament::button
@@ -15,24 +15,24 @@
                     color="primary"
                     size="md"
                 >
-                    Mulai Proses Impor
+                    {{ __('card.import.start_button') }}
                 </x-filament::button>
             </div>
         </form>
 
         @if($isProcessed)
             <x-filament::section
-                heading="Hasil Pemrosesan Berkas CSV"
+                :heading="__('card.import.results_title')"
                 icon="heroicon-o-document-chart-bar"
             >
                 <x-slot name="headerEnd">
                     <div class="flex items-center gap-2">
                         <x-filament::badge color="success" size="md" icon="heroicon-o-check">
-                            {{ $successCount }} Berhasil
+                            {{ __('card.import.success_badge', ['count' => $successCount]) }}
                         </x-filament::badge>
                         @if($errorCount > 0)
                             <x-filament::badge color="danger" size="md" icon="heroicon-o-x-mark">
-                                {{ $errorCount }} Gagal
+                                {{ __('card.import.error_badge', ['count' => $errorCount]) }}
                             </x-filament::badge>
                         @endif
                     </div>
@@ -42,11 +42,11 @@
                     <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Baris</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">NIS / NIP</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">No. Kartu</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Status</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">Keterangan / Hasil</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('card.import.col_row') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('card.import.col_identifier') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('card.import.col_card_number') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('card.import.col_status') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('card.import.col_result') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-white/5">
@@ -58,11 +58,11 @@
                                     <td class="px-4 py-3">
                                         @if($row['status'] === 'success')
                                             <x-filament::badge color="success" size="sm">
-                                                Sukses
+                                                {{ __('card.import.status_success') }}
                                             </x-filament::badge>
                                         @else
                                             <x-filament::badge color="danger" size="sm">
-                                                Gagal
+                                                {{ __('card.import.status_failed') }}
                                             </x-filament::badge>
                                         @endif
                                     </td>

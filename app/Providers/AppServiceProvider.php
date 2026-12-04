@@ -235,7 +235,7 @@ class AppServiceProvider extends ServiceProvider
                     if (! $status['canDelete']) {
                         Notification::make()
                             ->danger()
-                            ->title('Gagal Menghapus Data')
+                            ->title(__('admin.errors.delete_failed_title'))
                             ->body($status['reason'])
                             ->persistent()
                             ->send();
@@ -264,8 +264,8 @@ class AppServiceProvider extends ServiceProvider
                 if ($prevented > 0) {
                     Notification::make()
                         ->danger()
-                        ->title('Gagal Menghapus Data')
-                        ->body($firstReason ?? "Sebanyak {$prevented} data tidak dapat dihapus karena masih memiliki data terkait.")
+                        ->title(__('admin.errors.delete_failed_title'))
+                        ->body($firstReason ?? __('admin.errors.delete_failed_body', ['count' => $prevented]))
                         ->persistent()
                         ->send();
 

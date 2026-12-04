@@ -149,7 +149,9 @@ export function ModernDarkTheme({
                             onClick={() => handleRegisterCard(undefined)}
                             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 text-xs font-semibold transition"
                         >
-                            <span>💳</span>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
                             <span>{content.toolbar.registerCard}</span>
                         </button>
                     </div>
@@ -158,8 +160,8 @@ export function ModernDarkTheme({
                         <button
                             type="button"
                             onClick={() => setIsLocked(true)}
-                            title="Kunci Terminal"
-                            aria-label="Kunci Terminal Operator"
+                            title={content.toolbar.lockTitle}
+                            aria-label={content.toolbar.lockAria}
                             className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

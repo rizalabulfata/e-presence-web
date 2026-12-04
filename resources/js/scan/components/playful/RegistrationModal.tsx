@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getMeta } from '../../db';
 import { syncService } from '../../sync-service';
+import { useScanI18n } from '../../ScanLocaleContext';
 import { ModalShell, Icon, ICON } from './cartoon';
 
 interface RegistrationModalProps {
@@ -40,6 +41,7 @@ export function RegistrationModal({
     onClose,
     onSuccess,
 }: RegistrationModalProps) {
+    const { content } = useScanI18n();
     const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
     // Operator Authentication State
@@ -108,14 +110,14 @@ export function RegistrationModal({
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.message || 'Login operator gagal.');
+                throw new Error(data.message || content.registrationModal.loginFail);
             }
 
             sessionStorage.setItem('kiosk_operator_token', data.token);
             setOperatorToken(data.token);
             setOperatorPassword('');
         } catch (err: any) {
-            setError(err.message || 'Gagal masuk sebagai operator.');
+            setError(err.message || content.registrationModal.loginFail);
         } finally {
             setIsAuthenticating(false);
         }
@@ -139,12 +141,12 @@ export function RegistrationModal({
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.message || 'Gagal mencari calon pemilik kartu.');
+                throw new Error(data.message || content.registrationModal.errSearchFail);
             }
 
             if (seq === searchSeqRef.current) setCandidates(data.candidates || []);
         } catch (err: any) {
-            if (seq === searchSeqRef.current) setError(err.message || 'Terjadi kesalahan saat mencari nama/NIS.');
+            if (seq === searchSeqRef.current) setError(err.message || content.registrationModal.errSearchSystem);
         } finally {
             if (seq === searchSeqRef.current) setIsSearching(false);
         }
@@ -168,12 +170,12 @@ export function RegistrationModal({
     // Handle Card Assignment
     const handleAssign = async () => {
         if (!selectedCandidate) {
-            setError('Pilih siswa atau staf terlebih dahulu.');
+            setError(content.registrationModal.errSelectPerson);
             return;
         }
 
         if (!rawUid.trim()) {
-            setError('UID Kartu RFID wajib diisi atau ditap.');
+            setError(content.registrationModal.errUidRequired);
             return;
         }
 
@@ -201,14 +203,14 @@ export function RegistrationModal({
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.message || 'Gagal menugaskan kartu.');
+                throw new Error(data.message || content.registrationModal.errAssignFail);
             }
 
-            setSuccessMessage(`Berhasil! Kartu terdaftar untuk ${selectedCandidate.name}.`);
+            setSuccessMessage(content.registrationModal.successRegistered(selectedCandidate.name));
 
             // Trigger sync to pull newest identifier snapshot into IndexedDB
             try {
-                await syncService.pullSync();
+                await syncService.syncDeltas();
             } catch (syncErr) {
                 console.warn('Sync after assign notice:', syncErr);
             }
@@ -218,7 +220,7 @@ export function RegistrationModal({
                 onClose();
             }, 1200);
         } catch (err: any) {
-            setError(err.message || 'Gagal mendaftarkan kartu RFID.');
+            setError(err.message || content.registrationModal.errAssignSystem);
         } finally {
             setIsSubmitting(false);
         }
@@ -226,8 +228,8 @@ export function RegistrationModal({
 
     return (
         <ModalShell
-            title="Pendaftaran Kartu RFID Kiosk"
-            subtitle="Mode pendaftaran langsung operator di scanner."
+            title={content.registrationModal.title}
+            subtitle={content.registrationModal.subtitle}
             icon={<Icon d={ICON.card} />}
             accent="var(--mint)"
             onClose={onClose}
@@ -235,18 +237,14 @@ export function RegistrationModal({
             {/* Offline Warning (CRD-22) */}
             {!isOnline && (
                 <div className="sc-alert space-y-2" style={{ background: 'var(--sun)' }}>
-                    <div className="text-sm font-black">Perangkat Sedang Offline</div>
-                    <p className="text-xs font-bold leading-relaxed">
-                        Pendaftaran kartu baru secara instan memerlukan koneksi internet aktif ke server.
-                        Kartu yang baru saja ditap telah disimpan ke antrean offline ('Unassigned Queue')
-                        dan dapat dihubungkan nanti melalui Panel Admin.
-                    </p>
+                    <div className="text-sm font-black">{content.registrationModal.offlineTitle}</div>
+                    <p className="text-xs font-bold leading-relaxed">{content.registrationModal.offlineDesc}</p>
                     <button
                         type="button"
                         onClick={onClose}
                         className="sc-btn w-full py-2 text-xs bg-white"
                     >
-                        Tutup & Simpan di Antrean
+                        {content.registrationModal.offlineCloseBtn}
                     </button>
                 </div>
             )}
@@ -270,22 +268,22 @@ export function RegistrationModal({
                     {!operatorToken ? (
                         <form onSubmit={handleOperatorLogin} className="space-y-4">
                             <p className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
-                                Masukkan kredensial akun operator untuk mengotorisasi pendaftaran kartu baru.
+                                {content.registrationModal.authPrompt}
                             </p>
                             <div>
-                                <label htmlFor="reg-email" className="sc-label">Email Operator</label>
+                                <label htmlFor="reg-email" className="sc-label">{content.registrationModal.emailLabel}</label>
                                 <input
                                     id="reg-email"
                                     type="email"
                                     value={operatorEmail}
                                     onChange={(e) => setOperatorEmail(e.target.value)}
                                     required
-                                    placeholder="operator@sekolah.sch.id"
+                                    placeholder={content.registrationModal.emailPlaceholder}
                                     className="sc-field"
                                 />
                             </div>
                             <div>
-                                <label htmlFor="reg-pass" className="sc-label">Kata Sandi</label>
+                                <label htmlFor="reg-pass" className="sc-label">{content.registrationModal.passwordLabel}</label>
                                 <input
                                     id="reg-pass"
                                     type="password"
@@ -302,27 +300,27 @@ export function RegistrationModal({
                                 className="sc-btn w-full py-2.5 text-sm text-white"
                                 style={{ background: 'var(--grape)' }}
                             >
-                                {isAuthenticating ? 'Memverifikasi...' : 'Masuk sebagai Operator'}
+                                {isAuthenticating ? content.registrationModal.authenticating : content.registrationModal.loginBtn}
                             </button>
                         </form>
                     ) : (
                         /* Step 2: Search Person & Confirm Assign */
                         <div className="space-y-5">
                             <div>
-                                <StepLabel n={1} htmlFor="reg-search">Cari Calon Pemilik (Nama / NIS / NIP)</StepLabel>
+                                <StepLabel n={1} htmlFor="reg-search">{content.registrationModal.searchStep}</StepLabel>
                                 <div className="relative">
                                     <input
                                         id="reg-search"
                                         type="text"
                                         value={searchQuery}
                                         onChange={(e) => handleSearch(e.target.value)}
-                                        placeholder="Ketik minimal 2 karakter..."
+                                        placeholder={content.registrationModal.searchPlaceholder}
                                         autoComplete="off"
                                         className="sc-field"
                                     />
                                     {isSearching && (
                                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold" style={{ color: 'var(--muted)' }}>
-                                            Mencari...
+                                            {content.registrationModal.searching}
                                         </span>
                                     )}
                                 </div>
@@ -343,7 +341,7 @@ export function RegistrationModal({
                                                     <div className="min-w-0">
                                                         <div className="font-black text-sm">{c.name}</div>
                                                         <div className="font-bold" style={{ color: 'var(--muted)' }}>
-                                                            {c.type === 'student' ? 'Siswa' : 'Staf'} • {c.class_name ?? '-'} • {c.identifier_number ?? 'Tanpa NIS'}
+                                                            {c.type === 'student' ? content.registrationModal.studentLabel : content.registrationModal.staffLabel} • {c.class_name ?? '-'} • {c.identifier_number ?? content.registrationModal.noNis}
                                                         </div>
                                                     </div>
                                                     {c.has_active_card && (
@@ -351,7 +349,7 @@ export function RegistrationModal({
                                                             className="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0"
                                                             style={{ background: 'var(--sun)', border: '2px solid var(--ink)' }}
                                                         >
-                                                            Ada Kartu
+                                                            {content.registrationModal.hasCardBadge}
                                                         </span>
                                                     )}
                                                 </button>
@@ -369,7 +367,7 @@ export function RegistrationModal({
                                         <div className="min-w-0">
                                             <div className="font-black text-sm">{selectedCandidate.name}</div>
                                             <div className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
-                                                {selectedCandidate.type === 'student' ? 'Siswa' : 'Staf'} • {selectedCandidate.class_name ?? '-'} • {selectedCandidate.identifier_number ?? '-'}
+                                                {selectedCandidate.type === 'student' ? content.registrationModal.studentLabel : content.registrationModal.staffLabel} • {selectedCandidate.class_name ?? '-'} • {selectedCandidate.identifier_number ?? '-'}
                                             </div>
                                         </div>
                                         <button
@@ -378,20 +376,20 @@ export function RegistrationModal({
                                             className="sc-btn px-3 py-1 text-xs bg-white shrink-0"
                                             style={{ minHeight: 36 }}
                                         >
-                                            Ganti
+                                            {content.registrationModal.changeBtn}
                                         </button>
                                     </div>
                                 )}
                             </div>
 
                             <div>
-                                <StepLabel n={2} htmlFor="reg-uid">UID Kartu RFID (Otomatis dari Tap atau Manual)</StepLabel>
+                                <StepLabel n={2} htmlFor="reg-uid">{content.registrationModal.uidStep}</StepLabel>
                                 <input
                                     id="reg-uid"
                                     type="text"
                                     value={rawUid}
                                     onChange={(e) => setRawUid(e.target.value)}
-                                    placeholder="cth. 04A1B2C3D4"
+                                    placeholder={content.registrationModal.uidPlaceholder}
                                     autoComplete="off"
                                     spellCheck={false}
                                     className="sc-field font-mono"
@@ -399,13 +397,13 @@ export function RegistrationModal({
                             </div>
 
                             <div>
-                                <StepLabel n={3} htmlFor="reg-num">Nomor / Label Tercetak pada Kartu (Opsional)</StepLabel>
+                                <StepLabel n={3} htmlFor="reg-num">{content.registrationModal.cardNumStep}</StepLabel>
                                 <input
                                     id="reg-num"
                                     type="text"
                                     value={cardNumber}
                                     onChange={(e) => setCardNumber(e.target.value)}
-                                    placeholder="cth. CRD-2026-001"
+                                    placeholder={content.registrationModal.cardNumPlaceholder}
                                     autoComplete="off"
                                     className="sc-field font-mono"
                                 />
@@ -413,7 +411,7 @@ export function RegistrationModal({
 
                             <div className="pt-1 flex items-center gap-3">
                                 <button type="button" onClick={onClose} className="sc-btn flex-1 py-2.5 text-sm bg-white">
-                                    Batal
+                                    {content.registrationModal.cancelBtn}
                                 </button>
                                 <button
                                     type="button"
@@ -422,7 +420,7 @@ export function RegistrationModal({
                                     className="sc-btn flex-1 py-2.5 text-sm"
                                     style={{ background: 'var(--mint)' }}
                                 >
-                                    {isSubmitting ? 'Mendaftarkan...' : 'Konfirmasi & Daftarkan'}
+                                    {isSubmitting ? content.registrationModal.submittingBtn : content.registrationModal.submitBtn}
                                 </button>
                             </div>
                         </div>

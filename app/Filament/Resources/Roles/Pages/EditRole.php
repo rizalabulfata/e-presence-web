@@ -34,7 +34,7 @@ class EditRole extends EditRecord
         $actor = auth()->user();
         if ($actor && ! $actor->isSuperAdmin()) {
             if ((int) $this->record->order < (int) $actor->getHighestRoleOrder()) {
-                abort(403, 'Anda tidak memiliki hak untuk mengedit peran dengan tingkat wewenang lebih tinggi.');
+                abort(403, __('role.actions.forbidden_higher_role'));
             }
         }
     }
@@ -44,12 +44,12 @@ class EditRole extends EditRecord
         return [
             ...$this->getBackNavigationHeaderActions(),
             Action::make('resetToDefault')
-                ->label('Reset ke Standar')
+                ->label(__('role.actions.reset_default'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('warning')
                 ->visible(fn (): bool => (bool) $this->record->is_system)
                 ->requiresConfirmation()
-                ->modalHeading('Reset Peran Sistem ke Nilai Standar')
+                ->modalHeading(__('role.actions.reset_modal_heading'))
                 ->modalDescription(function (): string {
                     $current = $this->record->permissions->pluck('name')->all();
                     $default = RoleCatalogueSeeder::getDefaultPermissionsForRole($this->record->name);
@@ -57,15 +57,15 @@ class EditRole extends EditRecord
                     $added = array_diff($current, $default);
                     $missing = array_diff($default, $current);
 
-                    $desc = "Peran '{$this->record->name}' akan dikembalikan ke matriks izin standar sistem.\n\n";
+                    $desc = __('role.actions.reset_desc_intro', ['name' => $this->record->name]);
                     if (! empty($added)) {
-                        $desc .= 'Izin kustom yang akan dihapus: '.implode(', ', $added)."\n";
+                        $desc .= __('role.actions.reset_desc_added', ['perms' => implode(', ', $added)])."\n";
                     }
                     if (! empty($missing)) {
-                        $desc .= 'Izin standar yang akan dipulihkan: '.implode(', ', $missing)."\n";
+                        $desc .= __('role.actions.reset_desc_missing', ['perms' => implode(', ', $missing)])."\n";
                     }
                     if (empty($added) && empty($missing)) {
-                        $desc .= 'Peran ini saat ini sudah sesuai dengan standar sistem.';
+                        $desc .= __('role.actions.reset_desc_match');
                     }
 
                     return $desc;
@@ -83,8 +83,8 @@ class EditRole extends EditRecord
                     app(AuditLogger::class)->logPermissionChange($this->record, $current, $default);
 
                     Notification::make()
-                        ->title('Peran Berhasil Direset')
-                        ->body("Peran {$this->record->name} telah dikembalikan ke izin standar.")
+                        ->title(__('role.actions.reset_success_title'))
+                        ->body(__('role.actions.reset_success_body', ['name' => $this->record->name]))
                         ->success()
                         ->send();
 
