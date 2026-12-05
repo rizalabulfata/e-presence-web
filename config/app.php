@@ -123,4 +123,20 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'seed' => [
+        'super_admin_email' => env('SEED_SUPER_ADMIN_EMAIL'),
+        'super_admin_name' => env('SEED_SUPER_ADMIN_NAME'),
+        'super_admin_password' => env('SEED_SUPER_ADMIN_PASSWORD'),
+        'foundation_email' => env('SEED_FOUNDATION_EMAIL'),
+        'foundation_name' => env('SEED_FOUNDATION_NAME'),
+        'foundation_password' => env('SEED_FOUNDATION_PASSWORD'),
+        'school_code' => env('SEED_SCHOOL_CODE'),
+        'school_name' => env('SEED_SCHOOL_NAME'),
+        'school_timezone' => env('SEED_SCHOOL_TIMEZONE'),
+        'school_locale' => env('SEED_SCHOOL_LOCALE'),
+        'school_admin_email' => env('SEED_SCHOOL_ADMIN_EMAIL'),
+        'school_admin_name' => env('SEED_SCHOOL_ADMIN_NAME'),
+        'school_admin_password' => env('SEED_SCHOOL_ADMIN_PASSWORD'),
+    ],
+
 ];
