@@ -18,6 +18,18 @@ class SchoolStatsOverviewWidget extends StatsOverviewWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * @return int | array<string, int | null> | null
+     */
+    protected function getColumns(): int|array|null
+    {
+        return [
+            'default' => 1,
+            'sm' => 2,
+            'xl' => 4,
+        ];
+    }
+
     public static function canView(): bool
     {
         $user = auth()->user();

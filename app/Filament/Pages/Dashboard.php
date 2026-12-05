@@ -20,8 +20,7 @@ class Dashboard extends BaseDashboard
     {
         return [
             'default' => 1,
-            'md' => 2,
-            'xl' => 12,
+            'lg' => 12,
         ];
     }
 }

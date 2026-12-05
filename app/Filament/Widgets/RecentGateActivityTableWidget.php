@@ -22,7 +22,7 @@ class RecentGateActivityTableWidget extends TableWidget
      */
     protected int|string|array $columnSpan = [
         'default' => 1,
-        'md' => 2,
+        'lg' => 7,
         'xl' => 7,
     ];
 

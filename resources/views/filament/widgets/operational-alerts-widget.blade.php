@@ -7,13 +7,13 @@
                 </h4>
                 <div class="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-white/5 dark:border-white/10">
                     @foreach ($queues as $item)
-                        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                            <div class="flex min-w-0 items-center gap-2.5">
+                        <div class="flex items-start justify-between gap-3 px-3.5 py-2.5 sm:items-center">
+                            <div class="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
                                 <x-filament::icon
                                     :icon="$item['icon']"
-                                    class="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500"
+                                    class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 sm:mt-0 dark:text-gray-500"
                                 />
-                                <span class="truncate text-sm text-gray-700 dark:text-gray-200">
+                                <span class="text-sm leading-snug text-gray-700 dark:text-gray-200">
                                     {{ $item['label'] }}
                                 </span>
                             </div>
@@ -61,18 +61,18 @@
                                     default => __('dashboard.operations.device_offline'),
                                 };
                             @endphp
-                            <div class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-3.5 py-2 dark:border-white/10">
-                                <div class="min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-gray-200 px-3.5 py-2 sm:flex-nowrap dark:border-white/10">
+                                <div class="min-w-0 flex-1">
                                     <div class="truncate text-sm font-medium text-gray-900 dark:text-white">
                                         {{ $device->name }}
                                     </div>
-                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">
                                         {{ $device->location ?: strtoupper((string) $device->type) }}
                                         ·
                                         {{ $device->last_heartbeat_at ? $device->last_heartbeat_at->diffForHumans() : __('dashboard.operations.never_seen') }}
                                     </div>
                                 </div>
-                                <x-filament::badge :color="$deviceColor" size="sm">
+                                <x-filament::badge :color="$deviceColor" size="sm" class="shrink-0">
                                     {{ $deviceLabel }}
                                 </x-filament::badge>
                             </div>

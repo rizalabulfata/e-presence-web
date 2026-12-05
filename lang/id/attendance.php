@@ -60,6 +60,10 @@ return [
             'staff_all' => 'Semua Guru & Staf',
             'staff_teacher' => 'Guru / Tenaga Pendidik',
             'staff_office' => 'Staf TU / Karyawan',
+            'modal_trigger' => 'Filter',
+            'modal_heading' => 'Filter Data Laporan',
+            'modal_done' => 'Terapkan Filter',
+            'export_locale' => 'Bahasa Ekspor',
         ],
         'kpi' => [
             'percentage' => 'Persentase',

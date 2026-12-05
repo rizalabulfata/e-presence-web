@@ -1,50 +1,84 @@
 <x-filament-panels::page>
     <div class="space-y-6">
         {{-- Navigation Tabs & Actions --}}
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <x-filament::tabs>
-                <x-filament::tabs.item
-                    :active="$activeTab === 'no_cards'"
-                    wire:click="setTab('no_cards')"
-                    icon="heroicon-o-user-minus"
-                >
-                    {{ __('card.report.tabs.no_cards') }}
-                </x-filament::tabs.item>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div class="w-full min-w-0 overflow-x-auto pb-1 lg:w-auto lg:pb-0">
+                <x-filament::tabs class="w-max min-w-full sm:w-auto">
+                    <x-filament::tabs.item
+                        :active="$activeTab === 'no_cards'"
+                        wire:click="setTab('no_cards')"
+                        icon="heroicon-o-user-minus"
+                    >
+                        {{ __('card.report.tabs.no_cards') }}
+                    </x-filament::tabs.item>
 
-                <x-filament::tabs.item
-                    :active="$activeTab === 'issued_period'"
-                    wire:click="setTab('issued_period')"
-                    icon="heroicon-o-calendar-days"
-                >
-                    {{ __('card.report.tabs.issued_period') }}
-                </x-filament::tabs.item>
+                    <x-filament::tabs.item
+                        :active="$activeTab === 'issued_period'"
+                        wire:click="setTab('issued_period')"
+                        icon="heroicon-o-calendar-days"
+                    >
+                        {{ __('card.report.tabs.issued_period') }}
+                    </x-filament::tabs.item>
 
-                <x-filament::tabs.item
-                    :active="$activeTab === 'replacements'"
-                    wire:click="setTab('replacements')"
-                    icon="heroicon-o-arrow-path"
-                >
-                    {{ __('card.report.tabs.replacements') }}
-                </x-filament::tabs.item>
+                    <x-filament::tabs.item
+                        :active="$activeTab === 'replacements'"
+                        wire:click="setTab('replacements')"
+                        icon="heroicon-o-arrow-path"
+                    >
+                        {{ __('card.report.tabs.replacements') }}
+                    </x-filament::tabs.item>
 
-                <x-filament::tabs.item
-                    :active="$activeTab === 'unknown_scans'"
-                    wire:click="setTab('unknown_scans')"
-                    icon="heroicon-o-question-mark-circle"
-                >
-                    {{ __('card.report.tabs.unknown_scans') }}
-                </x-filament::tabs.item>
+                    <x-filament::tabs.item
+                        :active="$activeTab === 'unknown_scans'"
+                        wire:click="setTab('unknown_scans')"
+                        icon="heroicon-o-question-mark-circle"
+                    >
+                        {{ __('card.report.tabs.unknown_scans') }}
+                    </x-filament::tabs.item>
 
-                <x-filament::tabs.item
-                    :active="$activeTab === 'blocked_attempts'"
-                    wire:click="setTab('blocked_attempts')"
-                    icon="heroicon-o-shield-exclamation"
-                >
-                    {{ __('card.report.tabs.blocked_attempts') }}
-                </x-filament::tabs.item>
-            </x-filament::tabs>
+                    <x-filament::tabs.item
+                        :active="$activeTab === 'blocked_attempts'"
+                        wire:click="setTab('blocked_attempts')"
+                        icon="heroicon-o-shield-exclamation"
+                    >
+                        {{ __('card.report.tabs.blocked_attempts') }}
+                    </x-filament::tabs.item>
+                </x-filament::tabs>
+            </div>
 
-            <div class="flex items-center gap-2">
+            {{-- Mobile Filter Trigger & Export --}}
+            <div class="flex flex-wrap items-center justify-between gap-2 md:hidden">
+                @php
+                    $activeFilterCount = match ($activeTab) {
+                        'no_cards' => $noCardsRole !== 'all' ? 1 : 0,
+                        'replacements' => $minReplacements > 1 ? 1 : 0,
+                        default => 0,
+                    };
+                @endphp
+                <x-filament::button
+                    color="gray"
+                    icon="heroicon-o-funnel"
+                    size="sm"
+                    x-on:click="$dispatch('open-modal', { id: 'mobile-filters-modal' })"
+                >
+                    {{ __('attendance.reports.filters.modal_trigger') }}
+                    @if ($activeFilterCount > 0)
+                        <x-slot name="badge">{{ $activeFilterCount }}</x-slot>
+                    @endif
+                </x-filament::button>
+
+                <x-filament::button
+                    wire:click="exportCsv"
+                    icon="heroicon-o-arrow-down-tray"
+                    color="gray"
+                    size="sm"
+                >
+                    {{ __('card.report.export_csv_tab') }}
+                </x-filament::button>
+            </div>
+
+            {{-- Desktop Export Controls --}}
+            <div class="hidden md:flex flex-wrap items-center gap-2 shrink-0 sm:justify-end">
                 <x-filament::input.wrapper class="w-36">
                     <x-filament::input.select wire:model.live="exportLocale">
                         <option value="id">{{ __('admin.common.locale_id') }}</option>
@@ -61,16 +95,83 @@
             </div>
         </div>
 
+        {{-- Mobile Filters Modal --}}
+        <x-filament::modal
+            id="mobile-filters-modal"
+            icon="heroicon-o-funnel"
+            width="md"
+            :heading="__('attendance.reports.filters.modal_heading')"
+        >
+            <div class="space-y-4">
+                @if ($activeTab === 'no_cards')
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('card.report.no_cards.filter_role') }}</label>
+                        <x-filament::input.wrapper class="w-full">
+                            <x-filament::input.select wire:model.live="noCardsRole">
+                                <option value="all">{{ __('card.report.no_cards.role_all') }}</option>
+                                <option value="student">{{ __('card.report.no_cards.role_student') }}</option>
+                                <option value="teacher">{{ __('card.report.no_cards.role_teacher') }}</option>
+                                <option value="staff">{{ __('card.report.no_cards.role_staff') }}</option>
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                @elseif ($activeTab === 'issued_period')
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.date_range') }}</label>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <x-filament::input.wrapper class="w-full">
+                                <x-filament::input type="date" wire:model.live="issuedFrom" />
+                            </x-filament::input.wrapper>
+                            <x-filament::input.wrapper class="w-full">
+                                <x-filament::input type="date" wire:model.live="issuedTo" />
+                            </x-filament::input.wrapper>
+                        </div>
+                    </div>
+                @elseif ($activeTab === 'replacements')
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('card.report.replacements.min_label') }}</label>
+                        <x-filament::input.wrapper class="w-full">
+                            <x-filament::input.select wire:model.live="minReplacements">
+                                <option value="1">{{ __('card.report.replacements.times_gte', ['count' => 1]) }}</option>
+                                <option value="2">{{ __('card.report.replacements.times_gte', ['count' => 2]) }}</option>
+                                <option value="3">{{ __('card.report.replacements.times_gte', ['count' => 3]) }}</option>
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                @endif
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.export_locale') }}</label>
+                    <x-filament::input.wrapper class="w-full">
+                        <x-filament::input.select wire:model.live="exportLocale">
+                            <option value="id">{{ __('admin.common.locale_id') }}</option>
+                            <option value="en">{{ __('admin.common.locale_en') }}</option>
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+            </div>
+
+            <x-slot name="footerActions">
+                <x-filament::button
+                    color="primary"
+                    class="w-full sm:w-auto"
+                    x-on:click="$dispatch('close-modal', { id: 'mobile-filters-modal' })"
+                >
+                    {{ __('attendance.reports.filters.modal_done') }}
+                </x-filament::button>
+            </x-slot>
+        </x-filament::modal>
+
         {{-- TAB 1: Persons Without Active Cards --}}
         @if ($activeTab === 'no_cards')
             <x-filament::section
                 :heading="__('card.report.no_cards.heading')"
                 :description="__('card.report.no_cards.description')"
             >
-                <x-slot name="headerEnd">
-                    <div class="flex items-center gap-2">
+                <x-slot name="afterHeader">
+                    <div class="hidden md:flex flex-wrap items-center gap-2">
                         <label class="text-xs font-semibold text-gray-600 dark:text-gray-400">{{ __('card.report.no_cards.filter_role') }}</label>
-                        <x-filament::input.wrapper class="w-40">
+                        <x-filament::input.wrapper class="w-full sm:w-40">
                             <x-filament::input.select wire:model.live="noCardsRole">
                                 <option value="all">{{ __('card.report.no_cards.role_all') }}</option>
                                 <option value="student">{{ __('card.report.no_cards.role_student') }}</option>
@@ -95,15 +196,15 @@
                         <tbody class="divide-y divide-gray-200 dark:divide-white/5">
                             @forelse ($this->persons_without_cards as $person)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75">
-                                    <td class="px-4 py-3 font-medium text-gray-950 dark:text-white text-sm">{{ $person->name }}</td>
-                                    <td class="px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400">{{ $person->identifier_number ?? '-' }}</td>
-                                    <td class="px-4 py-3">
+                                    <td class="px-4 py-3 font-medium text-gray-950 dark:text-white text-sm whitespace-nowrap">{{ $person->name }}</td>
+                                    <td class="px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">{{ $person->identifier_number ?? '-' }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
                                         <x-filament::badge :color="$person->type === 'student' ? 'info' : 'success'" size="sm">
                                             {{ \Illuminate\Support\Facades\Lang::has('roster.type.'.$person->type) ? __('roster.type.'.$person->type) : ucfirst($person->type) }}
                                         </x-filament::badge>
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{{ $person->classGroup?->name ?? '-' }}</td>
-                                    <td class="px-4 py-3 text-end">
+                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{{ $person->classGroup?->name ?? '-' }}</td>
+                                    <td class="px-4 py-3 text-end whitespace-nowrap">
                                         <x-filament::link
                                             :href="$person->type === 'student' ? route('filament.admin.resources.students.edit', ['record' => $person->id]) : route('filament.admin.resources.teachers.edit', ['record' => $person->id])"
                                             size="sm"
@@ -135,13 +236,13 @@
                 :heading="__('card.report.issued.heading')"
                 :description="__('card.report.issued.description')"
             >
-                <x-slot name="headerEnd">
-                    <div class="flex items-center gap-2">
-                        <x-filament::input.wrapper>
+                <x-slot name="afterHeader">
+                    <div class="hidden md:flex items-center gap-2">
+                        <x-filament::input.wrapper class="w-full min-w-0 sm:w-auto">
                             <x-filament::input type="date" wire:model.live="issuedFrom" />
                         </x-filament::input.wrapper>
-                        <span class="text-xs text-gray-500">{{ __('admin.common.date_to') }}</span>
-                        <x-filament::input.wrapper>
+                        <span class="text-xs text-gray-500 shrink-0">{{ __('admin.common.date_to') }}</span>
+                        <x-filament::input.wrapper class="w-full min-w-0 sm:w-auto">
                             <x-filament::input type="date" wire:model.live="issuedTo" />
                         </x-filament::input.wrapper>
                     </div>
@@ -200,10 +301,10 @@
                 :heading="__('card.report.replacements.heading')"
                 :description="__('card.report.replacements.description')"
             >
-                <x-slot name="headerEnd">
-                    <div class="flex items-center gap-2">
+                <x-slot name="afterHeader">
+                    <div class="hidden md:flex flex-wrap items-center gap-2">
                         <label class="text-xs font-semibold text-gray-600 dark:text-gray-400">{{ __('card.report.replacements.min_label') }}</label>
-                        <x-filament::input.wrapper class="w-32">
+                        <x-filament::input.wrapper class="w-full sm:w-36">
                             <x-filament::input.select wire:model.live="minReplacements">
                                 <option value="1">{{ __('card.report.replacements.times_gte', ['count' => 1]) }}</option>
                                 <option value="2">{{ __('card.report.replacements.times_gte', ['count' => 2]) }}</option>

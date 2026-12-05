@@ -46,7 +46,7 @@ class OperationalAlertsWidget extends Widget
 
         return [
             'default' => 1,
-            'md' => 2,
+            'lg' => 5,
             'xl' => 5,
         ];
     }

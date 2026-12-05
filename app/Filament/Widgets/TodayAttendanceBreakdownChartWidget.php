@@ -19,7 +19,7 @@ class TodayAttendanceBreakdownChartWidget extends ChartWidget
      */
     protected int|string|array $columnSpan = [
         'default' => 1,
-        'md' => 2,
+        'lg' => 5,
         'xl' => 4,
     ];
 
@@ -113,6 +113,10 @@ class TodayAttendanceBreakdownChartWidget extends ChartWidget
             'plugins' => [
                 'legend' => [
                     'position' => 'bottom',
+                    'labels' => [
+                        'boxWidth' => 12,
+                        'padding' => 12,
+                    ],
                 ],
             ],
         ];

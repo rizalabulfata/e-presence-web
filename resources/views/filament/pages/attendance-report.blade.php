@@ -1,11 +1,48 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        {{-- Filter Header Bar --}}
-        <x-filament::section>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        {{-- Mobile Filter Bar & Modal --}}
+        <div class="flex flex-wrap items-center justify-between gap-2 md:hidden">
+            @php
+                $activeFilterCount = ($filterRole !== 'student' ? 1 : 0)
+                    + ($filterRole === 'student' && $filterClassGroupId ? 1 : 0)
+                    + ($filterStatus !== 'all' ? 1 : 0);
+            @endphp
+            <div class="flex items-center gap-2 min-w-0">
+                <x-filament::button
+                    color="gray"
+                    icon="heroicon-o-funnel"
+                    size="sm"
+                    x-on:click="$dispatch('open-modal', { id: 'mobile-filters-modal' })"
+                >
+                    {{ __('attendance.reports.filters.modal_trigger') }}
+                    @if($activeFilterCount > 0)
+                        <x-slot name="badge">{{ $activeFilterCount }}</x-slot>
+                    @endif
+                </x-filament::button>
+                <span class="truncate text-xs text-gray-500 dark:text-gray-400">
+                    {{ \Carbon\Carbon::parse($filterDateFrom)->translatedFormat('d M') }} – {{ \Carbon\Carbon::parse($filterDateTo)->translatedFormat('d M Y') }}
+                </span>
+            </div>
+            <x-filament::button
+                wire:click="exportCsv"
+                icon="heroicon-o-arrow-down-tray"
+                color="gray"
+                size="sm"
+            >
+                {{ __('admin.common.export_csv') }}
+            </x-filament::button>
+        </div>
+
+        <x-filament::modal
+            id="mobile-filters-modal"
+            icon="heroicon-o-funnel"
+            width="md"
+            :heading="__('attendance.reports.filters.modal_heading')"
+        >
+            <div class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.role_category') }}</label>
-                    <x-filament::input.wrapper>
+                    <x-filament::input.wrapper class="w-full">
                         <x-filament::input.select wire:model.live="filterRole">
                             <option value="student">{{ __('attendance.reports.filters.role_student') }}</option>
                             <option value="teacher">{{ __('attendance.reports.filters.role_teacher') }}</option>
@@ -18,7 +55,7 @@
                 @if($filterRole === 'student')
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.class_group') }}</label>
-                        <x-filament::input.wrapper>
+                        <x-filament::input.wrapper class="w-full">
                             <x-filament::input.select wire:model.live="filterClassGroupId">
                                 <option value="">{{ __('attendance.reports.filters.all_classes') }}</option>
                                 @foreach($this->classGroups as $cg)
@@ -27,25 +64,100 @@
                             </x-filament::input.select>
                         </x-filament::input.wrapper>
                     </div>
-                @else
-                    <div></div>
                 @endif
 
                 <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.status') }}</label>
+                    <x-filament::input.wrapper class="w-full">
+                        <x-filament::input.select wire:model.live="filterStatus">
+                            <option value="all">{{ __('attendance.reports.filters.all_statuses') }}</option>
+                            <option value="present">{{ __('attendance.present') }}</option>
+                            <option value="late">{{ __('attendance.late') }}</option>
+                            <option value="sick">{{ __('attendance.sick') }}</option>
+                            <option value="excused">{{ __('attendance.excused') }}</option>
+                            <option value="absent">{{ __('attendance.reports.kpi.absent') }}</option>
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+
+                <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.date_range') }}</label>
-                    <div class="flex items-center gap-2">
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <x-filament::input.wrapper class="w-full">
                             <x-filament::input type="date" wire:model.live="filterDateFrom" />
                         </x-filament::input.wrapper>
-                        <span class="text-xs text-gray-400">{{ __('admin.common.date_to') }}</span>
                         <x-filament::input.wrapper class="w-full">
                             <x-filament::input type="date" wire:model.live="filterDateTo" />
                         </x-filament::input.wrapper>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2">
-                    <x-filament::input.wrapper class="w-32">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.export_locale') }}</label>
+                    <x-filament::input.wrapper class="w-full">
+                        <x-filament::input.select wire:model.live="exportLocale">
+                            <option value="id">{{ __('admin.common.locale_id') }}</option>
+                            <option value="en">{{ __('admin.common.locale_en') }}</option>
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+            </div>
+
+            <x-slot name="footerActions">
+                <x-filament::button
+                    color="primary"
+                    class="w-full sm:w-auto"
+                    x-on:click="$dispatch('close-modal', { id: 'mobile-filters-modal' })"
+                >
+                    {{ __('attendance.reports.filters.modal_done') }}
+                </x-filament::button>
+            </x-slot>
+        </x-filament::modal>
+
+        {{-- Desktop Filter Header Bar --}}
+        <x-filament::section class="hidden md:block">
+            <div class="grid grid-cols-1 gap-4 items-end sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-12">
+                <div class="{{ $filterRole === 'student' ? 'xl:col-span-2' : 'xl:col-span-4' }} min-w-0">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.role_category') }}</label>
+                    <x-filament::input.wrapper class="w-full">
+                        <x-filament::input.select wire:model.live="filterRole">
+                            <option value="student">{{ __('attendance.reports.filters.role_student') }}</option>
+                            <option value="teacher">{{ __('attendance.reports.filters.role_teacher') }}</option>
+                            <option value="staff">{{ __('attendance.reports.filters.role_staff') }}</option>
+                            <option value="all">{{ __('attendance.reports.filters.role_all') }}</option>
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+
+                @if($filterRole === 'student')
+                    <div class="xl:col-span-3 min-w-0">
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.class_group') }}</label>
+                        <x-filament::input.wrapper class="w-full">
+                            <x-filament::input.select wire:model.live="filterClassGroupId">
+                                <option value="">{{ __('attendance.reports.filters.all_classes') }}</option>
+                                @foreach($this->classGroups as $cg)
+                                    <option value="{{ $cg->id }}">{{ $cg->name }}</option>
+                                @endforeach
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                @endif
+
+                <div class="sm:col-span-2 {{ $filterRole === 'student' ? 'lg:col-span-2 xl:col-span-4' : 'lg:col-span-3 xl:col-span-5' }} min-w-0">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.date_range') }}</label>
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <x-filament::input.wrapper class="w-full min-w-0 flex-1">
+                            <x-filament::input type="date" wire:model.live="filterDateFrom" />
+                        </x-filament::input.wrapper>
+                        <span class="text-xs text-gray-400 shrink-0">{{ __('admin.common.date_to') }}</span>
+                        <x-filament::input.wrapper class="w-full min-w-0 flex-1">
+                            <x-filament::input type="date" wire:model.live="filterDateTo" />
+                        </x-filament::input.wrapper>
+                    </div>
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-4 xl:col-span-3 flex flex-wrap items-center gap-2 sm:justify-end">
+                    <x-filament::input.wrapper class="w-full sm:w-32">
                         <x-filament::input.select wire:model.live="exportLocale">
                             <option value="id">{{ __('admin.common.locale_id') }}</option>
                             <option value="en">{{ __('admin.common.locale_en') }}</option>
@@ -55,6 +167,7 @@
                         wire:click="exportCsv"
                         icon="heroicon-o-arrow-down-tray"
                         color="gray"
+                        class="w-full sm:w-auto"
                     >
                         {{ __('admin.common.export_csv') }}
                     </x-filament::button>
@@ -63,7 +176,7 @@
         </x-filament::section>
 
         {{-- KPI Cards Metrics Overview --}}
-        <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900 shadow-sm">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('attendance.reports.kpi.percentage') }}</div>
                 <div class="mt-1 text-2xl font-bold text-primary-600 dark:text-primary-400">
@@ -114,8 +227,9 @@
         </div>
 
         {{-- Tabs Navigation --}}
-        <div class="flex items-center justify-between">
-            <x-filament::tabs>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div class="w-full min-w-0 overflow-x-auto pb-1 lg:w-auto lg:pb-0">
+                <x-filament::tabs class="w-max min-w-full sm:w-auto">
                 <x-filament::tabs.item
                     :active="$activeTab === 'summary'"
                     wire:click="setTab('summary')"
@@ -150,9 +264,10 @@
                     {{ __('attendance.reports.tabs.absent_list') }}
                 </x-filament::tabs.item>
             </x-filament::tabs>
+            </div>
 
             @if($activeTab === 'daily_log')
-                <div class="flex items-center gap-2">
+                <div class="hidden md:flex flex-wrap items-center gap-2 shrink-0">
                     <label class="text-xs text-gray-500">{{ __('attendance.reports.filters.status_short') }}</label>
                     <x-filament::input.wrapper class="w-36">
                         <x-filament::input.select wire:model.live="filterStatus">

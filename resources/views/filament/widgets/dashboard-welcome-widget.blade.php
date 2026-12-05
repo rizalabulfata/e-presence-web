@@ -1,10 +1,10 @@
 <x-filament-widgets::widget>
     @if (isset($user))
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-            <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div class="space-y-2.5">
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-gray-900">
+            <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+                <div class="min-w-0 space-y-2.5">
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <h2 class="text-xl font-bold tracking-tight text-gray-950 dark:text-white">
+                        <h2 class="text-lg font-bold tracking-tight text-gray-950 sm:text-xl dark:text-white">
                             {{ $greeting }}
                         </h2>
                         <x-filament::badge :color="$roleColor" size="sm">
@@ -93,13 +93,13 @@
                     </div>
                 </div>
 
-                <div class="flex flex-col gap-3 sm:items-end">
+                <div class="flex w-full flex-col gap-3 xl:w-auto xl:items-end">
                     @if ($user->isSuperAdmin() && $schools->isNotEmpty())
-                        <div class="flex items-center gap-2">
-                            <label for="dashboard-school-switcher" class="text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                        <div class="flex w-full flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+                            <label for="dashboard-school-switcher" class="text-xs font-medium text-gray-500 dark:text-gray-400 sm:whitespace-nowrap">
                                 {{ __('dashboard.context.switch_school') }}:
                             </label>
-                            <x-filament::input.wrapper class="min-w-[220px]">
+                            <x-filament::input.wrapper class="w-full sm:w-auto sm:min-w-[220px]">
                                 <x-filament::input.select
                                     id="dashboard-school-switcher"
                                     wire:model.live="selectedSchoolId"
@@ -115,7 +115,7 @@
                     @endif
 
                     @if ($quickActions->isNotEmpty())
-                        <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                        <div class="flex flex-wrap items-center gap-2 xl:justify-end">
                             @foreach ($quickActions as $action)
                                 <x-filament::button
                                     tag="a"

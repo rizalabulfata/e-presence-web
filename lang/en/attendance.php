@@ -60,6 +60,10 @@ return [
             'staff_all' => 'All Teachers & Staff',
             'staff_teacher' => 'Teachers',
             'staff_office' => 'Admin / Support Staff',
+            'modal_trigger' => 'Filter',
+            'modal_heading' => 'Filter Report Data',
+            'modal_done' => 'Apply Filters',
+            'export_locale' => 'Export Language',
         ],
         'kpi' => [
             'percentage' => 'Rate',

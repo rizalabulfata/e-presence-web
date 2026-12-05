@@ -13,6 +13,8 @@ use App\Domain\Device\Models\Device;
 use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Tenancy\Models\School;
+use App\Filament\Pages\AttendanceReport;
+use App\Filament\Pages\CardsReport;
 use App\Filament\Pages\ClassroomScannerTheme;
 use App\Filament\Pages\StaffAttendanceReport;
 use App\Filament\Pages\StudentAttendanceReport;
@@ -340,4 +342,34 @@ test('Classroom scanner theme can be customized separately from gate scanner the
     $response = $this->get("/scan/{$subject->unique_code}");
     $response->assertSuccessful();
     $response->assertSee('data-theme="modern_dark"', false);
+});
+
+test('all report pages render mobile filter modal and trigger cleanly', function () {
+    (new RoleCatalogueSeeder)->run($this->school->id);
+
+    $superAdmin = User::create([
+        'name' => 'Report Modal Admin',
+        'email' => 'reportmodal@smptld.sch.id',
+        'password' => Hash::make('password123'),
+        'role' => 'super_admin',
+        'school_id' => null,
+        'locale' => 'id',
+        'is_active' => true,
+    ]);
+    $superAdmin->assignRole('super_admin');
+
+    $this->actingAs($superAdmin);
+
+    foreach ([
+        StudentAttendanceReport::class,
+        StaffAttendanceReport::class,
+        CardsReport::class,
+        AttendanceReport::class,
+    ] as $pageClass) {
+        Livewire::test($pageClass)
+            ->assertSuccessful()
+            ->assertSee('mobile-filters-modal')
+            ->assertSee(__('attendance.reports.filters.modal_heading', [], 'id'))
+            ->assertSee(__('attendance.reports.filters.modal_done', [], 'id'));
+    }
 });

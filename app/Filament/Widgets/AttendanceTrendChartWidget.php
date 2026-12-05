@@ -19,7 +19,7 @@ class AttendanceTrendChartWidget extends ChartWidget
      */
     protected int|string|array $columnSpan = [
         'default' => 1,
-        'md' => 2,
+        'lg' => 7,
         'xl' => 8,
     ];
 

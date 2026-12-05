@@ -23,7 +23,7 @@ class TeacherClassAttendanceWatchlistWidget extends TableWidget
      */
     protected int|string|array $columnSpan = [
         'default' => 1,
-        'md' => 2,
+        'lg' => 6,
         'xl' => 6,
     ];
 
