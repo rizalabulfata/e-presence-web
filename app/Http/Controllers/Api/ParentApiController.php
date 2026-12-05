@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Academic\Models\TimetableSession;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\LeaveRequest;
+use App\Domain\Attendance\Models\SessionAttendance;
 use App\Domain\Biometrics\Models\BiometricConsent;
 use App\Domain\Biometrics\Services\BiometricConsentService;
 use App\Domain\Card\Enums\CardChannel;
@@ -139,7 +141,9 @@ class ParentApiController extends Controller
         }
 
         $school = $child->school ?? School::find($child->school_id);
-        $today = Carbon::now($school->timezone ?? 'Asia/Jakarta')->toDateString();
+        $schoolTz = $school->timezone ?? 'Asia/Jakarta';
+        $now = Carbon::now($schoolTz);
+        $today = $now->toDateString();
 
         $attendance = AttendanceDay::withoutSchoolScope()
             ->where('school_id', $child->school_id)
@@ -153,6 +157,8 @@ class ParentApiController extends Controller
             ])
             ->first();
 
+        $subjectAttendances = $this->getChildSubjectAttendancesForDate($child, $now);
+
         return response()->json([
             'child' => [
                 'id' => $child->id,
@@ -165,6 +171,8 @@ class ParentApiController extends Controller
                 'in_time' => $attendance->in_time?->format('H:i:s'),
                 'out_time' => $attendance->out_time?->format('H:i:s'),
                 'late_minutes' => $attendance->late_minutes,
+                'early_departure_minutes' => $attendance->early_departure_minutes ?? 0,
+                'notes' => $attendance->notes,
                 'in_gate' => $attendance->firstInEvent?->device?->name,
                 'out_gate' => $attendance->lastOutEvent?->device?->name,
             ] : [
@@ -172,10 +180,144 @@ class ParentApiController extends Controller
                 'in_time' => null,
                 'out_time' => null,
                 'late_minutes' => 0,
+                'early_departure_minutes' => 0,
+                'notes' => null,
                 'in_gate' => null,
                 'out_gate' => null,
             ],
+            'subject_attendances' => $subjectAttendances,
         ]);
+    }
+
+    /**
+     * Get the weekly timetable schedule for a specific child, merged with today's session attendance status.
+     */
+    public function schedule(Request $request, int $childId): JsonResponse
+    {
+        $child = $this->getChildForGuardian($request, $childId);
+
+        if (! $child) {
+            return response()->json(['message' => 'Akses ditolak. Siswa tidak terhubung dengan akun Anda.'], 403);
+        }
+
+        $child->loadMissing('classGroup:id,name', 'school:id,timezone');
+        $schoolTz = $child->school?->timezone ?? 'Asia/Jakarta';
+        $now = Carbon::now($schoolTz);
+        $today = $now->toDateString();
+        $todayDayOfWeek = $now->dayOfWeekIso;
+
+        $sessions = collect();
+
+        if ($child->class_group_id) {
+            $todaySessionAttendances = SessionAttendance::withoutSchoolScope()
+                ->where('school_id', $child->school_id)
+                ->where('person_id', $child->id)
+                ->whereDate('date', $today)
+                ->with('substituteTeacher:id,name')
+                ->get()
+                ->keyBy('timetable_session_id');
+
+            $sessions = TimetableSession::withoutSchoolScope()
+                ->where('school_id', $child->school_id)
+                ->where('class_group_id', $child->class_group_id)
+                ->where('is_active', true)
+                ->with(['subject:id,code,name', 'teacher:id,name'])
+                ->orderBy('day_of_week')
+                ->orderBy('start_time')
+                ->get()
+                ->map(function (TimetableSession $s) use ($todayDayOfWeek, $todaySessionAttendances, $schoolTz) {
+                    $att = $s->day_of_week === $todayDayOfWeek ? $todaySessionAttendances->get($s->id) : null;
+
+                    return [
+                        'session_id' => $s->id,
+                        'day_of_week' => $s->day_of_week,
+                        'subject_id' => $s->subject_id,
+                        'subject_code' => $s->subject?->code,
+                        'subject_name' => $s->subject?->name,
+                        'teacher_name' => $s->teacher?->name,
+                        'substitute_teacher_name' => $att?->substituteTeacher?->name,
+                        'start_time' => substr((string) $s->start_time, 0, 5),
+                        'end_time' => substr((string) $s->end_time, 0, 5),
+                        'room' => $s->room,
+                        'today_status' => $s->day_of_week === $todayDayOfWeek ? ($att?->status ?? 'unmarked') : null,
+                        'today_source' => $att?->source,
+                        'today_remarks' => $att?->remarks,
+                        'today_recorded_at' => $att?->updated_at?->copy()->setTimezone($schoolTz)->format('H:i'),
+                    ];
+                });
+        }
+
+        return response()->json([
+            'child' => [
+                'id' => $child->id,
+                'name' => $child->name,
+                'identifier_number' => $child->identifier_number,
+                'class_group' => $child->classGroup ? [
+                    'id' => $child->classGroup->id,
+                    'name' => $child->classGroup->name,
+                ] : null,
+            ],
+            'today' => $today,
+            'today_day_of_week' => $todayDayOfWeek,
+            'sessions' => $sessions->values(),
+        ]);
+    }
+
+    /**
+     * Resolve today's timetable sessions merged with recorded SessionAttendance for a child.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function getChildSubjectAttendancesForDate(Person $child, Carbon $date): array
+    {
+        if (! $child->class_group_id) {
+            return [];
+        }
+
+        $dateStr = $date->toDateString();
+        $dayOfWeek = $date->dayOfWeekIso;
+        $tz = $date->getTimezone()->getName();
+
+        $sessions = TimetableSession::withoutSchoolScope()
+            ->where('school_id', $child->school_id)
+            ->where('class_group_id', $child->class_group_id)
+            ->where('day_of_week', $dayOfWeek)
+            ->where('is_active', true)
+            ->with(['subject:id,code,name', 'teacher:id,name'])
+            ->orderBy('start_time')
+            ->get();
+
+        if ($sessions->isEmpty()) {
+            return [];
+        }
+
+        $recorded = SessionAttendance::withoutSchoolScope()
+            ->where('school_id', $child->school_id)
+            ->where('person_id', $child->id)
+            ->whereDate('date', $dateStr)
+            ->with('substituteTeacher:id,name')
+            ->get()
+            ->keyBy('timetable_session_id');
+
+        return $sessions->map(function (TimetableSession $s) use ($recorded, $tz) {
+            $att = $recorded->get($s->id);
+
+            return [
+                'session_id' => $s->id,
+                'subject_id' => $s->subject_id,
+                'subject_code' => $s->subject?->code,
+                'subject_name' => $s->subject?->name,
+                'teacher_name' => $s->teacher?->name,
+                'substitute_teacher_name' => $att?->substituteTeacher?->name,
+                'start_time' => substr((string) $s->start_time, 0, 5),
+                'end_time' => substr((string) $s->end_time, 0, 5),
+                'room' => $s->room,
+                'status' => $att?->status ?? 'unmarked',
+                'source' => $att?->source,
+                'remarks' => $att?->remarks,
+                'recorded_at' => $att?->updated_at?->copy()->setTimezone($tz)->format('H:i'),
+            ];
+        })->values()->all();
     }
 
     /**
@@ -208,6 +350,8 @@ class ParentApiController extends Controller
                 'in_time' => $d->in_time?->format('H:i:s'),
                 'out_time' => $d->out_time?->format('H:i:s'),
                 'late_minutes' => $d->late_minutes,
+                'early_departure_minutes' => $d->early_departure_minutes ?? 0,
+                'notes' => $d->notes,
             ]);
 
         $summary = [
@@ -253,8 +397,29 @@ class ParentApiController extends Controller
             ->orderBy('updated_at', 'desc')
             ->get();
 
+        $subjectAttendances = SessionAttendance::withoutSchoolScope()
+            ->whereIn('person_id', $childIds)
+            ->where('updated_at', '>=', $since)
+            ->with(['session.subject:id,code,name', 'substituteTeacher:id,name'])
+            ->orderBy('updated_at', 'desc')
+            ->get()
+            ->map(fn (SessionAttendance $sa) => [
+                'id' => $sa->id,
+                'person_id' => $sa->person_id,
+                'timetable_session_id' => $sa->timetable_session_id,
+                'date' => $sa->date?->toDateString(),
+                'status' => $sa->status,
+                'source' => $sa->source,
+                'remarks' => $sa->remarks,
+                'subject_name' => $sa->session?->subject?->name,
+                'subject_code' => $sa->session?->subject?->code,
+                'substitute_teacher_name' => $sa->substituteTeacher?->name,
+                'updated_at' => $sa->updated_at?->toIso8601String(),
+            ]);
+
         return response()->json([
             'attendances' => $attendances,
+            'subject_attendances' => $subjectAttendances,
             'leaves' => $leaves,
             'server_time' => now()->toIso8601String(),
         ]);

@@ -50,6 +50,8 @@ return [
             'status' => 'Status Presensi',
             'status_short' => 'Status:',
             'all_statuses' => 'Semua Status',
+            'subject' => 'Mata Pelajaran',
+            'all_subjects' => 'Semua Mapel',
             'date_range' => 'Rentang Tanggal',
             'role_student' => 'Siswa',
             'role_teacher' => 'Guru',
@@ -89,6 +91,7 @@ return [
             'daily_log_staff' => 'Log Harian Guru & Staf',
             'class_recap_hub' => 'Rekapitulasi per Kelas',
             'class_recap_student' => 'Rekap Per Kelas',
+            'subject_attendance' => 'Presensi Mapel',
             'absent_list' => 'Daftar Ketidakhadiran',
         ],
         'sections' => [
@@ -110,6 +113,7 @@ return [
             'absent_list_hub' => 'Daftar Siswa & Personil Tidak Hadir (Sakit, Izin, Alpa)',
             'absent_list_student' => 'Daftar Siswa Tidak Hadir (Sakit, Izin, Alpa)',
             'absent_list_staff' => 'Daftar Guru & Staf Tidak Hadir (Sakit, Izin/Cuti, Alpa)',
+            'subject_attendance' => 'Log Presensi Per Mata Pelajaran',
         ],
         'columns' => [
             'date' => 'Tanggal',
@@ -133,6 +137,10 @@ return [
             'absent_category' => 'Kategori Ketidakhadiran',
             'reason' => 'Keterangan / Alasan',
             'rate' => 'Persentase',
+            'subject' => 'Mata Pelajaran',
+            'session_time' => 'Jam Sesi',
+            'teacher' => 'Pengajar',
+            'source' => 'Sumber',
         ],
         'labels' => [
             'teacher_short' => 'Guru',
@@ -142,6 +150,9 @@ return [
             'early_minutes' => '(:minutesm cepat)',
             'no_written_notes' => 'Tidak ada keterangan tertulis',
             'absent_unexcused' => 'Alpa / Tanpa Keterangan',
+            'source_subject_scan' => 'Scan Mapel',
+            'source_teacher_mark' => 'Input Guru',
+            'source_derived_gate' => 'Dari Gerbang',
         ],
         'empty' => [
             'logs_heading' => 'Tidak Ada Catatan Presensi',
@@ -156,6 +167,8 @@ return [
             'absent_desc_student' => 'Tidak ada catatan siswa yang sakit, izin, atau alpa pada periode ini.',
             'absent_all_present_staff' => 'Semua Pegawai Hadir',
             'absent_desc_staff' => 'Tidak ada catatan guru atau staf yang sakit, izin, atau alpa pada periode ini.',
+            'subject_heading' => 'Belum Ada Presensi Mapel',
+            'subject_desc' => 'Tidak ditemukan catatan presensi mata pelajaran pada rentang tanggal dan filter yang dipilih.',
         ],
     ],
 ];

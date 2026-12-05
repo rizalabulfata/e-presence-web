@@ -2,7 +2,7 @@
     <div class="space-y-6">
         {{-- Filter Header Bar --}}
         <x-filament::section>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div class="grid grid-cols-1 {{ $activeTab === 'subject_attendance' ? 'md:grid-cols-5' : 'md:grid-cols-4' }} gap-4 items-end">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.class_group') }}</label>
                     <x-filament::input.wrapper>
@@ -14,6 +14,20 @@
                         </x-filament::input.select>
                     </x-filament::input.wrapper>
                 </div>
+
+                @if($activeTab === 'subject_attendance')
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.subject') }}</label>
+                        <x-filament::input.wrapper>
+                            <x-filament::input.select wire:model.live="filterSubjectId">
+                                <option value="">{{ __('attendance.reports.filters.all_subjects') }}</option>
+                                @foreach($this->subjects as $subj)
+                                    <option value="{{ $subj->id }}">{{ $subj->name }} ({{ $subj->code }})</option>
+                                @endforeach
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                @endif
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ __('attendance.reports.filters.status') }}</label>
@@ -138,6 +152,15 @@
                 size="sm"
             >
                 {{ __('attendance.reports.tabs.class_recap_student') }}
+            </x-filament::button>
+
+            <x-filament::button
+                wire:click="setTab('subject_attendance')"
+                :color="$activeTab === 'subject_attendance' ? 'primary' : 'gray'"
+                icon="heroicon-o-book-open"
+                size="sm"
+            >
+                {{ __('attendance.reports.tabs.subject_attendance') }}
             </x-filament::button>
 
             <x-filament::button
@@ -340,7 +363,104 @@
             </x-filament::section>
         @endif
 
-        {{-- Tab 4: Absent List --}}
+        {{-- Tab 4: Subject Attendance --}}
+        @if($activeTab === 'subject_attendance')
+            <x-filament::section :heading="__('attendance.reports.sections.subject_attendance')">
+                <div class="overflow-x-auto -mx-6 -mb-6">
+                    <table class="w-full text-start divide-y divide-gray-200 dark:divide-white/5 text-sm">
+                        <thead class="bg-gray-50 dark:bg-white/5">
+                            <tr>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.date') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.subject') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.class') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.student_name') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.teacher') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.status') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.source') }}</th>
+                                <th class="px-4 py-3 text-start text-xs font-semibold text-gray-950 dark:text-white uppercase tracking-wider">{{ __('attendance.reports.columns.notes') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-white/5">
+                            @forelse($this->subject_logs as $log)
+                                <tr class="hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75">
+                                    <td class="px-4 py-3 text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                                        <div>{{ $log->date ? \Carbon\Carbon::parse($log->date)->translatedFormat('d M Y') : '-' }}</div>
+                                        @if($log->session)
+                                            <div class="text-[11px] text-gray-400">
+                                                {{ substr((string) $log->session->start_time, 0, 5) }} - {{ substr((string) $log->session->end_time, 0, 5) }}
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="font-semibold text-gray-950 dark:text-white">{{ $log->session?->subject?->name ?? '-' }}</div>
+                                        <div class="text-[11px] font-mono text-gray-500">{{ $log->session?->subject?->code ?? '-' }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
+                                        {{ $log->session?->classGroup?->name ?? $log->person?->classGroup?->name ?? '-' }}
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="font-medium text-gray-950 dark:text-white">{{ $log->person?->name ?? '-' }}</div>
+                                        <div class="text-[11px] font-mono text-gray-500">{{ $log->person?->identifier_number ?? '-' }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
+                                        {{ $log->substituteTeacher?->name ?? $log->session?->teacher?->name ?? '-' }}
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        @php
+                                            $badgeColor = match($log->status) {
+                                                'present' => 'success',
+                                                'late' => 'warning',
+                                                'sick' => 'info',
+                                                'excused' => 'purple',
+                                                'absent' => 'danger',
+                                                default => 'gray',
+                                            };
+                                            $statusLabel = match($log->status) {
+                                                'present' => __('attendance.present'),
+                                                'late' => __('attendance.late'),
+                                                'sick' => __('attendance.sick'),
+                                                'excused' => __('attendance.excused'),
+                                                'absent' => __('attendance.reports.kpi.absent'),
+                                                default => $log->status,
+                                            };
+                                        @endphp
+                                        <x-filament::badge :color="$badgeColor" size="sm">
+                                            {{ $statusLabel }}
+                                        </x-filament::badge>
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-500">
+                                        @php
+                                            $sourceLabel = match($log->source) {
+                                                'subject_scan' => __('attendance.reports.labels.source_subject_scan'),
+                                                'teacher_mark' => __('attendance.reports.labels.source_teacher_mark'),
+                                                'derived_gate' => __('attendance.reports.labels.source_derived_gate'),
+                                                default => $log->source ?? '-',
+                                            };
+                                        @endphp
+                                        {{ $sourceLabel }}
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
+                                        {{ $log->remarks ?? '-' }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="py-12">
+                                        <x-filament::empty-state
+                                            icon="heroicon-o-book-open"
+                                            :heading="__('attendance.reports.empty.subject_heading')"
+                                            :description="__('attendance.reports.empty.subject_desc')"
+                                        />
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-filament::section>
+        @endif
+
+        {{-- Tab 5: Absent List --}}
         @if($activeTab === 'absent_list')
             <x-filament::section :heading="__('attendance.reports.sections.absent_list_student')">
                 <div class="overflow-x-auto -mx-6 -mb-6">

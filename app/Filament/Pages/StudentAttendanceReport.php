@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Domain\Academic\Models\ClassGroup;
+use App\Domain\Academic\Models\Subject;
 use App\Domain\Attendance\Models\AttendanceDay;
+use App\Domain\Attendance\Models\SessionAttendance;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
@@ -46,11 +48,13 @@ class StudentAttendanceReport extends Page
 
     protected static ?int $navigationSort = 6;
 
-    public string $activeTab = 'summary'; // summary, daily_log, class_recap, absent_list
+    public string $activeTab = 'summary'; // summary, daily_log, class_recap, subject_attendance, absent_list
 
     public string $exportLocale = 'id';
 
     public ?int $filterClassGroupId = null;
+
+    public ?int $filterSubjectId = null;
 
     public string $filterDateFrom = '';
 
@@ -78,6 +82,19 @@ class StudentAttendanceReport extends Page
         $schoolId = app(CurrentSchool::class)->get();
 
         return ClassGroup::where('school_id', $schoolId)->orderBy('name')->get();
+    }
+
+    /**
+     * @return Collection<int, Subject>
+     */
+    public function getSubjectsProperty(): Collection
+    {
+        $schoolId = app(CurrentSchool::class)->get();
+
+        return Subject::where('school_id', $schoolId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
     }
 
     /**
@@ -146,6 +163,42 @@ class StudentAttendanceReport extends Page
         }
 
         return $query->orderByDesc('attendance_days.date')
+            ->orderBy('persons.name')
+            ->limit(200)
+            ->get();
+    }
+
+    /**
+     * Subject-level session attendance logs (/scan/{code} and teacher roll-call)
+     */
+    public function getSubjectLogsProperty(): Collection
+    {
+        $schoolId = app(CurrentSchool::class)->get();
+
+        $query = SessionAttendance::withoutSchoolScope()
+            ->where('session_attendances.school_id', $schoolId)
+            ->whereDate('session_attendances.date', '>=', $this->filterDateFrom)
+            ->whereDate('session_attendances.date', '<=', $this->filterDateTo)
+            ->join('timetable_sessions', 'timetable_sessions.id', '=', 'session_attendances.timetable_session_id')
+            ->join('persons', 'persons.id', '=', 'session_attendances.person_id')
+            ->where('persons.type', 'student')
+            ->select('session_attendances.*')
+            ->with(['session.subject', 'session.classGroup', 'session.teacher', 'person.classGroup', 'substituteTeacher']);
+
+        if ($this->filterClassGroupId) {
+            $query->where('timetable_sessions.class_group_id', $this->filterClassGroupId);
+        }
+
+        if ($this->filterSubjectId) {
+            $query->where('timetable_sessions.subject_id', $this->filterSubjectId);
+        }
+
+        if ($this->filterStatus !== 'all') {
+            $query->where('session_attendances.status', $this->filterStatus);
+        }
+
+        return $query->orderByDesc('session_attendances.date')
+            ->orderBy('timetable_sessions.start_time')
             ->orderBy('persons.name')
             ->limit(200)
             ->get();
@@ -258,6 +311,47 @@ class StudentAttendanceReport extends Page
                         $row->excused,
                         $row->absent,
                         $row->rate.'%',
+                    ]);
+                }
+            } elseif ($tab === 'subject_attendance') {
+                fputcsv($handle, [
+                    $loc === 'id' ? 'Tanggal' : 'Date',
+                    $loc === 'id' ? 'Mata Pelajaran' : 'Subject',
+                    $loc === 'id' ? 'Kelas' : 'Class',
+                    $loc === 'id' ? 'Jam Sesi' : 'Session Time',
+                    $loc === 'id' ? 'Nama Siswa' : 'Student Name',
+                    $loc === 'id' ? 'NIS' : 'NIS',
+                    $loc === 'id' ? 'Pengajar' : 'Teacher',
+                    $loc === 'id' ? 'Status' : 'Status',
+                    $loc === 'id' ? 'Sumber' : 'Source',
+                    $loc === 'id' ? 'Catatan' : 'Notes',
+                ]);
+
+                $statusLabels = [
+                    'present' => $loc === 'id' ? 'Hadir' : 'Present',
+                    'late' => $loc === 'id' ? 'Terlambat' : 'Late',
+                    'sick' => $loc === 'id' ? 'Sakit' : 'Sick',
+                    'excused' => $loc === 'id' ? 'Izin' : 'Excused',
+                    'absent' => $loc === 'id' ? 'Alpa' : 'Absent',
+                ];
+
+                foreach ($this->subject_logs as $log) {
+                    $sessionTime = $log->session
+                        ? substr((string) $log->session->start_time, 0, 5).' - '.substr((string) $log->session->end_time, 0, 5)
+                        : '-';
+                    $teacherName = $log->substituteTeacher?->name ?? $log->session?->teacher?->name ?? '-';
+
+                    fputcsv($handle, [
+                        $log->date ? Carbon::parse($log->date)->format('Y-m-d') : '-',
+                        $log->session?->subject?->name ?? '-',
+                        $log->session?->classGroup?->name ?? $log->person?->classGroup?->name ?? '-',
+                        $sessionTime,
+                        $log->person?->name ?? '-',
+                        $log->person?->identifier_number ?? '-',
+                        $teacherName,
+                        $statusLabels[$log->status] ?? $log->status,
+                        $log->source ?? '-',
+                        $log->remarks ?? '-',
                     ]);
                 }
             } else {

@@ -24,3 +24,12 @@
 ---
 
 <!-- Add new entries below this line -->
+
+## [2026-12-05] - Child Subject Attendance & Weekly Schedule Endpoints
+### Added
+- `GET /api/v1/parent/children/{id}/schedule` — returns the child's weekly active `TimetableSession` list (`day_of_week`, `subject_code`, `subject_name`, `teacher_name`, `start_time`, `end_time`, `room`) merged with today's `SessionAttendance` status (`today_status`, `today_source`, `today_remarks`, `today_recorded_at`). Requires `auth:sanctum`, `ability:parent:access`, `permission:api.parent.children.view`. Consumed by `../school-epresence-mobile` (`SchoolApiClient::getSchedule()`, `ScheduleController`).
+
+### Changed
+- `GET /api/v1/parent/children/{id}/today` — added non-breaking `subject_attendances` array listing today's timetable sessions merged with `SessionAttendance` status, plus `early_departure_minutes` and `notes` inside `attendance` (breaking: no).
+- `GET /api/v1/parent/children/{id}/attendance` — added non-breaking `early_departure_minutes` and `notes` fields to each item in `records[]` (breaking: no).
+- `GET /api/v1/parent/updates` — added non-breaking `subject_attendances` array of updated `SessionAttendance` records since `since` (breaking: no).

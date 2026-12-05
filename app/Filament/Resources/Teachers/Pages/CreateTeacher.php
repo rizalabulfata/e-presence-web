@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teachers\Pages;
 
 use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Filament\Concerns\FillsFormWithFakeData;
 use App\Filament\Concerns\HasBackNavigation;
 use App\Filament\Resources\Teachers\TeacherResource;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Support\Str;
 
 class CreateTeacher extends CreateRecord
 {
+    use FillsFormWithFakeData;
     use HasBackNavigation;
 
     protected static string $resource = TeacherResource::class;

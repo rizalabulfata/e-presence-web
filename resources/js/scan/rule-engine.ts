@@ -236,7 +236,7 @@ export async function evaluateScan(
     const isEntryExplicit = scanMode === 'entry';
     const hasAlreadyCheckedIn = Boolean(attendanceToday?.in_time);
 
-    if (isExitExplicit || (hasAlreadyCheckedIn && timeStr > checkinEnd && !isEntryExplicit)) {
+    if (hasAlreadyCheckedIn && (isExitExplicit || (timeStr > checkinEnd && !isEntryExplicit))) {
         // Prevent double checkout on the same day (no duplicate card or overwrite)
         if (attendanceToday?.out_time) {
             sound.playDuplicate();
@@ -478,9 +478,9 @@ export async function evaluateManualMark(
         (rawToday?.last_scanned_at ? getLocalIsoDate(new Date(rawToday.last_scanned_at), schoolTz) : null);
     const attendanceToday = recordDate === dateStr ? rawToday : undefined;
 
-    let attendanceType: 'in' | 'out' = scanMode === 'exit' ? 'out' : 'in';
-    if (scanMode === 'auto') {
-        attendanceType = attendanceToday?.in_time ? 'out' : 'in';
+    let attendanceType: 'in' | 'out' = 'in';
+    if (attendanceToday?.in_time && (scanMode === 'exit' || scanMode === 'auto')) {
+        attendanceType = 'out';
     }
 
     const checkoutStart = schedule?.checkout_start ?? '14:00:00';

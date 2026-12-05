@@ -283,6 +283,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'ability:parent:access', 'throttle:parent-api'])->prefix('parent')->group(function () {
         Route::get('/children', [ParentApiController::class, 'children'])->middleware('permission:api.parent.children.view');
         Route::get('/children/{id}/today', [ParentApiController::class, 'today'])->middleware('permission:api.parent.children.view');
+        Route::get('/children/{id}/schedule', [ParentApiController::class, 'schedule'])->middleware('permission:api.parent.children.view');
         Route::get('/children/{id}/attendance', [ParentApiController::class, 'attendanceHistory'])->middleware('permission:api.parent.children.view');
         Route::get('/updates', [ParentApiController::class, 'updates'])->middleware('permission:api.parent.children.view');
         Route::post('/leave-requests', [ParentApiController::class, 'storeLeaveRequest'])->middleware('permission:api.parent.leave.create');

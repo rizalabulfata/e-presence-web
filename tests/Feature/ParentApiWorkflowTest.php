@@ -131,7 +131,10 @@ test('parent can retrieve today attendance status of linked child', function () 
         'date' => $today,
         'status' => 'present',
         'in_time' => Carbon::now('Asia/Jakarta')->setTime(6, 45, 0),
+        'out_time' => Carbon::now('Asia/Jakarta')->setTime(11, 30, 0),
         'late_minutes' => 0,
+        'early_departure_minutes' => 30,
+        'notes' => 'Pulang Lebih Awal: Izin Urusan Keluarga',
     ]);
 
     $response = $this->withHeader('Authorization', 'Bearer '.$this->parentToken)
@@ -141,11 +144,13 @@ test('parent can retrieve today attendance status of linked child', function () 
         ->assertJsonStructure([
             'child' => ['id', 'name', 'identifier_number'],
             'date',
-            'attendance' => ['status', 'in_time', 'out_time', 'late_minutes'],
+            'attendance' => ['status', 'in_time', 'out_time', 'late_minutes', 'early_departure_minutes', 'notes'],
         ]);
 
-    expect($response->json('attendance.status'))->toBe('present');
-    expect($response->json('attendance.in_time'))->toBe('06:45:00');
+    expect($response->json('attendance.status'))->toBe('present')
+        ->and($response->json('attendance.in_time'))->toBe('06:45:00')
+        ->and($response->json('attendance.early_departure_minutes'))->toBe(30)
+        ->and($response->json('attendance.notes'))->toBe('Pulang Lebih Awal: Izin Urusan Keluarga');
 });
 
 test('parent cannot access attendance of an unlinked student', function () {
@@ -179,7 +184,10 @@ test('parent can retrieve monthly attendance history and statistics', function (
         'date' => '2026-10-02',
         'status' => 'late',
         'in_time' => Carbon::parse('2026-10-02 07:15:00'),
+        'out_time' => Carbon::parse('2026-10-02 11:30:00'),
         'late_minutes' => 15,
+        'early_departure_minutes' => 45,
+        'notes' => 'Pulang Lebih Awal: Sakit',
     ]);
 
     AttendanceDay::create([
@@ -211,6 +219,10 @@ test('parent can retrieve monthly attendance history and statistics', function (
     expect($response->json('summary.present_count'))->toBe(1);
     expect($response->json('summary.late_count'))->toBe(1);
     expect($response->json('summary.sick_count'))->toBe(1);
+
+    $earlyRecord = collect($response->json('records'))->firstWhere('date', '2026-10-02');
+    expect($earlyRecord['early_departure_minutes'])->toBe(45)
+        ->and($earlyRecord['notes'])->toBe('Pulang Lebih Awal: Sakit');
 });
 
 test('parent can submit leave request with attachment and idempotent client_request_id', function () {

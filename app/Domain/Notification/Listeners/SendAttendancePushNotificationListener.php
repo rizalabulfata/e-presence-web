@@ -91,7 +91,7 @@ class SendAttendancePushNotificationListener implements ShouldQueue
         $isIndonesian = $locale === 'id';
 
         if (! $isIndonesian) {
-            if ($event->attendanceType === 'out') {
+            if (in_array($event->attendanceType, ['out', 'check_out'], true)) {
                 return [
                     'School Departure',
                     "{$studentName} left school at {$time}.",
@@ -112,7 +112,7 @@ class SendAttendancePushNotificationListener implements ShouldQueue
         }
 
         // Indonesian Localization with Tone Toggle (LNG-28) & Emoji Setting (§5.6)
-        if ($event->attendanceType === 'out') {
+        if (in_array($event->attendanceType, ['out', 'check_out'], true)) {
             $body = $tone === 'resmi'
                 ? "{$studentName} telah melakukan absensi pulang pukul {$time}."
                 : "{$studentName} sudah pulang dari sekolah pukul {$time}.";

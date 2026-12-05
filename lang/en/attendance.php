@@ -50,6 +50,8 @@ return [
             'status' => 'Attendance Status',
             'status_short' => 'Status:',
             'all_statuses' => 'All Statuses',
+            'subject' => 'Subject',
+            'all_subjects' => 'All Subjects',
             'date_range' => 'Date Range',
             'role_student' => 'Students',
             'role_teacher' => 'Teachers',
@@ -89,6 +91,7 @@ return [
             'daily_log_staff' => 'Staff Daily Log',
             'class_recap_hub' => 'Class Summary',
             'class_recap_student' => 'Class Breakdown',
+            'subject_attendance' => 'Subject Attendance',
             'absent_list' => 'Absence List',
         ],
         'sections' => [
@@ -110,6 +113,7 @@ return [
             'absent_list_hub' => 'Absent Students & Staff (Sick, Excused, Absent)',
             'absent_list_student' => 'Absent Students (Sick, Excused, Absent)',
             'absent_list_staff' => 'Absent Teachers & Staff (Sick, Leave, Absent)',
+            'subject_attendance' => 'Subject Session Attendance Log',
         ],
         'columns' => [
             'date' => 'Date',
@@ -133,6 +137,10 @@ return [
             'absent_category' => 'Absence Type',
             'reason' => 'Notes / Reason',
             'rate' => 'Rate',
+            'subject' => 'Subject',
+            'session_time' => 'Session Time',
+            'teacher' => 'Teacher',
+            'source' => 'Source',
         ],
         'labels' => [
             'teacher_short' => 'Teacher',
@@ -142,6 +150,9 @@ return [
             'early_minutes' => '(:minutesm early)',
             'no_written_notes' => 'No written notes',
             'absent_unexcused' => 'Absent (Unexcused)',
+            'source_subject_scan' => 'Subject Scan',
+            'source_teacher_mark' => 'Teacher Mark',
+            'source_derived_gate' => 'Gate Derived',
         ],
         'empty' => [
             'logs_heading' => 'No Attendance Records',
@@ -156,6 +167,8 @@ return [
             'absent_desc_student' => 'No students were marked sick, excused, or absent in this period.',
             'absent_all_present_staff' => 'All Staff Present',
             'absent_desc_staff' => 'No teachers or staff were marked sick, on leave, or absent in this period.',
+            'subject_heading' => 'No Subject Attendance Records',
+            'subject_desc' => 'No subject session attendance records match the selected date range and filters.',
         ],
     ],
 ];

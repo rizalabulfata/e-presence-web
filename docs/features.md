@@ -206,7 +206,7 @@ Related mobile app: [`../school-epresence-mobile`](../school-epresence-mobile) (
 ### `StudentAttendanceReport`
 - **Purpose**: Student attendance summary, daily log, per-class recap, absent list, and localized CSV export.
 - **Class / File**: `app/Filament/Pages/StudentAttendanceReport.php`.
-- **Controls**: Tabs `summary|daily_log|class_recap|absent_list`; Filters: `filterClassGroupId`, `filterDateFrom`, `filterDateTo`, `filterStatus`, `exportLocale`; `exportCsv()`.
+- **Controls**: Tabs `summary|daily_log|class_recap|subject_attendance|absent_list`; Filters: `filterClassGroupId`, `filterSubjectId`, `filterDateFrom`, `filterDateTo`, `filterStatus`, `exportLocale`; `exportCsv()`.
 - **Permissions**: `HasPageShield` (`View:StudentAttendanceReport`).
 - **Status**: Done *(Note: `daily_logs` & `absent_list` cap at 200 rows, affecting CSV export)*.
 
