@@ -62,7 +62,7 @@ beforeEach(function () {
     Schedule::create([
         'school_id' => $this->school->id,
         'name' => 'Jadwal Sekolah Reguler',
-        'day_of_week' => now()->dayOfWeekIso,
+        'day_of_week' => now('Asia/Jakarta')->dayOfWeekIso,
         'checkin_start' => '06:00:00',
         'checkin_cutoff' => '07:00:00',
         'checkin_end' => '12:00:00',

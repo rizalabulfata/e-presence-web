@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('sync_changes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->string('entity_type'); // person, identifier, schedule, class_group
             $table->string('entity_id');
             $table->enum('operation', ['created', 'updated', 'deleted']);

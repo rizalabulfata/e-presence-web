@@ -22,7 +22,6 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class BiometricConsentResource extends Resource
 {
@@ -30,53 +29,65 @@ class BiometricConsentResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedFingerPrint;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Data Personil';
-
-    protected static ?string $navigationLabel = 'Persetujuan Biometrik';
-
-    protected static ?string $modelLabel = 'Persetujuan Biometrik';
-
-    protected static ?string $pluralModelLabel = 'Persetujuan Biometrik';
-
     protected static ?int $navigationSort = 4;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.roster');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('roster.biometrics.label');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('roster.biometrics.label');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('roster.biometrics.label');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Select::make('person_id')
-                    ->label('Siswa / Personil')
+                    ->label(__('roster.biometrics.person'))
                     ->options(fn () => Person::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id'))
                     ->required()
                     ->searchable(),
                 Select::make('guardian_id')
-                    ->label('Wali Murid (Opsional)')
+                    ->label(__('roster.biometrics.guardian_opt'))
                     ->options(fn () => Guardian::query()->orderBy('name')->pluck('name', 'id'))
                     ->nullable()
                     ->searchable(),
                 Select::make('scope')
-                    ->label('Cakupan Izin')
+                    ->label(__('roster.biometrics.scope'))
                     ->options([
-                        'all' => 'Semua Biometrik (Sidik Jari & Wajah)',
-                        'fingerprint' => 'Hanya Sidik Jari',
-                        'face' => 'Hanya Pengenalan Wajah',
+                        'all' => __('roster.biometrics.scope_all'),
+                        'fingerprint' => __('roster.biometrics.scope_fingerprint'),
+                        'face' => __('roster.biometrics.scope_face'),
                     ])
                     ->default('all')
                     ->required(),
                 Select::make('status')
-                    ->label('Status Persetujuan')
+                    ->label(__('roster.biometrics.status'))
                     ->options([
-                        'granted' => 'Disetujui (Granted)',
-                        'revoked' => 'Dicabut (Revoked)',
+                        'granted' => __('roster.biometrics.status_granted'),
+                        'revoked' => __('roster.biometrics.status_revoked'),
                     ])
                     ->default('granted')
                     ->required(),
                 FileUpload::make('evidence_path')
-                    ->label('Berkas Surat Persetujuan Bertanda Tangan')
+                    ->label(__('roster.biometrics.evidence'))
                     ->directory('biometric-consents')
                     ->nullable(),
                 Textarea::make('revoked_reason')
-                    ->label('Alasan Pencabutan (bila dicabut)')
+                    ->label(__('roster.biometrics.revoked_reason'))
                     ->nullable(),
             ]);
     }
@@ -86,34 +97,29 @@ class BiometricConsentResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('person.name')
-                    ->label('Nama Siswa / Personil')
+                    ->label(__('roster.biometrics.col_person'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('person.type')
-                    ->label('Peran')
+                    ->label(__('roster.biometrics.col_role'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'student' => 'Siswa',
-                        'teacher' => 'Guru',
-                        'staff' => 'Staf',
-                        default => $state,
-                    })
+                    ->formatStateUsing(fn (string $state): string => __('roster.type.'.$state) !== 'roster.type.'.$state ? __('roster.type.'.$state) : $state)
                     ->color('gray'),
                 TextColumn::make('guardian.name')
-                    ->label('Wali Murid')
-                    ->placeholder('Mandiri / Staf'),
+                    ->label(__('roster.biometrics.col_guardian'))
+                    ->placeholder(__('roster.biometrics.guardian_self')),
                 TextColumn::make('scope')
-                    ->label('Cakupan')
+                    ->label(__('roster.biometrics.col_scope'))
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'all' => 'Sidik Jari & Wajah',
-                        'fingerprint' => 'Sidik Jari',
-                        'face' => 'Wajah',
+                        'all' => __('roster.biometrics.scope_all_short'),
+                        'fingerprint' => __('roster.biometrics.scope_fingerprint_short'),
+                        'face' => __('roster.biometrics.scope_face_short'),
                         default => $state,
                     })
                     ->badge(),
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('admin.common.status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'granted' => 'success',
@@ -121,57 +127,57 @@ class BiometricConsentResource extends Resource
                         default => 'warning',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'granted' => 'Aktif (Disetujui)',
-                        'revoked' => 'Dicabut',
+                        'granted' => __('roster.biometrics.status_active'),
+                        'revoked' => __('roster.biometrics.status_revoked_short'),
                         default => $state,
                     }),
                 IconColumn::make('evidence_path')
-                    ->label('Surat Fisik')
+                    ->label(__('roster.biometrics.col_evidence'))
                     ->boolean()
                     ->state(fn (BiometricConsent $record): bool => ! empty($record->evidence_path)),
                 TextColumn::make('granted_at')
-                    ->label('Tanggal Disetujui')
+                    ->label(__('roster.biometrics.col_granted_at'))
                     ->dateTime('d M Y H:i')
                     ->placeholder('-'),
                 TextColumn::make('revoked_at')
-                    ->label('Tanggal Dicabut')
+                    ->label(__('roster.biometrics.col_revoked_at'))
                     ->dateTime('d M Y H:i')
                     ->placeholder('-'),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Filter Status')
+                    ->label(__('roster.biometrics.filter_status'))
                     ->options([
-                        'granted' => 'Aktif (Disetujui)',
-                        'revoked' => 'Dicabut',
+                        'granted' => __('roster.biometrics.status_active'),
+                        'revoked' => __('roster.biometrics.status_revoked_short'),
                     ]),
                 SelectFilter::make('scope')
-                    ->label('Filter Cakupan')
+                    ->label(__('roster.biometrics.filter_scope'))
                     ->options([
-                        'all' => 'Semua',
-                        'fingerprint' => 'Sidik Jari',
-                        'face' => 'Wajah',
+                        'all' => __('roster.biometrics.scope_filter_all'),
+                        'fingerprint' => __('roster.biometrics.scope_fingerprint_short'),
+                        'face' => __('roster.biometrics.scope_face_short'),
                     ]),
             ])
             ->recordActions([
                 Action::make('revoke')
-                    ->label('Cabut Izin')
+                    ->label(__('roster.biometrics.action_revoke'))
                     ->icon('heroicon-o-no-symbol')
                     ->color('danger')
                     ->visible(fn (BiometricConsent $record): bool => $record->isActive())
                     ->requiresConfirmation()
                     ->schema([
                         Textarea::make('reason')
-                            ->label('Alasan Pencabutan')
-                            ->default('Permintaan wali murid / siswa')
+                            ->label(__('roster.biometrics.revoke_reason_label'))
+                            ->default(fn (): string => __('roster.biometrics.revoke_reason_default'))
                             ->required(),
                     ])
                     ->action(function (BiometricConsent $record, array $data, BiometricConsentService $service): void {
                         $service->revokeConsent($record->person, $record->guardian, $data['reason']);
 
                         Notification::make()
-                            ->title('Izin Berhasil Dicabut')
-                            ->body('Template biometrik siswa telah dihapus dari sistem.')
+                            ->title(__('roster.biometrics.notif_revoked_title'))
+                            ->body(__('roster.biometrics.notif_revoked_body'))
                             ->warning()
                             ->send();
                     }),

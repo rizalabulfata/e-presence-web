@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('guardians', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('name');
             $table->enum('relationship', ['father', 'mother', 'guardian'])->default('guardian');
@@ -18,14 +18,16 @@ return new class extends Migration
             $table->string('email')->nullable();
             $table->text('address')->nullable();
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
             $table->index(['school_id', 'phone']);
         });
 
         Schema::create('guardian_person', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('guardian_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained('persons')->cascadeOnDelete();
+            $table->foreignId('guardian_id')->constrained()->restrictOnDelete();
+            $table->foreignId('person_id')->constrained('persons')->restrictOnDelete();
             $table->boolean('is_primary')->default(true);
             $table->timestamps();
 

@@ -4,17 +4,22 @@ interface ScannerHookOptions {
     onScan: (scannedValue: string) => void;
     maxIntervalMs?: number; // Maximum ms between keypresses for barcode/RFID wedge (wedge bursts are typically <20ms)
     minCodeLength?: number;
+    disabled?: boolean;
 }
 
 export function useRfidWedgeScanner({
     onScan,
     maxIntervalMs = 50,
     minCodeLength = 4,
+    disabled = false,
 }: ScannerHookOptions) {
     const bufferRef = useRef<string>('');
     const lastKeyTimeRef = useRef<number>(0);
+    const lastDispatchRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
 
     useEffect(() => {
+        if (disabled) return;
+
         const handleKeyDown = (e: KeyboardEvent) => {
             // Ignore keystrokes when typing into input/textarea unless it's the dedicated scanner input
             const target = e.target as HTMLElement | null;
@@ -37,7 +42,17 @@ export function useRfidWedgeScanner({
                     e.preventDefault();
                     // Normalize: uppercase, remove non-alphanumeric separators if standard UID
                     const normalized = scanned.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                    onScan(normalized.length > 0 ? normalized : scanned);
+                    const finalCode = normalized.length > 0 ? normalized : scanned;
+
+                    if (
+                        lastDispatchRef.current.code === finalCode &&
+                        now - lastDispatchRef.current.time < 300
+                    ) {
+                        return;
+                    }
+                    lastDispatchRef.current = { code: finalCode, time: now };
+
+                    onScan(finalCode);
                 }
                 return;
             }
@@ -55,5 +70,5 @@ export function useRfidWedgeScanner({
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onScan, maxIntervalMs, minCodeLength]);
+    }, [onScan, maxIntervalMs, minCodeLength, disabled]);
 }

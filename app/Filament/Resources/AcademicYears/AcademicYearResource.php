@@ -14,7 +14,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class AcademicYearResource extends Resource
 {
@@ -22,15 +21,27 @@ class AcademicYearResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Data Akademik';
-
-    protected static ?string $navigationLabel = 'Tahun Ajaran';
-
-    protected static ?string $modelLabel = 'Tahun Ajaran';
-
-    protected static ?string $pluralModelLabel = 'Tahun Ajaran';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.academic_year');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.academic_years');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.academic_years');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation_groups.academic');
+    }
 
     public static function form(Schema $schema): Schema
     {

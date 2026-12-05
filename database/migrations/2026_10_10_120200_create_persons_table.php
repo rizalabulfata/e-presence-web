@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('persons', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('class_group_id')->nullable()->constrained('class_groups')->nullOnDelete();
             $table->enum('type', ['student', 'teacher', 'staff'])->default('student');
@@ -23,8 +23,9 @@ return new class extends Migration
             $table->string('photo_path')->nullable();
             $table->timestamps();
             $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
-            $table->unique(['school_id', 'identifier_number']);
+            $table->unique(['school_id', 'identifier_number', '_not_deleted']);
             $table->index(['school_id', 'type', 'status']);
         });
     }

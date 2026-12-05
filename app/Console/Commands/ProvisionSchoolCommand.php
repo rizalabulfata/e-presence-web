@@ -4,9 +4,12 @@ namespace App\Console\Commands;
 
 use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Attendance\Models\Schedule;
+use App\Domain\Authorization\Enums\RoleEnum;
 use App\Domain\Tenancy\Models\School;
 use App\Models\User;
+use Database\Seeders\RoleCatalogueSeeder;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -78,7 +81,7 @@ class ProvisionSchoolCommand extends Command
             'name' => $adminName,
             'email' => $adminEmail,
             'password' => Hash::make($rawPassword),
-            'role' => 'school_admin',
+            'role' => RoleEnum::SchoolAdmin->value,
             'is_active' => true,
         ]);
 
@@ -105,6 +108,16 @@ class ProvisionSchoolCommand extends Command
                 'is_active' => true,
             ]);
         }
+
+        // 5. Ensure system permissions are synchronized
+        Artisan::call('permissions:sync');
+
+        // 6. Seed Default Role Catalogue and assign school_admin to initial admin
+        (new RoleCatalogueSeeder)->seedSchoolRoles($school->id);
+        if (function_exists('setPermissionsTeamId')) {
+            setPermissionsTeamId($school->id);
+        }
+        $admin->assignRole(RoleEnum::SchoolAdmin->value);
 
         $this->newLine();
         $this->info("✓ Sekolah '{$name}' berhasil diprovisi!");

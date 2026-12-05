@@ -2,10 +2,13 @@
 
 use App\Domain\Academic\Models\AcademicYear;
 use App\Domain\Academic\Models\Grade;
+use App\Domain\Attendance\Models\Schedule;
 use App\Domain\Roster\Models\Person;
+use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Tenancy\Models\School;
 use App\Filament\Pages\SchoolSettings;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -27,11 +30,17 @@ beforeEach(function () {
         ],
     ]);
 
+    app(CurrentSchool::class)->set($this->school->id);
+
+    $this->seed(RolesAndPermissionsSeeder::class);
+
     $this->adminUser = User::factory()->create([
         'school_id' => $this->school->id,
         'role' => 'school_admin',
         'is_active' => true,
     ]);
+
+    $this->adminUser->assignRole('school_admin');
 });
 
 test('unauthenticated users are redirected to login', function () {
@@ -95,6 +104,60 @@ test('school admin can update school settings via SchoolSettings page', function
     expect($this->school->settings['checkin_cutoff'])->toBe('10:30:00');
     expect($this->school->settings['late_grace_period_minutes'])->toBe(15);
     expect($this->school->settings['clock_drift_threshold_seconds'])->toBe(90);
+});
+
+test('school admin can save daily schedules with various time formats without error', function () {
+    $this->actingAs($this->adminUser);
+
+    Livewire::test(SchoolSettings::class)
+        ->fillForm([
+            'name' => 'SMP Negeri 1 Surabaya',
+            'timezone' => 'Asia/Jakarta',
+            'locale' => 'id',
+            'daily_schedules' => [
+                [
+                    'day_of_week' => 1,
+                    'day_name' => 'Senin',
+                    'is_active' => true,
+                    'checkin_start' => '06:00:00',
+                    'checkin_cutoff' => '07:00:00',
+                    'checkin_end' => '08:00:00',
+                    'checkout_start' => '14:00:00',
+                    'checkout_end' => '17:00:00',
+                ],
+                [
+                    'day_of_week' => 2,
+                    'day_name' => 'Selasa',
+                    'is_active' => true,
+                    'checkin_start' => '06:00',
+                    'checkin_cutoff' => '07:00',
+                    'checkin_end' => '08:00',
+                    'checkout_start' => '14:00',
+                    'checkout_end' => '17:00',
+                ],
+            ],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $mondaySchedule = Schedule::withoutSchoolScope()
+        ->where('school_id', $this->school->id)
+        ->where('day_of_week', 1)
+        ->first();
+
+    expect($mondaySchedule)->not->toBeNull();
+    expect($mondaySchedule->checkin_start)->toBe('06:00:00');
+    expect($mondaySchedule->checkin_cutoff)->toBe('07:00:00');
+    expect($mondaySchedule->checkout_start)->toBe('14:00:00');
+
+    $tuesdaySchedule = Schedule::withoutSchoolScope()
+        ->where('school_id', $this->school->id)
+        ->where('day_of_week', 2)
+        ->first();
+
+    expect($tuesdaySchedule)->not->toBeNull();
+    expect($tuesdaySchedule->checkin_start)->toBe('06:00:00');
+    expect($tuesdaySchedule->checkin_cutoff)->toBe('07:00:00');
 });
 
 test('admin sees only own school records across resources', function () {

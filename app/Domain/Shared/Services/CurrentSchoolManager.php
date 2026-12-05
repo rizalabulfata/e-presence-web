@@ -20,6 +20,10 @@ class CurrentSchoolManager implements CurrentSchool
     {
         $this->currentSchoolId = $schoolId;
         $this->cachedSchool = null;
+
+        if (function_exists('setPermissionsTeamId')) {
+            setPermissionsTeamId($schoolId);
+        }
     }
 
     public function school(): ?School

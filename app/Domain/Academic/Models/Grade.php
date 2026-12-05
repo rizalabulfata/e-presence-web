@@ -2,9 +2,11 @@
 
 namespace App\Domain\Academic\Models;
 
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -15,6 +17,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Grade extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'classGroups' => 'rombongan belajar',
+        ];
+    }
+
     protected function casts(): array
     {
         return [

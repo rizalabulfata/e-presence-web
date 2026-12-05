@@ -112,7 +112,7 @@ class SessionAttendanceService
     }
 
     /**
-     * Record teacher manual roll-call for a session on a date.
+     * Record teacher manual roll-call or scan for a session on a date.
      *
      * @param  array<int, array{person_id: int, status: string, remarks?: string|null}>  $records
      * @return Collection<int, SessionAttendance>
@@ -121,7 +121,9 @@ class SessionAttendanceService
         TimetableSession $session,
         CarbonInterface|string $date,
         array $records,
-        ?User $teacherUser = null
+        ?User $teacherUser = null,
+        ?int $substituteTeacherId = null,
+        string $source = 'teacher_mark'
     ): Collection {
         $school = $session->school ?? School::find($session->school_id);
         $timezone = $school->timezone ?? 'Asia/Jakarta';
@@ -140,9 +142,10 @@ class SessionAttendanceService
                 ],
                 [
                     'status' => $record['status'],
-                    'source' => 'teacher_mark',
+                    'source' => $source,
                     'remarks' => $record['remarks'] ?? null,
                     'marked_by_user_id' => $teacherUser?->id,
+                    'substitute_teacher_id' => $substituteTeacherId,
                 ]
             );
 

@@ -14,6 +14,7 @@ export interface IdentifierRecord {
     person_id: number;
     type: string;
     credential_hash: string;
+    status?: string;
     template_data?: string | null;
     quality_score?: number | null;
 }
@@ -42,6 +43,7 @@ export interface CalendarRecord {
 
 export interface AttendanceTodayRecord {
     person_id: number;
+    date?: string;
     in_time: string | null;
     out_time: string | null;
     status: string;
@@ -84,12 +86,44 @@ export interface MetaRecord {
     value: any;
 }
 
+export interface PendingCheckoutData {
+    event_uuid: string;
+    iso_timestamp: string;
+    time_str: string;
+    credential_hash: string;
+    raw_uid: string | null;
+    scan_mode: 'auto' | 'entry' | 'exit';
+    is_manual?: boolean;
+    person_id?: number;
+    in_time: string | null;
+    day_status: string;
+    late_minutes: number;
+}
+
 export interface EvaluationResult {
-    status: 'present' | 'late' | 'checkout' | 'duplicate_ignored' | 'unknown_identifier' | 'holiday_ignored';
+    status:
+        | 'present'
+        | 'late'
+        | 'checkout'
+        | 'duplicate_ignored'
+        | 'unknown_identifier'
+        | 'card_suspended'
+        | 'card_blocked'
+        | 'card_unassigned'
+        | 'holiday_ignored';
     message: string;
+    hint?: string;
+    raw_uid?: string;
+    credential_hash?: string;
     person?: PersonRecord;
     attendance_type?: 'in' | 'out';
     late_minutes?: number;
+    is_early_checkout?: boolean;
+    requires_early_reason?: boolean;
+    early_minutes?: number;
+    checkout_start?: string;
+    outbox_event_uuid?: string;
+    pending_checkout?: PendingCheckoutData;
     timestamp: string;
 }
 

@@ -3,14 +3,25 @@
 namespace App\Domain\Communication\Models;
 
 use App\Domain\Roster\Models\Guardian;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Announcement extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'reads' => 'data riwayat pembacaan pengumuman',
+        ];
+    }
+
     protected $fillable = [
         'school_id',
         'created_by_user_id',

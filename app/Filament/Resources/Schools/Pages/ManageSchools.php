@@ -14,7 +14,7 @@ class ManageSchools extends ManageRecords
     {
         return [
             CreateAction::make()
-                ->label('Tambah Sekolah Baru'),
+                ->label(__('admin.schools.add_new')),
         ];
     }
 }

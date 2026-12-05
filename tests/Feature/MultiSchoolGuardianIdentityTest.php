@@ -104,9 +104,9 @@ test('parent can access today attendance independently for children in different
     AttendanceDay::create([
         'school_id' => $this->schoolA->id,
         'person_id' => $this->child1->id,
-        'date' => now()->toDateString(),
+        'date' => now('Asia/Jakarta')->toDateString(),
         'status' => 'present',
-        'in_time' => now()->setTime(6, 45),
+        'in_time' => now('Asia/Jakarta')->setTime(6, 45),
         'late_minutes' => 0,
     ]);
 
@@ -114,7 +114,7 @@ test('parent can access today attendance independently for children in different
     AttendanceDay::create([
         'school_id' => $this->schoolB->id,
         'person_id' => $this->child2->id,
-        'date' => now()->toDateString(),
+        'date' => now('Asia/Jakarta')->toDateString(),
         'status' => 'sick',
     ]);
 

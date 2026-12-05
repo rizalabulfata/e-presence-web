@@ -1,0 +1,225 @@
+/* ==========================================================================
+   THEME: modern  ·  "Pagi di sekolah"
+   Concept: a school crest palette (deep navy + brass) with one large typographic
+   moment: a time-of-day greeting set in a display serif, with brass arcs rising
+   from the corner like morning light over the school hall. The form side stays
+   quiet and precise.
+
+   Options (set on <html> by head.blade.php):
+     data-lp-layout="split|centered"   data-lp-glass="on|off"
+     --lp-accent (brass by default)    --lp-overlay 0..1   --lp-hero-image url(...)
+   ========================================================================== */
+
+html[data-login-theme="modern"] {
+    --lp-navy: #0e1b2f;
+    --lp-navy-2: #16304d;
+    --lp-accent: #b8924a;
+    --lp-panel: #f4f6f8;
+    --lp-surface: #ffffff;
+    --lp-text: #16202e;
+    --lp-muted: #5b6778;
+    --lp-line: #d3dae3;
+    --lp-hero-w: 46%;
+    --lp-overlay: 0.72;
+    --lp-warn: #b45309;
+    --lp-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+    --lp-sans: "Figtree", "Segoe UI", system-ui, sans-serif;
+}
+html.dark[data-login-theme="modern"] {
+    --lp-navy: #08111f;
+    --lp-navy-2: #0f2238;
+    --lp-panel: #0b1422;
+    --lp-surface: #101c2f;
+    --lp-text: #e8edf4;
+    --lp-muted: #93a1b5;
+    --lp-line: #26364d;
+}
+html[data-login-theme="modern"] body { background: var(--lp-panel); }
+
+/* Hero (scene) ----------------------------------------------------------------- */
+html[data-login-theme="modern"] .lp-modern-hero {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--lp-hero-w);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2.75rem clamp(2rem, 4.5vw, 4.5rem) 3.25rem;
+    color: #f3f5f7;
+    background: linear-gradient(155deg, var(--lp-navy-2), var(--lp-navy) 62%);
+    overflow: hidden;
+    isolation: isolate;
+}
+/* optional photo + overlay */
+html[data-login-theme="modern"] .lp-modern-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+        linear-gradient(rgba(14, 27, 47, var(--lp-overlay)), rgba(14, 27, 47, var(--lp-overlay))),
+        var(--lp-hero-image, none) center / cover no-repeat;
+}
+/* brass arcs rising from the bottom-left corner */
+html[data-login-theme="modern"] .lp-modern-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-radial-gradient(circle at 0% 100%, transparent 0 52px, color-mix(in srgb, var(--lp-accent) 34%, transparent) 52px 53px);
+    -webkit-mask-image: radial-gradient(circle at 0% 100%, #000 0, #000 28%, transparent 72%);
+    mask-image: radial-gradient(circle at 0% 100%, #000 0, #000 28%, transparent 72%);
+}
+
+html[data-login-theme="modern"] .lp-modern-brand { display: flex; align-items: center; gap: 0.75rem; font: 600 1.05rem/1.2 var(--lp-sans); letter-spacing: 0.005em; }
+html[data-login-theme="modern"] .lp-modern-brand img { height: 2.25rem; width: auto; max-width: 9rem; object-fit: contain; }
+html[data-login-theme="modern"] .lp-modern-mark {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--lp-accent) 70%, transparent);
+    color: var(--lp-accent);
+    font: 600 1.1rem/1 var(--lp-display);
+}
+
+html[data-login-theme="modern"] .lp-modern-date { margin: 0 0 0.9rem; font: 500 0.95rem/1.3 var(--lp-sans); color: var(--lp-accent); }
+html[data-login-theme="modern"] .lp-modern-greeting {
+    margin: 0;
+    max-width: 11ch;
+    font: 350 clamp(2.9rem, 5.6vw, 5rem)/0.98 var(--lp-display);
+    font-variation-settings: "opsz" 144;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+html[data-login-theme="modern"] .lp-modern-tagline { margin: 1.1rem 0 0; max-width: 30ch; font: 400 1.05rem/1.55 var(--lp-sans); color: #b6c1d1; }
+
+html[data-login-theme="modern"] .lp-modern-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.85rem; max-width: 28rem; }
+html[data-login-theme="modern"] .lp-modern-points li {
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid color-mix(in srgb, var(--lp-accent) 80%, transparent);
+    font: 400 0.95rem/1.45 var(--lp-sans);
+    color: #d3dbe6;
+}
+html[data-login-theme="modern"] .lp-footer { color: var(--lp-muted); font-family: var(--lp-sans); inset-inline-start: var(--lp-hero-w); }
+
+/* Form side (Filament's own layout) ---------------------------------------------- */
+html[data-login-theme="modern"] .fi-simple-layout { width: calc(100% - var(--lp-hero-w)); margin-inline-start: var(--lp-hero-w); }
+html[data-login-theme="modern"] .fi-simple-main-ctn { padding: 4rem 1.5rem 4rem; }
+html[data-login-theme="modern"] .fi-simple-main {
+    width: 100%;
+    max-width: 25rem;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    font-family: var(--lp-sans);
+    color: var(--lp-text);
+}
+html[data-lp-page="index"][data-login-theme="modern"] .fi-simple-main {
+    max-width: 31rem;
+}
+html[data-lp-page="index"][data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-main {
+    max-width: 34rem;
+}
+@media (min-width: 64rem) {
+    html[data-lp-page="index"][data-login-theme="modern"]:not([data-lp-layout="centered"]) .fi-simple-header-logo {
+        display: none;
+    }
+}
+html[data-login-theme="modern"] .fi-simple-header { align-items: flex-start; text-align: left; margin-bottom: 1.75rem; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-header { align-items: center; text-align: center; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-header-heading,
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-header-subheading { text-align: center; }
+html[data-login-theme="modern"] .fi-logo { color: var(--lp-text); font-family: var(--lp-sans); }
+html[data-login-theme="modern"] .fi-simple-header-heading {
+    text-align: left;
+    font: 400 2.1rem/1.1 var(--lp-display);
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.015em;
+    color: var(--lp-text);
+}
+html[data-login-theme="modern"] .fi-simple-header-subheading { text-align: left; margin-top: 0.5rem; color: var(--lp-muted); font-size: 0.95rem; }
+
+html[data-login-theme="modern"] .fi-simple-main .fi-fo-field-label,
+html[data-login-theme="modern"] .fi-simple-main .fi-fo-field-label-content { font: 500 0.875rem/1.3 var(--lp-sans); color: var(--lp-text); }
+html[data-login-theme="modern"] .fi-simple-main .fi-input-wrp {
+    border-radius: 0.6rem;
+    background: var(--lp-surface);
+    box-shadow: 0 0 0 1px var(--lp-line);
+    transition: box-shadow 0.15s;
+}
+html[data-login-theme="modern"] .fi-simple-main .fi-input-wrp:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--lp-text) 35%, var(--lp-line)); }
+html[data-login-theme="modern"] .fi-simple-main .fi-input-wrp:focus-within {
+    box-shadow: 0 0 0 1px var(--lp-navy-2), 0 0 0 4px color-mix(in srgb, var(--lp-accent) 40%, transparent);
+}
+html.dark[data-login-theme="modern"] .fi-simple-main .fi-input-wrp:focus-within { box-shadow: 0 0 0 1px var(--lp-accent), 0 0 0 4px color-mix(in srgb, var(--lp-accent) 30%, transparent); }
+html[data-login-theme="modern"] .fi-simple-main .fi-input { font-family: var(--lp-sans); color: var(--lp-text); }
+html[data-login-theme="modern"] .fi-simple-main .fi-input::placeholder { color: var(--lp-muted); opacity: 0.7; }
+html[data-login-theme="modern"] .fi-simple-main .fi-fo-field-wrp-error-message { font-family: var(--lp-sans); }
+html[data-login-theme="modern"] .fi-simple-main .fi-checkbox-input:checked { background-color: var(--lp-navy-2); border-color: var(--lp-navy-2); }
+html.dark[data-login-theme="modern"] .fi-simple-main .fi-checkbox-input:checked { background-color: var(--lp-accent); border-color: var(--lp-accent); }
+
+html[data-login-theme="modern"] .fi-simple-main .fi-btn {
+    width: 100%;
+    padding-block: 0.75rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: var(--lp-navy-2);
+    color: #fff;
+    font: 600 0.975rem/1.2 var(--lp-sans);
+    box-shadow: inset 0 -2px 0 var(--lp-accent), 0 8px 20px -12px rgba(14, 27, 47, 0.7);
+    transition: background-color 0.15s, transform 0.15s;
+}
+html[data-login-theme="modern"] .fi-simple-main .fi-btn:hover { background: color-mix(in srgb, var(--lp-navy-2) 85%, #fff); }
+html[data-login-theme="modern"] .fi-simple-main .fi-btn:active { transform: translateY(1px); }
+html[data-login-theme="modern"] .fi-simple-main .fi-btn:focus-visible { outline: 3px solid var(--lp-accent); outline-offset: 3px; }
+html.dark[data-login-theme="modern"] .fi-simple-main .fi-btn { background: var(--lp-accent); color: #1a1405; box-shadow: none; }
+html.dark[data-login-theme="modern"] .fi-simple-main .fi-btn:hover { background: color-mix(in srgb, var(--lp-accent) 88%, #fff); }
+html[data-login-theme="modern"] .fi-simple-main a { color: var(--lp-navy-2); text-decoration-color: var(--lp-accent); text-underline-offset: 3px; }
+html.dark[data-login-theme="modern"] .fi-simple-main a { color: var(--lp-accent); }
+
+/* Centered variant: hero becomes the full backdrop, the form sits on a card ------- */
+html[data-login-theme="modern"][data-lp-layout="centered"] { --lp-hero-w: 100%; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .lp-modern-greet,
+html[data-login-theme="modern"][data-lp-layout="centered"] .lp-modern-points { display: none; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .lp-modern-hero { justify-content: flex-start; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-layout { width: 100%; margin-inline-start: 0; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .lp-footer { inset-inline-start: 0; color: #b6c1d1; }
+html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-main {
+    padding: 2.5rem 2.25rem 2.25rem;
+    border-radius: 1.1rem;
+    background: var(--lp-panel);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--lp-line) 70%, transparent), 0 40px 80px -30px rgba(0, 0, 0, 0.6);
+}
+html[data-login-theme="modern"][data-lp-layout="centered"][data-lp-glass="on"] .fi-simple-main {
+    background: color-mix(in srgb, var(--lp-panel) 90%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.3);
+    backdrop-filter: blur(22px) saturate(1.3);
+}
+
+/* Tablet / phone: hero shrinks to a banner above the form -------------------------- */
+@media (max-width: 63.99rem) {
+    html[data-login-theme="modern"] { --lp-hero-w: 100%; }
+    html[data-login-theme="modern"] .lp-scene { position: absolute; inset: 0 0 auto 0; height: 8.75rem; }
+    html[data-login-theme="modern"] .lp-modern-hero { inset: 0; flex-direction: row; align-items: flex-end; justify-content: space-between; padding: 3rem 1.25rem 1rem; gap: 0.75rem; }
+    html[data-login-theme="modern"] .lp-modern-points,
+    html[data-login-theme="modern"] .lp-modern-tagline,
+    html[data-login-theme="modern"] .lp-modern-date { display: none; }
+    html[data-login-theme="modern"] .lp-modern-brand { align-self: flex-end; font-size: 0.95rem; }
+    html[data-login-theme="modern"] .lp-modern-greeting { font-size: 1.55rem; max-width: none; text-align: right; }
+    html[data-login-theme="modern"] .fi-simple-layout { width: 100%; margin-inline-start: 0; padding-top: 9.5rem; }
+    html[data-lp-page="index"][data-login-theme="modern"]:not([data-lp-layout="centered"]) .fi-simple-header-logo { display: none; }
+    html[data-login-theme="modern"] .lp-footer { display: none; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .lp-footer { display: block; inset-inline-start: 0; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .lp-scene { position: fixed; height: auto; inset: 0; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-layout { padding-top: 4.25rem; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .lp-modern-greeting { display: none; }
+}
+@media (max-width: 30rem) {
+    html[data-login-theme="modern"] .fi-simple-main-ctn { padding: 1.25rem 0.25rem 2.5rem; }
+    html[data-login-theme="modern"] .fi-simple-header-heading { font-size: 1.65rem; }
+    html[data-login-theme="modern"][data-lp-layout="centered"] .fi-simple-main { padding: 1.5rem 1.05rem 1.35rem; }
+}

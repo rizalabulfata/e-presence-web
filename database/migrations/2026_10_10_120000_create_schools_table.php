@@ -11,13 +11,17 @@ return new class extends Migration
         Schema::create('schools', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('code')->unique();
+            $table->string('code');
             $table->string('timezone')->default('Asia/Jakarta');
             $table->string('locale')->default('id');
             $table->string('rfid_pepper')->nullable();
             $table->json('settings')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
+
+            $table->unique(['code', '_not_deleted']);
         });
     }
 

@@ -16,17 +16,17 @@ class GuardiansTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Nama Lengkap Wali')
+                    ->label(__('roster.guardians.name'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('relationship')
-                    ->label('Hubungan')
+                    ->label(__('roster.guardians.col_relationship'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => __('roster.guardian_relationship.'.$state) !== 'roster.guardian_relationship.'.$state ? __('roster.guardian_relationship.'.$state) : ucfirst($state))
                     ->color('primary'),
                 TextColumn::make('phone')
-                    ->label('No. Telepon / WA')
+                    ->label(__('roster.guardians.col_phone'))
                     ->searchable()
                     ->copyable(),
                 TextColumn::make('email')
@@ -34,19 +34,15 @@ class GuardiansTable
                     ->searchable()
                     ->placeholder('-'),
                 TextColumn::make('persons_count')
-                    ->label('Siswa Terhubung')
+                    ->label(__('roster.guardians.col_linked_students'))
                     ->counts('persons')
                     ->badge()
                     ->color('success'),
             ])
             ->filters([
                 SelectFilter::make('relationship')
-                    ->options([
-                        'father' => 'Ayah',
-                        'mother' => 'Ibu',
-                        'guardian' => 'Wali',
-                    ])
-                    ->label('Filter Hubungan'),
+                    ->options(fn (): array => __('roster.guardian_relationship'))
+                    ->label(__('roster.guardians.filter_relationship')),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -6,11 +6,18 @@ use App\Domain\Attendance\Contracts\IdentifierHasher;
 use App\Domain\Attendance\Events\AttendanceRecorded;
 use App\Domain\Attendance\Models\AttendanceDay;
 use App\Domain\Attendance\Models\AttendanceEvent;
+use App\Domain\Authorization\Enums\RoleEnum;
+use App\Domain\Card\Enums\IdentifierStatus;
+use App\Domain\Card\Models\IdentifierStatusHistory;
 use App\Domain\Device\Models\Device;
 use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Shared\Contracts\CurrentSchool;
+use App\Domain\Tenancy\Models\School;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Filament\Notifications\Actions\Action;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 
 class EventIngestService
@@ -88,6 +95,7 @@ class EventIngestService
 
         // 4. Resolve Identifier & Person
         $isManual = ! empty($payload['is_manual']) && ! empty($payload['person_id']);
+        $isUsedAfterBlockSync = false;
 
         if ($isManual) {
             $person = Person::withoutSchoolScope()
@@ -151,9 +159,10 @@ class EventIngestService
                 ->where('school_id', $schoolId)
                 ->where('credential_hash', $credHash)
                 ->with('person')
+                ->latest('id')
                 ->first();
 
-            if (! $identifier || ! $identifier->person) {
+            if (! $identifier) {
                 $rejectedEvent = AttendanceEvent::create([
                     'school_id' => $schoolId,
                     'device_id' => $device->id,
@@ -170,6 +179,8 @@ class EventIngestService
 
                 $this->getAnomalyService()->inspect($rejectedEvent, $device);
 
+                $this->checkUnknownCardThresholdAlert($schoolId, $now);
+
                 return [
                     'client_event_id' => $rejectedEvent->client_event_id,
                     'status' => 'rejected',
@@ -178,7 +189,56 @@ class EventIngestService
                 ];
             }
 
-            if ($identifier->status !== 'active') {
+            if (! $identifier->person || $identifier->status === IdentifierStatus::Unassigned->value) {
+                $rejectedEvent = AttendanceEvent::create([
+                    'school_id' => $schoolId,
+                    'device_id' => $device->id,
+                    'identifier_id' => $identifier->id,
+                    'client_event_id' => $clientEventId,
+                    'credential_hash' => $credHash,
+                    'scanned_at' => $scannedAt,
+                    'received_at' => $now,
+                    'device_drift_seconds' => $driftSeconds,
+                    'status' => 'rejected',
+                    'reject_reason' => 'card_unassigned',
+                    'source' => $payload['source'] ?? 'kiosk',
+                    'raw_payload' => ['drift_anomaly' => $isDriftAnomaly],
+                ]);
+
+                $this->getAnomalyService()->inspect($rejectedEvent, $device);
+
+                $this->checkUnknownCardThresholdAlert($schoolId, $now);
+
+                return [
+                    'client_event_id' => $rejectedEvent->client_event_id,
+                    'status' => 'rejected',
+                    'reject_reason' => 'card_unassigned',
+                    'person' => null,
+                ];
+            }
+
+            // As-of status evaluation (CRD-R8): evaluate card status at the event's scanned_at timestamp
+            $statusAtScan = $this->evaluateStatusAt($identifier, $scannedAt);
+
+            $isCurrentlyBlockedOrSuspended = in_array($identifier->status, [
+                IdentifierStatus::Blocked->value,
+                IdentifierStatus::Suspended->value,
+            ], true);
+
+            // Scans accepted offline before a block/suspension took effect are kept,
+            // but flagged used_after_block_sync if a block/suspension predates the sync
+            if ($isCurrentlyBlockedOrSuspended) {
+                $isUsedAfterBlockSync = true;
+            }
+
+            if ($statusAtScan !== IdentifierStatus::Active->value) {
+                $rejectReason = match ($statusAtScan) {
+                    IdentifierStatus::Suspended->value => 'card_suspended',
+                    IdentifierStatus::Blocked->value => 'card_blocked',
+                    IdentifierStatus::Unassigned->value => 'card_unassigned',
+                    default => 'card_inactive', // replaced or retired
+                };
+
                 $rejectedEvent = AttendanceEvent::create([
                     'school_id' => $schoolId,
                     'device_id' => $device->id,
@@ -190,14 +250,21 @@ class EventIngestService
                     'received_at' => $now,
                     'device_drift_seconds' => $driftSeconds,
                     'status' => 'rejected',
-                    'reject_reason' => 'suspended_credential',
+                    'reject_reason' => $rejectReason,
                     'source' => $payload['source'] ?? 'kiosk',
+                    'raw_payload' => array_merge(
+                        ['drift_anomaly' => $isDriftAnomaly],
+                        $isUsedAfterBlockSync ? ['used_after_block_sync' => true] : []
+                    ),
                 ]);
+
+                $this->getAnomalyService()->inspect($rejectedEvent, $device, $identifier->person);
 
                 return [
                     'client_event_id' => $rejectedEvent->client_event_id,
                     'status' => 'rejected',
-                    'reject_reason' => 'suspended_credential',
+                    'reject_reason' => $rejectReason,
+                    'used_after_block_sync' => $isUsedAfterBlockSync,
                     'person' => [
                         'id' => $identifier->person->id,
                         'name' => $identifier->person->name,
@@ -287,6 +354,7 @@ class EventIngestService
             $now,
             $driftSeconds,
             $isDriftAnomaly,
+            $isUsedAfterBlockSync,
             $payload,
             $evaluation
         ) {
@@ -306,9 +374,11 @@ class EventIngestService
                     'drift_anomaly' => $isDriftAnomaly,
                     'late_minutes' => $evaluation->lateMinutes,
                     'early_departure_minutes' => $evaluation->earlyDepartureMinutes,
-                ], ! empty($payload['is_manual']) ? [
-                    'manual_by_operator' => true,
                     'operator_notes' => $payload['operator_notes'] ?? null,
+                ], $isUsedAfterBlockSync ? [
+                    'used_after_block_sync' => true,
+                ] : [], ! empty($payload['is_manual']) ? [
+                    'manual_by_operator' => true,
                 ] : []),
             ]);
 
@@ -326,6 +396,7 @@ class EventIngestService
                 'late_minutes' => $evaluation->lateMinutes,
                 'early_departure_minutes' => $evaluation->earlyDepartureMinutes,
                 'clock_drift_seconds' => $driftSeconds,
+                'used_after_block_sync' => $isUsedAfterBlockSync,
                 'person' => [
                     'id' => $person->id,
                     'name' => $person->name,
@@ -333,5 +404,89 @@ class EventIngestService
                 ],
             ];
         });
+    }
+
+    /**
+     * Evaluate the identifier's status at a specific point in time using status history (CRD-R8).
+     */
+    protected function evaluateStatusAt(Identifier $identifier, CarbonImmutable $scannedAt): string
+    {
+        $historyAtScan = IdentifierStatusHistory::withoutSchoolScope()
+            ->where('identifier_id', $identifier->id)
+            ->where('created_at', '<=', $scannedAt)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($historyAtScan) {
+            return $historyAtScan->to_status;
+        }
+
+        // If no transition exists at or before scanned_at, check if transitions exist after scanned_at
+        $earliestHistory = IdentifierStatusHistory::withoutSchoolScope()
+            ->where('identifier_id', $identifier->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->first();
+
+        if ($earliestHistory && ! empty($earliestHistory->from_status)) {
+            return $earliestHistory->from_status;
+        }
+
+        // Fallback: check status_changed_at if set
+        if ($identifier->status_changed_at && $scannedAt->lt($identifier->status_changed_at)) {
+            if (in_array($identifier->status, [
+                IdentifierStatus::Blocked->value,
+                IdentifierStatus::Suspended->value,
+            ], true)) {
+                return IdentifierStatus::Active->value;
+            }
+        }
+
+        // Fallback to the current status
+        return $identifier->status;
+    }
+
+    protected function checkUnknownCardThresholdAlert(int $schoolId, CarbonImmutable $now): void
+    {
+        $school = School::find($schoolId);
+        if (! $school) {
+            return;
+        }
+
+        $threshold = (int) ($school->settings['unknown_card_alert_threshold'] ?? 5);
+        if ($threshold <= 0) {
+            return;
+        }
+
+        $todayCount = AttendanceEvent::where('school_id', $schoolId)
+            ->whereIn('reject_reason', ['unrecognized_credential', 'card_unassigned'])
+            ->whereDate('scanned_at', $now->toDateString())
+            ->count();
+
+        if ($todayCount >= $threshold && ($todayCount % $threshold === 0)) {
+            $admins = User::where(function ($q) use ($schoolId) {
+                $q->where('school_id', $schoolId)->orWhereNull('school_id');
+            })
+                ->where(function ($q) {
+                    $q->whereHas('roles', function ($rq) {
+                        $rq->whereIn('name', [RoleEnum::Staff->value, RoleEnum::SchoolAdmin->value, RoleEnum::SuperAdmin->value]);
+                    });
+                })
+                ->get();
+
+            if ($admins->isNotEmpty()) {
+                Notification::make()
+                    ->title(__('card.notifications.unknown_card_threshold_title', ['count' => $todayCount], $school->locale ?? 'id'))
+                    ->body(__('card.notifications.unknown_card_threshold_body', ['count' => $todayCount], $school->locale ?? 'id'))
+                    ->warning()
+                    ->actions([
+                        Action::make('view_queue')
+                            ->label(__('card.notifications.view_unassigned_queue', [], $school->locale ?? 'id'))
+                            ->url('/admin/unassigned-cards-queue'),
+                    ])
+                    ->sendToDatabase($admins);
+            }
+        }
     }
 }

@@ -2,7 +2,11 @@
 
 namespace App\Providers\Filament;
 
+use App\Domain\LoginAppearance\Services\LoginAppearanceResolver;
+use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\SetCurrentSchoolFromUser;
+use App\Http\Middleware\SetLocale;
+use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -14,7 +18,6 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -31,36 +34,79 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->brandName('SchoolAbsen')
-            ->login()
+            ->login(Login::class)
+            ->profile()
             ->colors([
                 'primary' => Color::Indigo,
             ])
             ->navigationGroups([
-                NavigationGroup::make('Kesiswaan & Roster'),
-                NavigationGroup::make('Data Akademik'),
-                NavigationGroup::make('Presensi & Jadwal'),
-                NavigationGroup::make('Pengaturan'),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.roster')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.academic')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.attendance')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.access_control')),
+                NavigationGroup::make(fn () => __('admin.navigation_groups.settings')),
             ])
-            ->renderHook(
-                PanelsRenderHook::USER_MENU_BEFORE,
-                fn (): View => view('filament.components.school-header-badge'),
-            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->plugin(FilamentShieldPlugin::make())
+            ->databaseNotifications()
+            // ->renderHook(
+            //     PanelsRenderHook::USER_MENU_BEFORE,
+            //     fn (): View => view('filament.components.school-header-badge'),
+            // )
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                function (): View {
+                    /** @var LoginAppearanceResolver $resolver */
+                    $resolver = app(LoginAppearanceResolver::class);
+
+                    $isPreview = request()->hasValidSignature() && (request()->filled('preview_token') || request()->boolean('lp_preview'));
+                    if ($isPreview && request()->filled('preview_token')) {
+                        $resolver->applyPreviewToken(request()->query('preview_token'));
+                    }
+
+                    return view('filament.auth.login.head', [
+                        'theme' => $resolver->theme()->value,
+                        'options' => $resolver->options()->toArray(),
+                        'preview' => $isPreview,
+                    ]);
+                },
+                scopes: Login::class,
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                function (): View {
+                    /** @var LoginAppearanceResolver $resolver */
+                    $resolver = app(LoginAppearanceResolver::class);
+
+                    $isPreview = request()->hasValidSignature() && (request()->filled('preview_token') || request()->boolean('lp_preview'));
+                    if ($isPreview && request()->filled('preview_token')) {
+                        $resolver->applyPreviewToken(request()->query('preview_token'));
+                    }
+
+                    return view('filament.auth.login.scene', [
+                        'theme' => $resolver->theme()->value,
+                        'options' => $resolver->options()->toArray(),
+                        'preview' => $isPreview,
+                    ]);
+                },
+                scopes: Login::class,
+            )
             ->pages([
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                SetLocale::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,
@@ -70,6 +116,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 SetCurrentSchoolFromUser::class,
-            ]);
+            ])
+            ->sidebarCollapsibleOnDesktop();
     }
 }

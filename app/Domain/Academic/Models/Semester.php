@@ -2,8 +2,11 @@
 
 namespace App\Domain\Academic\Models;
 
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
+use App\Domain\Shared\Exceptions\CannotDeleteRecordException;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -18,6 +21,42 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Semester extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [];
+    }
+
+    public function canBeDeleted(): array
+    {
+        if ($this->is_active) {
+            return [
+                'canDelete' => false,
+                'reason' => 'Tidak dapat menghapus semester yang sedang aktif.',
+            ];
+        }
+
+        return [
+            'canDelete' => true,
+            'reason' => null,
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function ($semester) {
+            if ($semester->is_active) {
+                throw new CannotDeleteRecordException(
+                    $semester,
+                    'is_active',
+                    1,
+                    'Tidak dapat menghapus semester yang sedang aktif.'
+                );
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

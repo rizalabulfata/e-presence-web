@@ -14,10 +14,8 @@ use App\Domain\Roster\Models\Guardian;
 use App\Domain\Roster\Models\Identifier;
 use App\Domain\Roster\Models\Person;
 use App\Domain\Tenancy\Models\School;
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -45,14 +43,11 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. Administrator User
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@school.sch.id'],
-            [
-                'name' => 'Kepala Tata Usaha',
-                'password' => Hash::make('password123'),
-            ]
-        );
+        // 2. Roles, Permissions & Initial System Users
+        $this->call(RolesAndPermissionsSeeder::class);
+        $this->call(LoginAppearanceSeeder::class);
+
+        $teacher = Person::where('school_id', $school->id)->where('type', 'teacher')->first();
 
         // 3. Academic Structure (P1-DB-01)
         $academicYear = AcademicYear::firstOrCreate(
@@ -81,8 +76,14 @@ class DatabaseSeeder extends Seeder
 
         $class7A = ClassGroup::firstOrCreate(
             ['school_id' => $school->id, 'academic_year_id' => $academicYear->id, 'name' => '7-A'],
-            ['grade_id' => $grade7->id]
+            [
+                'grade_id' => $grade7->id,
+                'homeroom_teacher_id' => $teacher?->id,
+            ]
         );
+        if ($class7A->homeroom_teacher_id === null && $teacher) {
+            $class7A->update(['homeroom_teacher_id' => $teacher->id]);
+        }
 
         // 4. Schedules (P1-DB-09)
         for ($day = 1; $day <= 5; $day++) {

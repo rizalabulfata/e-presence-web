@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('schedules', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('grade_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('class_group_id')->nullable()->constrained()->nullOnDelete();
             $table->string('name'); // e.g. "Jadwal Reguler Senin-Kamis"
@@ -22,13 +22,15 @@ return new class extends Migration
             $table->time('checkout_end')->default('17:00:00');
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
             $table->index(['school_id', 'day_of_week', 'is_active']);
         });
 
         Schema::create('calendar_days', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('academic_year_id')->nullable()->constrained()->nullOnDelete();
             $table->date('date');
             $table->enum('type', ['regular', 'holiday', 'exam', 'event'])->default('regular');

@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('devices', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->string('device_uuid')->unique();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->string('device_uuid');
             $table->string('name'); // e.g. "Gate Kiosk 01"
             $table->string('location')->nullable();
             $table->enum('type', ['kiosk', 'handheld', 'mobile'])->default('kiosk');
@@ -21,7 +21,10 @@ return new class extends Migration
             $table->timestamp('last_sync_at')->nullable();
             $table->string('client_version')->nullable();
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
+            $table->unique(['device_uuid', '_not_deleted']);
             $table->index(['school_id', 'status']);
         });
     }

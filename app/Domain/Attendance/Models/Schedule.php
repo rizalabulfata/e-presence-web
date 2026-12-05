@@ -4,9 +4,12 @@ namespace App\Domain\Attendance\Models;
 
 use App\Domain\Academic\Models\ClassGroup;
 use App\Domain\Academic\Models\Grade;
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -26,12 +29,83 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Schedule extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [];
+    }
+
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
             'day_of_week' => 'integer',
         ];
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function checkinStart(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => self::normalizeTimeString($value),
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function checkinCutoff(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => self::normalizeTimeString($value),
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function checkinEnd(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => self::normalizeTimeString($value),
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function checkoutStart(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => self::normalizeTimeString($value),
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function checkoutEnd(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => self::normalizeTimeString($value),
+        );
+    }
+
+    public static function normalizeTimeString(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        $parts = explode(':', trim($value));
+        $h = (int) ($parts[0] ?? 0);
+        $m = (int) ($parts[1] ?? 0);
+        $s = (int) ($parts[2] ?? 0);
+
+        return sprintf('%02d:%02d:%02d', $h, $m, $s);
     }
 
     /**

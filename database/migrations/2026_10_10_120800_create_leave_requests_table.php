@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('leave_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained('persons')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->foreignId('person_id')->constrained('persons')->restrictOnDelete();
             $table->foreignId('guardian_id')->nullable()->constrained()->nullOnDelete();
             $table->uuid('client_request_id');
             $table->enum('type', ['sick', 'excused', 'permit'])->default('sick');
@@ -24,6 +24,8 @@ return new class extends Migration
             $table->timestamp('reviewed_at')->nullable();
             $table->text('rejection_reason')->nullable();
             $table->timestamps();
+            $table->softDeletes();
+            $table->tinyInteger('_not_deleted')->nullable()->virtualAs('CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END');
 
             $table->unique(['school_id', 'client_request_id']);
             $table->index(['school_id', 'person_id', 'status']);

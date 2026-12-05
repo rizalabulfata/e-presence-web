@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('biometric_consents', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained('schools')->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained('persons')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained('schools')->restrictOnDelete();
+            $table->foreignId('person_id')->constrained('persons')->restrictOnDelete();
             $table->foreignId('guardian_id')->nullable()->constrained('guardians')->nullOnDelete();
             $table->string('scope', 30)->default('all'); // all, fingerprint, face
             $table->string('status', 30)->default('granted'); // granted, revoked

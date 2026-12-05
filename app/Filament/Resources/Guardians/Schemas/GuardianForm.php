@@ -15,37 +15,45 @@ class GuardianForm
     {
         return $schema
             ->components([
-                Section::make('Identitas Orang Tua / Wali')
+                Section::make(__('roster.guardians.section_identity'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('name')
-                                ->label('Nama Lengkap Wali')
+                                ->label(__('roster.guardians.name'))
                                 ->required()
                                 ->maxLength(255),
 
                             Select::make('relationship')
-                                ->label('Hubungan Keluarga')
-                                ->options([
-                                    'father' => 'Ayah',
-                                    'mother' => 'Ibu',
-                                    'guardian' => 'Wali',
-                                ])
+                                ->label(__('roster.guardians.relationship'))
+                                ->options(fn (): array => __('roster.guardian_relationship'))
                                 ->required(),
 
+                            Select::make('address_preference')
+                                ->label(__('roster.guardians.address_preference'))
+                                ->options([
+                                    'Ayah' => 'Ayah',
+                                    'Bunda' => 'Bunda',
+                                    'Bapak' => 'Bapak',
+                                    'Ibu' => 'Ibu',
+                                    'Ayah/Bunda' => 'Ayah/Bunda',
+                                ])
+                                ->placeholder(__('roster.guardians.address_pref_placeholder'))
+                                ->helperText(__('roster.guardians.address_pref_help')),
+
                             TextInput::make('phone')
-                                ->label('Nomor WhatsApp / Telepon')
+                                ->label(__('roster.guardians.phone'))
                                 ->tel()
                                 ->required()
                                 ->maxLength(30)
-                                ->helperText('Nomor ini digunakan untuk login aplikasi orang tua dan menerima notifikasi OTP/presensi.'),
+                                ->helperText(__('roster.guardians.phone_help')),
 
                             TextInput::make('email')
-                                ->label('Alamat Email')
+                                ->label(__('roster.guardians.email'))
                                 ->email()
                                 ->maxLength(255),
 
                             Textarea::make('address')
-                                ->label('Alamat Domisili')
+                                ->label(__('roster.guardians.address'))
                                 ->rows(3)
                                 ->columnSpanFull(),
                         ]),

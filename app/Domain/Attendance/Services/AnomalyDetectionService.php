@@ -26,7 +26,7 @@ class AnomalyDetectionService
                 'person_id' => $person?->id,
                 'device_id' => $device->id,
                 'type' => 'clock_drift',
-                'severity' => abs($event->device_drift_seconds) > 600 ? 'high' : 'medium',
+                'severity' => abs($event->device_drift_seconds) >= 600 ? 'high' : 'medium',
                 'details' => [
                     'drift_seconds' => $event->device_drift_seconds,
                     'threshold_seconds' => $driftThreshold,

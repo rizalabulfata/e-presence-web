@@ -89,3 +89,23 @@ test('rule engine rejects scan when no schedule exists for that date', function 
         ->and($result->isAccepted)->toBeFalse()
         ->and($result->rejectReason)->toBe('outside_schedule');
 });
+
+test('rule engine treats second checkout tap after out_time is already set as duplicate without overwriting', function () {
+    $inTime = CarbonImmutable::parse('2026-10-21 06:45:00', 'Asia/Jakarta');
+    $outTime = CarbonImmutable::parse('2026-10-21 15:00:00', 'Asia/Jakarta');
+    $secondOutTap = CarbonImmutable::parse('2026-10-21 15:10:00', 'Asia/Jakarta'); // 10m later (> debounce)
+
+    $day = new AttendanceDay([
+        'person_id' => 10,
+        'date' => '2026-10-21',
+        'status' => 'present',
+        'in_time' => $inTime,
+        'out_time' => $outTime,
+    ]);
+
+    $result = $this->engine->evaluate($this->person, $secondOutTap, $this->schedule, $day, 60);
+
+    expect($result->type)->toBe('duplicate')
+        ->and($result->isAccepted)->toBeFalse()
+        ->and($result->rejectReason)->toContain('already recorded');
+});

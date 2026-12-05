@@ -60,7 +60,11 @@ class AttendanceRuleEngine
             return AttendanceEvaluationResult::checkIn('present', 0);
         }
 
-        // Mode: CHECK-OUT
+        // Mode: CHECK-OUT — prevent overwriting if check-out is already recorded today
+        if ($currentDay->out_time !== null) {
+            return AttendanceEvaluationResult::duplicate('Check-out already recorded for today.');
+        }
+
         $checkoutStart = CarbonImmutable::parse("{$dateStr} {$schedule->checkout_start}", $tz);
         $earlyMinutes = 0;
 

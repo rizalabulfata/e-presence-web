@@ -15,6 +15,14 @@ export default defineConfig({
                 'resources/js/app.tsx',
                 'resources/css/scan.css',
                 'resources/js/scan/app.tsx',
+                'resources/css/filament/admin/theme.css',
+                'resources/css/login/base.css',
+                'resources/css/login/retro.css',
+                'resources/css/login/animated.css',
+                'resources/css/login/modern.css',
+                'resources/js/login/common.js',
+                'resources/js/login/animated.js',
+                'resources/js/login/modern.js',
             ],
             refresh: true,
             fonts: [
@@ -23,7 +31,9 @@ export default defineConfig({
                 }),
             ],
         }),
-        inertia(),
+        inertia({
+            ssr: false,
+        }),
         react(),
         babel({
             presets: [reactCompilerPreset()],

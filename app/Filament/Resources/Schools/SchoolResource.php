@@ -16,7 +16,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class SchoolResource extends Resource
 {
@@ -24,19 +23,26 @@ class SchoolResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedBuildingLibrary;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Sistem & Multi-Sekolah';
-
-    protected static ?string $navigationLabel = 'Manajemen Sekolah';
-
-    protected static ?string $modelLabel = 'Sekolah';
-
-    protected static ?string $pluralModelLabel = 'Daftar Sekolah';
-
     protected static ?int $navigationSort = 1;
 
-    public static function canViewAny(): bool
+    public static function getNavigationGroup(): ?string
     {
-        return auth()->user()?->isSuperAdmin() ?? false;
+        return __('admin.navigation_groups.platform');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.schools.nav');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.schools.label');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.schools.plural');
     }
 
     public static function form(Schema $schema): Schema
@@ -44,35 +50,35 @@ class SchoolResource extends Resource
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Nama Sekolah')
-                    ->placeholder('Contoh: SMA Negeri 1 Surabaya')
+                    ->label(__('admin.schools.name'))
+                    ->placeholder(__('admin.schools.name_placeholder'))
                     ->required()
                     ->maxLength(150),
                 TextInput::make('code')
-                    ->label('Kode Sekolah')
-                    ->placeholder('Contoh: SMAN1SBY')
+                    ->label(__('admin.schools.code'))
+                    ->placeholder(__('admin.schools.code_placeholder'))
                     ->required()
                     ->maxLength(50)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at')),
                 Select::make('timezone')
-                    ->label('Zona Waktu')
+                    ->label(__('admin.schools.timezone'))
                     ->options([
-                        'Asia/Jakarta' => 'WIB (Asia/Jakarta - UTC+7)',
-                        'Asia/Makassar' => 'WITA (Asia/Makassar - UTC+8)',
-                        'Asia/Jayapura' => 'WIT (Asia/Jayapura - UTC+9)',
+                        'Asia/Jakarta' => __('admin.schools.tz_wib'),
+                        'Asia/Makassar' => __('admin.schools.tz_wita'),
+                        'Asia/Jayapura' => __('admin.schools.tz_wit'),
                     ])
                     ->default('Asia/Jakarta')
                     ->required(),
                 Select::make('locale')
-                    ->label('Bahasa Default')
+                    ->label(__('admin.schools.default_locale'))
                     ->options([
-                        'id' => 'Bahasa Indonesia (ID)',
-                        'en' => 'English (EN)',
+                        'id' => __('admin.schools.locale_id_opt'),
+                        'en' => __('admin.schools.locale_en_opt'),
                     ])
                     ->default('id')
                     ->required(),
                 Toggle::make('is_active')
-                    ->label('Status Aktif')
+                    ->label(__('admin.schools.is_active'))
                     ->default(true),
             ]);
     }
@@ -82,25 +88,25 @@ class SchoolResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('code')
-                    ->label('Kode')
+                    ->label(__('admin.schools.col_code'))
                     ->badge()
                     ->color('primary')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
-                    ->label('Nama Sekolah')
+                    ->label(__('admin.schools.name'))
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
                 TextColumn::make('timezone')
-                    ->label('Timezone')
+                    ->label(__('admin.schools.col_timezone'))
                     ->badge()
                     ->color('gray'),
                 IconColumn::make('is_active')
-                    ->label('Status Aktif')
+                    ->label(__('admin.schools.is_active'))
                     ->boolean(),
                 TextColumn::make('created_at')
-                    ->label('Terdaftar')
+                    ->label(__('admin.schools.col_created'))
                     ->dateTime('d M Y')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

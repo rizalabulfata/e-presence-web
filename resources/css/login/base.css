@@ -1,0 +1,385 @@
+/* ==========================================================================
+   Login themes · shared base
+   Loaded for every non-classic theme. Everything is scoped to
+   html[data-login-theme] so nothing leaks into the rest of the admin panel.
+   ========================================================================== */
+
+/* The scene (decorative background layer) sits under Filament's layout. */
+html[data-login-theme] .lp-scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+html[data-login-theme]:not([data-login-theme="classic"]) .fi-simple-layout {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+}
+
+/* Ensure no topbar header or user menu dropdown renders on login pages */
+.fi-simple-layout-header {
+    display: none !important;
+}
+
+/* Caps Lock hint (created by common.js) ----------------------------------- */
+.lp-capslock {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    color: var(--lp-warn, #b45309);
+}
+.lp-capslock[hidden] { display: none; }
+.lp-capslock svg { width: 1rem; height: 1rem; flex: none; }
+html.dark .lp-capslock { color: var(--lp-warn-dark, #fbbf24); }
+
+/* Preview banner (shown only inside the admin live-preview iframe) --------- */
+.lp-preview-banner {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    padding: 0.4rem 1rem;
+    text-align: center;
+    font: 600 0.75rem/1.2 system-ui, sans-serif;
+    color: #fff;
+    background: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(6px);
+}
+
+html[data-login-theme] .fi-simple-header-logo,
+html[data-login-theme] .fi-logo {
+    margin-bottom: 0.75rem;
+}
+
+/* Index Landing Menu Buttons --------------------------------------------- */
+.lp-index-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    width: 100%;
+}
+
+.lp-index-btn {
+    display: flex;
+    align-items: center;
+    gap: 1.125rem;
+    width: 100%;
+    padding: 1.1rem 1.35rem;
+    border-radius: 1.15rem;
+    text-decoration: none !important;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    position: relative;
+    cursor: pointer;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1.5px solid rgba(229, 231, 235, 0.9);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    color: #111827;
+}
+
+html.dark .lp-index-btn {
+    background: rgba(31, 41, 55, 0.9);
+    border-color: rgba(75, 85, 99, 0.6);
+    color: #f9fafb;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+}
+
+.lp-index-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 20px -3px rgba(0, 0, 0, 0.12), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+    border-color: var(--lp-accent, #6366f1);
+}
+
+html.dark .lp-index-btn:hover {
+    box-shadow: 0 12px 20px -3px rgba(0, 0, 0, 0.4);
+    border-color: var(--lp-accent, #818cf8);
+}
+
+.lp-index-btn:active {
+    transform: translateY(0);
+}
+
+.lp-index-btn-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.95rem;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.lp-index-btn:hover .lp-index-btn-icon {
+    transform: scale(1.06);
+}
+
+.lp-index-btn-icon svg {
+    width: 1.65rem;
+    height: 1.65rem;
+}
+
+.lp-index-btn-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.lp-index-btn-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+}
+
+.lp-index-btn-desc {
+    font-size: 0.825rem;
+    line-height: 1.4;
+    color: #6b7280;
+}
+
+html.dark .lp-index-btn-desc {
+    color: #9ca3af;
+}
+
+.lp-index-btn-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: rgba(0, 0, 0, 0.04);
+    color: #9ca3af;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+}
+
+html.dark .lp-index-btn-arrow {
+    background: rgba(255, 255, 255, 0.06);
+    color: #9ca3af;
+}
+
+.lp-index-btn:hover .lp-index-btn-arrow {
+    transform: translateX(4px);
+    color: var(--lp-accent, #4f46e5);
+    background: rgba(79, 70, 229, 0.1);
+}
+
+/* Theme-specific button tweaks */
+html[data-login-theme="retro"] .lp-index-btn {
+    font-family: var(--lp-font-body, "Courier Prime", "Courier New", ui-monospace, monospace);
+    background: color-mix(in srgb, var(--lp-paper, #e8d594) 60%, #fff);
+    border: 2px solid var(--lp-ink, #1d2f5a);
+    box-shadow: 3px 3px 0 var(--lp-ink, #1d2f5a);
+    color: var(--lp-ink, #1d2f5a);
+    border-radius: 0.4rem;
+}
+
+html[data-login-theme="retro"].dark .lp-index-btn {
+    background: color-mix(in srgb, var(--lp-paper, #c7b068) 78%, #f8f2db);
+    border-color: var(--lp-ink, #17264a);
+    box-shadow: 3px 3px 0 var(--lp-ink, #17264a);
+    color: var(--lp-ink, #17264a);
+}
+
+html[data-login-theme="retro"] .lp-index-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--lp-ink, #1d2f5a);
+    border-color: var(--lp-stamp, #a8232b);
+}
+
+html[data-login-theme="retro"] .lp-index-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--lp-ink, #1d2f5a);
+}
+
+html[data-login-theme="retro"] .lp-index-btn-title {
+    font-family: var(--lp-font-display, "Special Elite", "Courier New", monospace);
+    font-weight: 400;
+}
+
+html[data-login-theme="retro"] .lp-index-btn-desc {
+    color: var(--lp-paper-text, #5a4a22);
+}
+
+html[data-login-theme="retro"] .lp-index-btn-arrow {
+    background: rgba(29, 47, 90, 0.08);
+    color: var(--lp-ink, #1d2f5a);
+    border: 1.5px solid color-mix(in srgb, var(--lp-ink, #1d2f5a) 30%, transparent);
+    border-radius: 0.35rem;
+}
+
+html[data-login-theme="retro"] .lp-index-btn:hover .lp-index-btn-arrow {
+    background: var(--lp-ink, #1d2f5a);
+    color: #f3e7bf;
+}
+
+html[data-login-theme="modern"] .lp-index-btn {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--lp-line, #d3dae3);
+    box-shadow: 0 8px 20px -8px rgba(14, 27, 47, 0.12);
+    color: var(--lp-text, #16202e);
+    border-radius: 0.9rem;
+}
+
+html[data-login-theme="modern"].dark .lp-index-btn {
+    background: rgba(16, 28, 47, 0.9);
+    border-color: var(--lp-line, #26364d);
+    box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+    color: var(--lp-text, #e8edf4);
+}
+
+html[data-login-theme="modern"] .lp-index-btn:hover {
+    border-color: var(--lp-accent, #b8924a);
+    box-shadow: 0 14px 28px -8px rgba(14, 27, 47, 0.2);
+}
+
+html[data-login-theme="animated"] .lp-index-btn {
+    background: var(--lp-field, rgba(255, 255, 255, 0.85));
+    border: 1px solid var(--lp-field-edge, rgba(15, 27, 51, 0.14));
+    box-shadow: 0 8px 24px -8px rgba(15, 27, 51, 0.12);
+    color: var(--lp-text, #0f1b33);
+}
+
+html[data-login-theme="animated"].dark .lp-index-btn {
+    background: var(--lp-field, rgba(8, 14, 31, 0.6));
+    border-color: var(--lp-field-edge, rgba(234, 240, 255, 0.18));
+    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.38);
+    color: var(--lp-text, #eaf0ff);
+}
+
+html[data-login-theme="animated"] .lp-index-btn:hover {
+    border-color: var(--lp-a, #14b8a6);
+    box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--lp-a, #14b8a6) 35%, transparent);
+}
+
+/* Topbar / Home navigation pill for login & index pages ---------------- */
+.lp-home-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(203, 213, 225, 0.85);
+    color: #1e293b;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.lp-home-pill:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+html.dark .lp-home-pill {
+    background: rgba(15, 23, 42, 0.82);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+}
+
+html.dark .lp-home-pill:hover {
+    background: rgba(15, 23, 42, 0.96);
+    color: #ffffff;
+}
+
+/* Footer line shared by all themes ---------------------------------------- */
+.lp-footer {
+    position: absolute;
+    inset: auto 0 0.9rem 0;
+    padding-inline: 1rem;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+/* Mobile adjustments for the 3-card portal menu ------------------------- */
+@media (max-width: 40rem) {
+    .lp-index-menu {
+        gap: 0.65rem;
+    }
+
+    .lp-index-btn {
+        gap: 0.85rem;
+        padding: 0.85rem 0.95rem;
+        border-radius: 0.95rem;
+        min-height: 4.5rem;
+    }
+
+    .lp-index-btn-icon {
+        width: 2.65rem;
+        height: 2.65rem;
+        border-radius: 0.75rem;
+    }
+
+    .lp-index-btn-icon svg {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+
+    .lp-index-btn-content {
+        gap: 0.125rem;
+    }
+
+    .lp-index-btn-title {
+        font-size: 0.975rem;
+        line-height: 1.25;
+    }
+
+    .lp-index-btn-desc {
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    .lp-index-btn-arrow {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.55rem;
+    }
+
+    .lp-index-btn-arrow svg {
+        width: 1rem;
+        height: 1rem;
+    }
+}
+
+@media (max-width: 24rem) {
+    .lp-index-btn {
+        gap: 0.7rem;
+        padding: 0.75rem 0.8rem;
+    }
+
+    .lp-index-btn-arrow {
+        display: none;
+    }
+}
+
+/* Reduced motion: stop everything, but keep end-states visible. ------------ */
+@media (prefers-reduced-motion: reduce) {
+    html[data-login-theme] *,
+    html[data-login-theme] *::before,
+    html[data-login-theme] *::after {
+        animation-delay: 0s !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        animation-fill-mode: both !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

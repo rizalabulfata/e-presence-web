@@ -2,9 +2,11 @@
 
 namespace App\Domain\Academic\Models;
 
+use App\Domain\Shared\Concerns\PreventsDeletionWithRelations;
 use App\Domain\Shared\Models\TenantModel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -18,6 +20,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class AcademicYear extends TenantModel
 {
+    use PreventsDeletionWithRelations, SoftDeletes;
+
+    public function preventDeleteRelations(): array
+    {
+        return [
+            'semesters' => 'semester',
+            'classGroups' => 'rombongan belajar',
+            'timetableSessions' => 'jadwal pelajaran',
+        ];
+    }
+
     protected function casts(): array
     {
         return [
@@ -41,5 +54,13 @@ class AcademicYear extends TenantModel
     public function classGroups(): HasMany
     {
         return $this->hasMany(ClassGroup::class);
+    }
+
+    /**
+     * @return HasMany<TimetableSession, $this>
+     */
+    public function timetableSessions(): HasMany
+    {
+        return $this->hasMany(TimetableSession::class);
     }
 }

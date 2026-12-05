@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('attendance_events', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
             $table->foreignId('device_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('person_id')->nullable()->constrained('persons')->nullOnDelete();
             $table->foreignId('identifier_id')->nullable()->constrained()->nullOnDelete();
@@ -32,8 +32,8 @@ return new class extends Migration
 
         Schema::create('attendance_days', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained('persons')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->foreignId('person_id')->constrained('persons')->restrictOnDelete();
             $table->foreignId('academic_year_id')->nullable()->constrained()->nullOnDelete();
             $table->date('date');
             $table->enum('status', ['present', 'late', 'excused', 'sick', 'absent'])->default('present');
@@ -53,9 +53,9 @@ return new class extends Migration
 
         Schema::create('attendance_adjustments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('attendance_day_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('adjusted_by_user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('school_id')->constrained()->restrictOnDelete();
+            $table->foreignId('attendance_day_id')->constrained()->restrictOnDelete();
+            $table->foreignId('adjusted_by_user_id')->constrained('users')->restrictOnDelete();
             $table->string('previous_status');
             $table->string('new_status');
             $table->text('reason');
