@@ -7,7 +7,7 @@ Related mobile app: [`../school-epresence-mobile`](../school-epresence-mobile) (
 
 ## 1. Navigation Tree
 
-- **Dashboard** (`Filament\Pages\Dashboard`, `/admin`) — Widget: `AccountWidget` (no custom widgets in `app/Filament/Widgets/`).
+- **Dashboard** (`App\Filament\Pages\Dashboard`, `/admin`) — Role-compliant 12-column responsive dashboard powered by `DashboardMetricsService` and 9 widgets in `app/Filament/Widgets/`: `DashboardWelcomeWidget` (greeting, role/context pills, `super_admin` school switcher, permission-gated quick actions), `SchoolStatsOverviewWidget` (`super_admin`/`foundation`/`school_admin`/`staff`), `TeacherStatsOverviewWidget` (`homeroom_teacher` class-scoped), `AttendanceTrendChartWidget` (7/14/30d line chart), `TodayAttendanceBreakdownChartWidget` (doughnut chart), `MultiSchoolOverviewTableWidget` (`super_admin` & `foundation`), `RecentGateActivityTableWidget` (`super_admin`/`school_admin`/`staff`), `OperationalAlertsWidget` (`super_admin`/`foundation`/`school_admin`/`staff`), `TeacherTodaySessionsWidget` & `TeacherClassAttendanceWatchlistWidget` (`homeroom_teacher`).
 - **Students & Roster** (`admin.navigation_groups.roster`)
   - `StudentResource` (`/admin/students`, sort 1)
   - `TeacherResource` (`/admin/teachers`, sort 2)

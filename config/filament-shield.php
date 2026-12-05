@@ -2,6 +2,17 @@
 
 declare(strict_types=1);
 use App\Domain\Tenancy\Models\School;
+use App\Filament\Pages\Dashboard as AppDashboard;
+use App\Filament\Widgets\AttendanceTrendChartWidget;
+use App\Filament\Widgets\DashboardWelcomeWidget;
+use App\Filament\Widgets\MultiSchoolOverviewTableWidget;
+use App\Filament\Widgets\OperationalAlertsWidget;
+use App\Filament\Widgets\RecentGateActivityTableWidget;
+use App\Filament\Widgets\SchoolStatsOverviewWidget;
+use App\Filament\Widgets\TeacherClassAttendanceWatchlistWidget;
+use App\Filament\Widgets\TeacherStatsOverviewWidget;
+use App\Filament\Widgets\TeacherTodaySessionsWidget;
+use App\Filament\Widgets\TodayAttendanceBreakdownChartWidget;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
@@ -216,6 +227,7 @@ return [
         'prefix' => 'view',
         'exclude' => [
             Dashboard::class,
+            AppDashboard::class,
         ],
     ],
 
@@ -236,6 +248,16 @@ return [
         'exclude' => [
             AccountWidget::class,
             FilamentInfoWidget::class,
+            DashboardWelcomeWidget::class,
+            SchoolStatsOverviewWidget::class,
+            TeacherStatsOverviewWidget::class,
+            AttendanceTrendChartWidget::class,
+            TodayAttendanceBreakdownChartWidget::class,
+            MultiSchoolOverviewTableWidget::class,
+            RecentGateActivityTableWidget::class,
+            OperationalAlertsWidget::class,
+            TeacherTodaySessionsWidget::class,
+            TeacherClassAttendanceWatchlistWidget::class,
         ],
     ],
 
