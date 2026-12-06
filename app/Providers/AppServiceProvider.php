@@ -226,6 +226,12 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(60)->by($key);
         });
+
+        RateLimiter::for('mobile-telemetry', function (Request $request) {
+            $actor = (string) ($request->user('sanctum')?->id ?? $request->ip());
+
+            return Limit::perMinute(30)->by('mobile-telemetry:'.$actor);
+        });
     }
 
     /**

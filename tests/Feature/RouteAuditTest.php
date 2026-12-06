@@ -15,6 +15,8 @@ test('route audit: every /api/v1 route has explicit authorization middleware or 
         'api/v1/scanner/pair',
         'api/v1/scanner/time',
         'api/v1/scanner/token',
+        'api/v1/mobile/version',
+        'api/v1/mobile/errors',
     ];
 
     $unguardedRoutes = [];

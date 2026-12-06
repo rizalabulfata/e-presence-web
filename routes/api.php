@@ -5,6 +5,7 @@ use App\Domain\Authorization\Enums\ApiPermission;
 use App\Domain\Roster\Models\Guardian;
 use App\Domain\Shared\Services\OtpService;
 use App\Http\Controllers\Api\MeApiController;
+use App\Http\Controllers\Api\MobileOpsApiController;
 use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Controllers\Api\ScannerApiController;
 use App\Http\Controllers\Api\TeacherSessionApiController;
@@ -310,6 +311,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'permission:api.staff.self.view'])->prefix('staff')->group(function () {
         Route::get('/attendance', [ParentApiController::class, 'staffAttendance']);
     });
+
+    // Mobile App Telemetry & Update Notifier (public/optional Sanctum for pre-login crash capture & version checks)
+    Route::get('/mobile/version', [MobileOpsApiController::class, 'latestVersion']);
+    Route::middleware('throttle:mobile-telemetry')->post('/mobile/errors', [MobileOpsApiController::class, 'reportErrors']);
 
     // Teacher Timetable & Roll Call Endpoints (P2-ADM-12 / P2-DOM-01 / F1-32)
     Route::middleware(['auth:sanctum'])->prefix('teacher')->group(function () {
