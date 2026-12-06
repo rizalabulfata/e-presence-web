@@ -52,7 +52,16 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, Notifiable, PreventsDeletionWithRelations, SoftDeletes;
+    use HasApiTokens, HasFactory, HasRoles {
+        HasRoles::assignRole as protected traitAssignRole;
+        HasRoles::removeRole as protected traitRemoveRole;
+        HasRoles::syncRoles as protected traitSyncRoles;
+    }
+
+    use Notifiable, PreventsDeletionWithRelations, SoftDeletes;
+
+    /** @var array<string, bool|int> */
+    private array $roleMemoCache = [];
 
     /**
      * The guard name for Spatie permissions and roles (pinned for both web and Sanctum).
@@ -152,18 +161,55 @@ class User extends Authenticatable implements FilamentUser
         return $relation;
     }
 
+    public function assignRole(mixed ...$roles): static
+    {
+        $this->roleMemoCache = [];
+
+        return $this->traitAssignRole(...$roles);
+    }
+
+    public function removeRole(mixed ...$role): static
+    {
+        $this->roleMemoCache = [];
+
+        return $this->traitRemoveRole(...$role);
+    }
+
+    public function syncRoles(mixed ...$roles): static
+    {
+        $this->roleMemoCache = [];
+
+        return $this->traitSyncRoles(...$roles);
+    }
+
+    public function setRelation($relation, $value): static
+    {
+        if ($relation === 'roles') {
+            $this->roleMemoCache = [];
+        }
+
+        return parent::setRelation($relation, $value);
+    }
+
     public function isSuperAdmin(): bool
     {
         if ($this->role === RoleEnum::SuperAdmin->value) {
             return true;
         }
 
-        if (! method_exists($this, 'roles')) {
-            return false;
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains(
+                fn ($role): bool => $role instanceof Role
+                    && $role->name === RoleEnum::SuperAdmin->value
+                    && ($role->pivot->school_id ?? null) === null
+            );
         }
 
-        // Check if user has global super_admin role without corrupting the in-memory roles relation
-        return $this->roles()
+        if (array_key_exists('super_admin', $this->roleMemoCache)) {
+            return (bool) $this->roleMemoCache['super_admin'];
+        }
+
+        return $this->roleMemoCache['super_admin'] = $this->roles()
             ->where('name', RoleEnum::SuperAdmin->value)
             ->whereNull('model_has_roles.school_id')
             ->exists();
@@ -171,26 +217,79 @@ class User extends Authenticatable implements FilamentUser
 
     public function isFoundation(): bool
     {
-        return $this->role === RoleEnum::Foundation->value
-            || $this->hasRole(RoleEnum::Foundation->value);
+        if ($this->role === RoleEnum::Foundation->value) {
+            return true;
+        }
+
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('name', RoleEnum::Foundation->value);
+        }
+
+        $cacheKey = 'foundation:'.$this->currentTeamScopeKey();
+
+        if (array_key_exists($cacheKey, $this->roleMemoCache)) {
+            return (bool) $this->roleMemoCache[$cacheKey];
+        }
+
+        return $this->roleMemoCache[$cacheKey] = $this->hasRole(RoleEnum::Foundation->value);
     }
 
     public function isSchoolAdmin(): bool
     {
-        return in_array($this->role, [RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value, RoleEnum::SchoolAdmin->value], true)
-            || $this->hasAnyRole([RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value, RoleEnum::SchoolAdmin->value]);
+        $roles = [RoleEnum::SuperAdmin->value, RoleEnum::Foundation->value, RoleEnum::SchoolAdmin->value];
+        if (in_array($this->role, $roles, true)) {
+            return true;
+        }
+
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->whereIn('name', $roles)->isNotEmpty();
+        }
+
+        $cacheKey = 'school_admin:'.$this->currentTeamScopeKey();
+
+        if (array_key_exists($cacheKey, $this->roleMemoCache)) {
+            return (bool) $this->roleMemoCache[$cacheKey];
+        }
+
+        return $this->roleMemoCache[$cacheKey] = $this->hasAnyRole($roles);
     }
 
     public function isTeacher(): bool
     {
-        return in_array($this->role, [RoleEnum::HomeroomTeacher->value, 'teacher'], true)
-            || $this->hasRole(RoleEnum::HomeroomTeacher->value);
+        if (in_array($this->role, [RoleEnum::HomeroomTeacher->value, 'teacher'], true)) {
+            return true;
+        }
+
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('name', RoleEnum::HomeroomTeacher->value);
+        }
+
+        $cacheKey = 'teacher:'.$this->currentTeamScopeKey();
+
+        if (array_key_exists($cacheKey, $this->roleMemoCache)) {
+            return (bool) $this->roleMemoCache[$cacheKey];
+        }
+
+        return $this->roleMemoCache[$cacheKey] = $this->hasRole(RoleEnum::HomeroomTeacher->value);
     }
 
     public function isOperator(): bool
     {
-        return in_array($this->role, [RoleEnum::Staff->value, 'operator'], true)
-            || $this->hasAnyRole([RoleEnum::Staff->value, 'operator']);
+        if (in_array($this->role, [RoleEnum::Staff->value, 'operator'], true)) {
+            return true;
+        }
+
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->whereIn('name', [RoleEnum::Staff->value, 'operator'])->isNotEmpty();
+        }
+
+        $cacheKey = 'operator:'.$this->currentTeamScopeKey();
+
+        if (array_key_exists($cacheKey, $this->roleMemoCache)) {
+            return (bool) $this->roleMemoCache[$cacheKey];
+        }
+
+        return $this->roleMemoCache[$cacheKey] = $this->hasAnyRole([RoleEnum::Staff->value, 'operator']);
     }
 
     public function isStaff(): bool
@@ -200,8 +299,21 @@ class User extends Authenticatable implements FilamentUser
 
     public function isGuardian(): bool
     {
-        return $this->role === RoleEnum::Guardian->value
-            || $this->hasRole(RoleEnum::Guardian->value);
+        if ($this->role === RoleEnum::Guardian->value) {
+            return true;
+        }
+
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('name', RoleEnum::Guardian->value);
+        }
+
+        $cacheKey = 'guardian:'.$this->currentTeamScopeKey();
+
+        if (array_key_exists($cacheKey, $this->roleMemoCache)) {
+            return (bool) $this->roleMemoCache[$cacheKey];
+        }
+
+        return $this->roleMemoCache[$cacheKey] = $this->hasRole(RoleEnum::Guardian->value);
     }
 
     /**
@@ -214,27 +326,60 @@ class User extends Authenticatable implements FilamentUser
             return RoleEnum::SuperAdmin->order();
         }
 
+        $cacheKey = 'highest_order:'.$this->currentTeamScopeKey();
+        if (array_key_exists($cacheKey, $this->roleMemoCache)) {
+            return (int) $this->roleMemoCache[$cacheKey];
+        }
+
+        $roleString = (string) $this->role;
         $orders = [];
 
-        // 1. Check assigned Spatie roles
-        if (method_exists($this, 'roles')) {
+        // 1. Check assigned Spatie roles (use eager-loaded relation when present)
+        if ($this->relationLoaded('roles')) {
+            foreach ($this->roles as $role) {
+                $roleOrder = $role instanceof Role ? $role->getAttribute('order') : null;
+                if ($roleOrder !== null) {
+                    $orders[] = (int) $roleOrder;
+                }
+            }
+        } else {
             $roleOrders = $this->roles()->whereNotNull('order')->pluck('order')->all();
             if (! empty($roleOrders)) {
-                $orders = array_merge($orders, $roleOrders);
+                $orders = array_merge($orders, array_map('intval', $roleOrders));
             }
         }
 
         // 2. Also check role string column on users table if present
-        if (! empty($this->role)) {
-            $roleRecord = Role::where('name', $this->role)->first();
-            if ($roleRecord && $roleRecord->order !== null) {
-                $orders[] = (int) $roleRecord->order;
-            } elseif ($enum = RoleEnum::tryFrom($this->role)) {
-                $orders[] = $enum->order();
+        if ($roleString !== '') {
+            $matchedRole = $this->relationLoaded('roles')
+                ? $this->roles->firstWhere('name', $roleString)
+                : null;
+
+            $matchedOrder = $matchedRole instanceof Role ? $matchedRole->getAttribute('order') : null;
+            if ($matchedOrder !== null) {
+                $orders[] = (int) $matchedOrder;
+            } else {
+                $roleOrder = once(fn (): ?int => ($val = Role::where('name', $roleString)->value('order')) !== null ? (int) $val : null);
+                if ($roleOrder !== null) {
+                    $orders[] = $roleOrder;
+                } elseif ($enum = RoleEnum::tryFrom($roleString)) {
+                    $orders[] = $enum->order();
+                }
             }
         }
 
-        return ! empty($orders) ? min($orders) : 100;
+        return $this->roleMemoCache[$cacheKey] = ! empty($orders) ? min($orders) : 100;
+    }
+
+    private function currentTeamScopeKey(): string
+    {
+        if (! function_exists('getPermissionsTeamId')) {
+            return 'global';
+        }
+
+        $teamId = getPermissionsTeamId();
+
+        return $teamId === null ? 'global' : (string) $teamId;
     }
 
     public function suspend(): void

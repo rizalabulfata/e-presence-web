@@ -58,7 +58,11 @@ class StudentResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()
-            ->where('type', 'student');
+            ->where('type', 'student')
+            ->with([
+                'classGroup:id,name',
+                'activeCard:id,person_id,card_number,raw_preview,status',
+            ]);
 
         return app(DataScope::class)
             ->scopeStudents($query);

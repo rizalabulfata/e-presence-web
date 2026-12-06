@@ -33,6 +33,13 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->spa()
+            ->spaUrlExceptions(fn (): array => [
+                '*/scan',
+                '*/scan/*',
+                url('/'),
+                url('/locale/*'),
+            ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->brandName('SchoolAbsen')
             ->login(Login::class)

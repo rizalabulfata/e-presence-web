@@ -14,6 +14,8 @@ use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Support\Collection;
 
 class MultiSchoolOverviewTableWidget extends TableWidget
 {
@@ -137,6 +139,13 @@ class MultiSchoolOverviewTableWidget extends TableWidget
      */
     private function summaryFor(School $school): array
     {
-        return $this->summaryCache[$school->id] ??= app(DashboardMetricsService::class)->getPerSchoolSummary($school);
+        if (! isset($this->summaryCache[$school->id])) {
+            $records = $this->getTableRecords();
+            $items = $records instanceof Paginator ? collect($records->items()) : Collection::wrap($records);
+            $schools = $items->filter(fn ($item): bool => $item instanceof School)->values();
+            $this->summaryCache = app(DashboardMetricsService::class)->getMultiSchoolSummaries($schools);
+        }
+
+        return $this->summaryCache[$school->id] ?? app(DashboardMetricsService::class)->getPerSchoolSummary($school);
     }
 }

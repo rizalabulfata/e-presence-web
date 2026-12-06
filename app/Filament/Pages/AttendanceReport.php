@@ -95,41 +95,57 @@ class AttendanceReport extends Page
     public function getMetricsProperty(): array
     {
         $schoolId = app(CurrentSchool::class)->get();
+        $role = $this->filterRole;
+        $classGroupId = $this->filterClassGroupId;
+        $from = $this->filterDateFrom;
+        $to = $this->filterDateTo;
 
-        $query = AttendanceDay::withoutSchoolScope()
-            ->where('attendance_days.school_id', $schoolId)
-            ->whereBetween('attendance_days.date', [$this->filterDateFrom, $this->filterDateTo])
-            ->join('persons', 'persons.id', '=', 'attendance_days.person_id')
-            ->where('persons.status', 'active');
+        return once(function () use ($schoolId, $role, $classGroupId, $from, $to): array {
+            $query = DB::table('attendance_days')
+                ->where('attendance_days.school_id', $schoolId)
+                ->whereBetween('attendance_days.date', [$from, $to])
+                ->join('persons', 'persons.id', '=', 'attendance_days.person_id')
+                ->where('persons.status', 'active')
+                ->whereNull('persons.deleted_at');
 
-        if ($this->filterRole !== 'all') {
-            $query->where('persons.type', $this->filterRole);
-        }
+            if ($role !== 'all') {
+                $query->where('persons.type', $role);
+            }
 
-        if ($this->filterClassGroupId) {
-            $query->where('persons.class_group_id', $this->filterClassGroupId);
-        }
+            if ($classGroupId) {
+                $query->where('persons.class_group_id', $classGroupId);
+            }
 
-        $totalRecords = (clone $query)->count();
-        $presentCount = (clone $query)->where('attendance_days.status', 'present')->count();
-        $lateCount = (clone $query)->where('attendance_days.status', 'late')->count();
-        $sickCount = (clone $query)->where('attendance_days.status', 'sick')->count();
-        $excusedCount = (clone $query)->where('attendance_days.status', 'excused')->count();
-        $absentCount = (clone $query)->where('attendance_days.status', 'absent')->count();
+            $row = $query->select([
+                DB::raw('COUNT(*) as total_count'),
+                DB::raw("SUM(CASE WHEN attendance_days.status = 'present' THEN 1 ELSE 0 END) as present_count"),
+                DB::raw("SUM(CASE WHEN attendance_days.status = 'late' THEN 1 ELSE 0 END) as late_count"),
+                DB::raw("SUM(CASE WHEN attendance_days.status = 'sick' THEN 1 ELSE 0 END) as sick_count"),
+                DB::raw("SUM(CASE WHEN attendance_days.status = 'excused' THEN 1 ELSE 0 END) as excused_count"),
+                DB::raw("SUM(CASE WHEN attendance_days.status = 'absent' THEN 1 ELSE 0 END) as absent_count"),
+            ])->first();
 
-        $attendanceRate = $totalRecords > 0
-            ? round((($presentCount + $lateCount) / $totalRecords) * 100, 1)
-            : 0;
+            $totalRecords = (int) ($row->total_count ?? 0);
+            $presentCount = (int) ($row->present_count ?? 0);
+            $lateCount = (int) ($row->late_count ?? 0);
+            $sickCount = (int) ($row->sick_count ?? 0);
+            $excusedCount = (int) ($row->excused_count ?? 0);
+            $absentCount = (int) ($row->absent_count ?? 0);
 
-        return [
-            'total' => $totalRecords,
-            'present' => $presentCount,
-            'late' => $lateCount,
-            'sick' => $sickCount,
-            'excused' => $excusedCount,
-            'absent' => $absentCount,
-            'rate' => $attendanceRate,
-        ];
+            $attendanceRate = $totalRecords > 0
+                ? round((($presentCount + $lateCount) / $totalRecords) * 100, 1)
+                : 0;
+
+            return [
+                'total' => $totalRecords,
+                'present' => $presentCount,
+                'late' => $lateCount,
+                'sick' => $sickCount,
+                'excused' => $excusedCount,
+                'absent' => $absentCount,
+                'rate' => $attendanceRate,
+            ];
+        });
     }
 
     /**

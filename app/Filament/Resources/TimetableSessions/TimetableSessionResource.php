@@ -344,8 +344,16 @@ class TimetableSessionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
+        $query = parent::getEloquentQuery()
+            ->with([
+                'academicYear:id,name',
+                'classGroup:id,name',
+                'subject:id,name,code,unique_code',
+                'teacher:id,name',
+            ]);
+
         return app(DataScope::class)
-            ->scopeTimetableSessions(parent::getEloquentQuery());
+            ->scopeTimetableSessions($query);
     }
 
     public static function getPages(): array

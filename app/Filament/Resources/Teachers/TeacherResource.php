@@ -57,7 +57,11 @@ class TeacherResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->whereIn('type', ['teacher', 'staff']);
+            ->whereIn('type', ['teacher', 'staff'])
+            ->with([
+                'user:id,email,role',
+                'activeCard:id,person_id,card_number,raw_preview,status',
+            ]);
     }
 
     public static function getRelations(): array

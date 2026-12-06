@@ -78,6 +78,7 @@ class UsersTable
                 SelectFilter::make('role')
                     ->label(__('admin.users.filter_role'))
                     ->options(fn (): array => Role::query()
+                        ->select(['name', 'order'])
                         ->orderBy('order', 'asc')
                         ->get()
                         ->mapWithKeys(fn ($r) => [

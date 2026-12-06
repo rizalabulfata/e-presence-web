@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Attendance\Contracts\IdentifierHasher;
 use App\Domain\Attendance\Events\AttendanceRecorded;
+use App\Domain\Attendance\Services\DashboardMetricsService;
 use App\Domain\Attendance\Services\HmacIdentifierHasher;
 use App\Domain\LoginAppearance\Services\LoginAppearanceResolver;
 use App\Domain\Notification\Contracts\PushNotificationService;
@@ -53,6 +54,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             LoginAppearanceResolver::class
+        );
+
+        $this->app->scoped(
+            DashboardMetricsService::class
         );
 
         $this->app->bind(
