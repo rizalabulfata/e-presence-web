@@ -25,6 +25,12 @@
 
 <!-- Add new entries below this line -->
 
+## [2026-12-06] - Mobile Error Telemetry, App Update Notifier & FCM HTTP v1 Fixes
+### Changed
+- `POST /api/v1/parent/leave-requests` — now also accepts `child_id` alias for `person_id` and `permission`/`other` type aliases for `permit`/`excused` (breaking: no).
+- `POST /api/v1/parent/devices` — falls back to `User` polymorphic tokenable when user has no `Guardian` profile (breaking: no).
+- `FcmPushNotificationService` — upgraded to support **FCM HTTP v1 API** (`FIREBASE_CREDENTIALS` / `FIREBASE_PROJECT_ID` with cached Google OAuth2 JWT) alongside legacy fallback.
+
 ## [2026-12-06] - Mobile Error Telemetry & App Update Notifier Endpoints
 ### Added
 - `POST /api/v1/mobile/errors` — accepts single or batched (`reports[]`) mobile crash/JS/API/manual bug reports (`throttle:mobile-telemetry`), optionally links authenticated Sanctum user/school, scrubs sensitive keys/tokens, deduplicates open issues by SHA-256 fingerprint, and surfaces them in Filament (`MobileErrorLogResource`).

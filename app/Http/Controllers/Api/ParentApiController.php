@@ -430,6 +430,17 @@ class ParentApiController extends Controller
      */
     public function storeLeaveRequest(Request $request): JsonResponse
     {
+        if (! $request->filled('person_id') && $request->filled('child_id')) {
+            $request->merge(['person_id' => $request->input('child_id')]);
+        }
+
+        $rawType = $request->input('type');
+        if ($rawType === 'permission') {
+            $request->merge(['type' => 'permit']);
+        } elseif ($rawType === 'other') {
+            $request->merge(['type' => 'excused']);
+        }
+
         $validated = $request->validate([
             'person_id' => ['required', 'integer'],
             'client_request_id' => ['nullable', 'string'],
@@ -543,10 +554,15 @@ class ParentApiController extends Controller
     public function registerDevice(Request $request): JsonResponse
     {
         $guardian = $this->getGuardian($request);
+        $user = $request->user();
 
-        if (! $guardian) {
-            return response()->json(['message' => 'Profil wali tidak ditemukan.'], 403);
+        if (! $guardian && ! $user) {
+            return response()->json(['message' => 'Profil pengguna tidak ditemukan.'], 403);
         }
+
+        $tokenableType = $guardian ? Guardian::class : User::class;
+        $tokenableId = $guardian ? $guardian->id : $user->id;
+        $schoolId = $guardian ? $guardian->school_id : $user->school_id;
 
         $validated = $request->validate([
             'token' => ['required', 'string'],
@@ -555,15 +571,15 @@ class ParentApiController extends Controller
             'locale' => ['nullable', 'string', 'max:10'],
         ]);
 
-        PushToken::updateOrCreate(
+        PushToken::withoutSchoolScope()->updateOrCreate(
             ['token' => $validated['token']],
             [
-                'school_id' => $guardian->school_id,
-                'tokenable_type' => Guardian::class,
-                'tokenable_id' => $guardian->id,
+                'school_id' => $schoolId,
+                'tokenable_type' => $tokenableType,
+                'tokenable_id' => $tokenableId,
                 'platform' => $validated['platform'],
                 'device_name' => $validated['device_name'] ?? null,
-                'locale' => $validated['locale'] ?? 'id',
+                'locale' => $validated['locale'] ?? ($user?->locale ?? 'id'),
                 'is_active' => true,
                 'last_used_at' => now(),
             ]

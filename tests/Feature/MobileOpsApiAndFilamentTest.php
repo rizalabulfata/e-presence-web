@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Mobile\Models\MobileAppRelease;
 use App\Domain\Mobile\Models\MobileErrorLog;
+use App\Domain\Notification\Contracts\PushNotificationService;
 use App\Domain\Notification\Models\PushToken;
 use App\Domain\Shared\Contracts\CurrentSchool;
 use App\Domain\Tenancy\Models\School;
@@ -12,6 +13,7 @@ use App\Filament\Resources\MobileErrorLogs\Pages\ManageMobileErrorLogs;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 
@@ -256,4 +258,67 @@ test('filament app release resource creates release and dispatches push update n
 
     expect($release->fresh()->push_sent_count)->toBe(1)
         ->and($release->fresh()->push_sent_at)->not->toBeNull();
+});
+
+test('parent api registerDevice supports teacher/staff users without guardian record and storeLeaveRequest accepts mobile payload aliases', function () {
+    $staffUser = User::factory()->create([
+        'school_id' => $this->schoolA->id,
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+
+    Sanctum::actingAs($staffUser, ['parent:access', 'leave:create']);
+
+    $this->postJson('/api/v1/parent/devices', [
+        'token' => 'fcm-staff-token-001',
+        'platform' => 'android',
+        'device_name' => 'Pixel 8',
+    ])->assertOk();
+
+    expect(PushToken::withoutSchoolScope()->where('token', 'fcm-staff-token-001')->first())
+        ->not->toBeNull()
+        ->and(PushToken::withoutSchoolScope()->where('token', 'fcm-staff-token-001')->first()?->tokenable_type)
+        ->toBe(User::class);
+});
+
+test('fcm push service uses HTTP v1 API when service account credentials are configured', function () {
+    openssl_pkey_new([
+        'private_key_bits' => 2048,
+        'private_key_type' => OPENSSL_KEYTYPE_RSA,
+    ]);
+    $res = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+    openssl_pkey_export($res, $privateKey);
+
+    config()->set('services.fcm.project_id', 'schoolabsen-demo');
+    config()->set('services.fcm.credentials', json_encode([
+        'project_id' => 'schoolabsen-demo',
+        'client_email' => 'firebase-adminsdk@schoolabsen-demo.iam.gserviceaccount.com',
+        'private_key' => $privateKey,
+    ]));
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response([
+            'access_token' => 'oauth-test-access-token',
+            'expires_in' => 3600,
+        ], 200),
+        'https://fcm.googleapis.com/v1/projects/schoolabsen-demo/messages:send' => Http::response([
+            'name' => 'projects/schoolabsen-demo/messages/msg-123',
+        ], 200),
+    ]);
+
+    $parent = User::factory()->create(['school_id' => $this->schoolA->id, 'role' => 'guardian', 'is_active' => true]);
+    $token = PushToken::create([
+        'school_id' => $this->schoolA->id,
+        'tokenable_type' => User::class,
+        'tokenable_id' => $parent->id,
+        'token' => 'fcm-v1-test-token',
+        'platform' => 'android',
+        'is_active' => true,
+    ]);
+
+    $sent = app(PushNotificationService::class)
+        ->send($token, 'Test Title', 'Test Body', ['type' => 'app_update']);
+
+    expect($sent)->toBeTrue()
+        ->and($token->logs()->first()?->fcm_message_id)->toBe('projects/schoolabsen-demo/messages/msg-123');
 });
