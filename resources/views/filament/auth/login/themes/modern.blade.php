@@ -13,12 +13,11 @@
 
 <div class="lp-scene lp-scene--modern">
     <aside class="lp-modern-hero">
+        @php
+            $modernLogo = filled($o['logo_path']) ? Storage::disk('public')->url($o['logo_path']) : asset('logo.webp');
+        @endphp
         <div class="lp-modern-brand">
-            @if (filled($o['logo_path']))
-                <img src="{{ Storage::disk('public')->url($o['logo_path']) }}" alt="">
-            @else
-                <span class="lp-modern-mark" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($o['title'], 0, 1)) }}</span>
-            @endif
+            <img src="{{ $modernLogo }}" alt="{{ $o['title'] ?? config('app.name') }}">
             <span>{{ $o['title'] }}</span>
         </div>
 

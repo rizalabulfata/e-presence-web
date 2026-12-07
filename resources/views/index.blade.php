@@ -8,6 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $options['title'] ?? config('app.name', 'School E-Presence') }}</title>
+    <link rel="icon" type="image/webp" href="{{ asset('logo.webp') }}">
 
     @if ($isDark === null)
         <script>
@@ -66,30 +67,30 @@
                 ])>
                     @php
                         use Illuminate\Support\Facades\Storage;
-                        $logo = !empty($options['logo_path']) ? Storage::disk('public')->url($options['logo_path']) : null;
-                        $logoDark = !empty($options['logo_dark_path']) ? Storage::disk('public')->url($options['logo_dark_path']) : null;
+                        $logo = ! empty($options['logo_path']) ? Storage::disk('public')->url($options['logo_path']) : asset('logo.webp');
+                        $logoDark = ! empty($options['logo_dark_path']) ? Storage::disk('public')->url($options['logo_dark_path']) : null;
                     @endphp
 
-                    @if ($logo)
-                        <div class="fi-simple-header-logo mb-3 sm:mb-4 flex items-center justify-center">
-                            <img src="{{ $logo }}" alt="{{ $options['title'] ?? 'School Logo' }}" class="h-11 sm:h-16 w-auto object-contain {{ $logoDark ? 'dark:hidden' : '' }}" />
-                            @if ($logoDark)
-                                <img src="{{ $logoDark }}" alt="{{ $options['title'] ?? 'School Logo' }}" class="h-11 sm:h-16 w-auto object-contain hidden dark:block" />
-                            @endif
-                        </div>
-                    @else
-                        <div class="fi-simple-header-logo h-11 w-11 sm:h-14 sm:w-14 mb-3 sm:mb-4 rounded-xl sm:rounded-2xl flex items-center justify-center bg-primary-600/10 text-primary-600 dark:bg-primary-400/15 dark:text-primary-400 ring-1 ring-primary-500/20 shadow-inner">
-                            <svg class="h-6 w-6 sm:h-8 sm:w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.333A48.357 48.357 0 0012 9.75c-2.551 0-5.056.2-7.5.583V21m15 0H3" />
-                            </svg>
-                        </div>
-                    @endif
+                    <div class="fi-simple-header-logo mb-3 sm:mb-4 flex items-center justify-center">
+                        <img
+                            src="{{ $logo }}"
+                            alt="{{ $options['title'] ?? config('app.name', 'School E-Presence') }}"
+                            class="h-16 w-auto sm:h-20 object-contain drop-shadow-sm {{ $logoDark ? 'dark:hidden' : '' }}"
+                        />
+                        @if ($logoDark)
+                            <img
+                                src="{{ $logoDark }}"
+                                alt="{{ $options['title'] ?? config('app.name', 'School E-Presence') }}"
+                                class="hidden h-16 w-auto sm:h-20 object-contain drop-shadow-sm dark:block"
+                            />
+                        @endif
+                    </div>
 
                     <h1 @class([
                         'fi-simple-header-heading tracking-tight',
                         'text-xl sm:text-3xl font-extrabold text-gray-900 dark:text-white' => $isClassic,
                     ])>
-                        {{ $options['title'] ?? 'School E-Presence' }}
+                        {{ $options['title'] ?? config('app.name', 'School E-Presence') }}
                     </h1>
 
                     <p @class([
@@ -162,7 +163,7 @@
             {{-- Footer (Classic uses inline footer; non-classic themes render .lp-footer inside .lp-scene) --}}
             @if ($isClassic && !empty($options['show_footer']))
                 <footer class="mt-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                    <p>{{ $options['footer_text'] ?: ('© ' . date('Y') . ' ' . ($options['title'] ?? 'School E-Presence') . '. ' . __('login_appearance.index.footer_rights')) }}</p>
+                    <p>{{ $options['footer_text'] ?: ('© ' . date('Y') . ' ' . ($options['title'] ?? config('app.name', 'School E-Presence')) . '. ' . __('login_appearance.index.footer_rights')) }}</p>
                 </footer>
             @endif
 

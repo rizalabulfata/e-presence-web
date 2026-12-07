@@ -15,12 +15,20 @@ Route::get('/', function () {
         'deviceStatus' => 'ready',
         'theme' => $school?->getScannerTheme() ?? 'playful',
         'timezone' => $school?->timezone ?? 'Asia/Jakarta',
-        'schoolName' => $school?->name ?? 'SchoolAbsen',
+        'schoolName' => $school?->name ?? config('app.name', 'SchoolAbsen'),
     ]);
 })->name('index');
 
 Route::get('/manifest.json', function () {
-    return response()->file(public_path('pwa/manifest.json'), [
+    $manifest = json_decode((string) file_get_contents(public_path('pwa/manifest.json')), true);
+    $appName = (string) config('app.name', 'SchoolAbsen');
+
+    if (is_array($manifest)) {
+        $manifest['name'] = $appName.' Scanner';
+        $manifest['short_name'] = $appName;
+    }
+
+    return response()->json($manifest ?? [], 200, [
         'Content-Type' => 'application/manifest+json',
     ]);
 })->name('manifest');

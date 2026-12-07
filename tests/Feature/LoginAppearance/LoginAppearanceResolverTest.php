@@ -16,7 +16,7 @@ test('resolver returns classic fallback when database table is empty', function 
 
     expect($resolver->theme())->toBe(LoginTheme::Classic)
         ->and($resolver->options())->toBeInstanceOf(LoginThemeOptions::class)
-        ->and($resolver->options()->title)->toBe('School E-Presence');
+        ->and($resolver->options()->title)->toBe(config('app.name'));
 });
 
 test('resolver caches active theme and options until model changes', function () {

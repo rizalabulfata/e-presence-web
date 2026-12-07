@@ -81,7 +81,7 @@ test('super admin can reset appearance settings to default', function () {
 
     $setting = LoginAppearanceSetting::current();
     expect($setting->theme)->toBe(LoginTheme::Classic)
-        ->and($setting->options['title'])->toBe('School E-Presence');
+        ->and($setting->options['title'])->toBe(config('app.name'));
 });
 
 test('saving form behavior and theme customization options persists to database', function () {

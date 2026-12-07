@@ -10,7 +10,7 @@ class LoginThemeOptions
         // Common options
         public ?string $logo_path = null,
         public ?string $logo_dark_path = null,
-        public ?string $title = 'School E-Presence',
+        public ?string $title = null,
         public ?string $tagline = null,
         public string $accent_color = '#b8924a',
         public bool $show_remember_me = true,
@@ -39,7 +39,13 @@ class LoginThemeOptions
         public int $overlay_opacity = 72,
         public bool $glass_effect = true,
         public bool $show_feature_highlights = true,
-    ) {}
+    ) {
+        $this->title = filled($this->title)
+            ? $this->title
+            : (app()->bound('config')
+                ? (string) config('app.name', config('login-appearance.defaults.title', 'School E-Presence'))
+                : 'School E-Presence');
+    }
 
     /**
      * Create DTO merging input with defaults and filtering unknown keys.
@@ -76,7 +82,7 @@ class LoginThemeOptions
         return new self(
             logo_path: isset($data['logo_path']) ? (string) $data['logo_path'] : $defaults->logo_path,
             logo_dark_path: isset($data['logo_dark_path']) ? (string) $data['logo_dark_path'] : $defaults->logo_dark_path,
-            title: isset($data['title']) ? (string) $data['title'] : $defaults->title,
+            title: filled($data['title'] ?? null) ? (string) $data['title'] : $defaults->title,
             tagline: isset($data['tagline']) ? (string) $data['tagline'] : $defaults->tagline,
             accent_color: ! empty($data['accent_color']) ? (string) $data['accent_color'] : $defaults->accent_color,
             show_remember_me: isset($data['show_remember_me']) ? (bool) $data['show_remember_me'] : $defaults->show_remember_me,

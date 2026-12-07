@@ -41,7 +41,10 @@ class AdminPanelProvider extends PanelProvider
                 url('/locale/*'),
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
-            ->brandName('SchoolAbsen')
+            ->brandName(fn (): string => (string) config('app.name', 'SchoolAbsen'))
+            ->brandLogo(fn (): View => view('filament.components.brand-logo'))
+            ->brandLogoHeight(fn (): string => request()->routeIs('filament.admin.auth.*') ? '4.5rem' : '2.25rem')
+            ->favicon(asset('logo.webp'))
             ->login(Login::class)
             ->profile()
             ->colors([

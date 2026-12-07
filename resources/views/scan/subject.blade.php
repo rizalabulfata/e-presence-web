@@ -1,5 +1,5 @@
 @php
-    $schoolName = $school?->name ?? 'SchoolAbsen';
+    $schoolName = $school?->name ?? config('app.name', 'SchoolAbsen');
     $schoolTz = $timezone ?? config('app.timezone', 'Asia/Jakarta');
     $tzShort = str_contains($schoolTz, 'Makassar') || str_contains($schoolTz, 'Ujung_Pandang')
         ? 'WITA'
